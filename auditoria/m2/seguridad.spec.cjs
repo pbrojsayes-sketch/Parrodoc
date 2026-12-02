@@ -50,3 +50,14 @@ test('M2 IV, etiqueta y sal alterados; parámetros de derivación',async({page})
 });
 
 test('M2 advertencias de patrones previsibles sin bloquear frases',async({page})=>{await page.goto('http://127.0.0.1:8765/');const p=page.locator('#secret');for(const value of ['aaaaaaaaaaaa','123456123456','contraseña123','            ']){await p.fill(value);await expect(page.locator('#m2Strength')).toContainText('Patrón previsible')}await p.fill('Nube faro bosque reloj');await expect(page.locator('#m2Strength')).toContainText('no garantiza fortaleza');expect(await page.evaluate(()=>m2PasswordValid('aaaaaaaaaaaa'))).toBe(true)});
+
+test('M2 persistencia tras recarga y Unicode exacto',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/');
+ const password='  ficticia e\u0301 🔑 ñ  ';
+ await page.locator('#secret').fill(password);await page.locator('#repeatSecret').fill(password);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
+ await page.reload();await expect(page.locator('#secret')).toBeVisible();
+ const stored=await page.evaluate(async()=>({raw:await storageGet(),local:JSON.stringify(localStorage),session:JSON.stringify(sessionStorage)}));
+ expect(stored.raw).toBeTruthy();for(const value of Object.values(stored))expect(value).not.toContain(password);
+ await page.locator('#secret').fill(password.normalize('NFC'));await page.locator('#unlock').click();await expect(page.locator('#secret')).toHaveValue('');await expect(page.locator('#form')).toBeHidden();
+ await page.locator('#secret').fill(password);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
+});
