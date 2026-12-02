@@ -304,3 +304,6 @@ Ejecución real #43 (46880433368): 36/37 Playwright, 23.2 s; Node verde. JSON/pd
 
 ## Fase 21
 Evidencia directa #48 (46903604826): 39/39 Playwright en 27.6 s, CI éxito; interrupciones antes y después del commit aprobadas. Nuevos casos bd2837a y 9037247: cuota local simulada, conservación del marcador, rechazo de escritura pendiente, recuperación concurrente/repetida, exclusión Web Locks, cifrado legado v1 sintético y rechazo de marcador inconsistente. Sintaxis comprobada; CI pendiente. No equivale a cuota física, respaldo histórico real ni auditoría criptográfica. Se conserva el bloqueo de cotejo literal de los 250 puntos; no se certifican individualmente. Sin cambios de producción en esta fase.
+
+## Validación de fase 21
+Ejecución #53 (46904574447), logs consultados directamente: 42/42 Playwright aprobadas en 27.2 s, conclusión success. Casos 38–40 confirman cuota local simulada y recuperación repetida, exclusión Web Locks y lectura v1 sintética/rechazo de marcador inconsistente. Regresión anterior aprobada. Advertencia de deprecación del runtime Node 20 de acciones v4, sin fallo de ejecución. Pendientes cotejo literal individual, validación funcional documentada y límites de cuota física/archivos históricos reales. No se declara cierre definitivo.
