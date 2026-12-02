@@ -102,3 +102,21 @@ test('Bloqueo de configuración institucional mientras otra pestaña mantiene op
  expect(await page.evaluate(()=>backupConfig().parish)).toBe('Institución B');
  await page.evaluate(()=>window.__release());
 });
+
+test('Archivo cifrado legado v1 y rechazo de marcador inconsistente',async({page})=>{
+ await page.goto(url);await unlock(page,true);await add(page,'Archivo legado','0042');
+ const result=await page.evaluate(async()=>{
+  const raw=await storageGet(),original=await unseal(raw,vaultKey),o=JSON.parse(raw),iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:enc.encode(vaultId)},vaultKey,enc.encode(JSON.stringify(original)));
+  const legacy=JSON.stringify({version:1,salt:o.salt,iv:Array.from(iv),ciphertext:Array.from(new Uint8Array(ct))});
+  // Use the application's own encoding representation for legacy binary fields.
+  const encodeLike=(arr,example)=>typeof example==='string'?btoa(String.fromCharCode(...arr)):Array.from(arr);
+  const v1=JSON.stringify({version:1,salt:o.salt,iv:encodeLike(iv,o.iv),ciphertext:encodeLike(new Uint8Array(ct),o.ciphertext)});
+  const compatible=JSON.stringify(await unseal(v1,vaultKey))===JSON.stringify(original);
+  const db=await photoDB(),before=localStorage.getItem(configId);
+  await new Promise((resolve,reject)=>{let tx=db.transaction('encrypted','readwrite');tx.objectStore('encrypted').put({raw:'incorrecto',config:null},'@restore-config');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});
+  let rejected=false;try{await storageGet()}catch{rejected=true}
+  return {compatible,rejected,unchanged:before===localStorage.getItem(configId)};
+ });
+ expect(result).toEqual({compatible:true,rejected:true,unchanged:true});
+});
