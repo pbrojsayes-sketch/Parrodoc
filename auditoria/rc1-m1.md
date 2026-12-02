@@ -58,3 +58,6 @@ Estados y runs de ec84cf1 vacíos. Entorno local dispone de Node 22.16.0 y Chrom
 
 ## Decimocuarta fase
 Capturas de GitHub Actions aportadas por usuario: ejecución #16 (604fe9b) fallida en 11 s; formularios.cjs y npm install satisfactorios, Chromium omitido tras fallo de instalación: Playwright 1.56.1 no soporta ubuntu26.04-x64. Suite general no visible en captura. Commit 5c98b7d fija runs-on: ubuntu-24.04, conserva Node 22 y Playwright 1.56.1. Nueva ejecución por push pendiente de confirmación. Sin cambios de producción, correlativos, fusión ni despliegue.
+
+### Cierre del bloqueo de CI (fase 14)
+Evidencia visual aportada por usuario: runs #17 (1m10s), #18 (46s), #19 (3m41s) exitosos tras corrección Ubuntu 24.04. Usuario confirma todos los pasos de #19 verdes. CI operativa según evidencia aportada; logs detallados y conteos de pruebas no inspeccionados. No se incrementan contadores de aserciones sin logs ni se certifica la matriz completa. Sin cambios funcionales, correlativos, fusión o despliegue.
