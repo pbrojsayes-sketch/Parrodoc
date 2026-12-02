@@ -10,3 +10,6 @@ Trabajar con copia local de la rama y datos ficticios. No usar el origen de prod
 8. Comprobar impresión/PDF, modo offline, bloqueo, dos pestañas, respaldo JSON y .pdoc y restauración en perfil separado.
 9. Registrar navegador, versión, modelo, resultado esperado y observado. No publicar ni utilizar datos reales.
 Este procedimiento no ha sido ejecutado en navegador en fase 8.
+
+## Playwright (fase 9)
+En copia local desechable: npm install --no-save @playwright/test; npx playwright install chromium. Con servidor local anterior activo: npx playwright test auditoria/documentos.spec.cjs. Los 24 casos simulan sesión únicamente en memoria para probar vista previa; no prueban autenticación, persistencia ni expedición. No ejecutados todavía. No utilizar origen público.
