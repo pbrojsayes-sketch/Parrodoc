@@ -212,3 +212,38 @@ Evidencia aportada por titular: capturas ejecución 120 exitosa, rama rc1-m2-seg
 | 78 | Pendiente |
 | 79 | Parcial nueva guarda transaccional |
 | 80 | Parcial canal y fallback implementado; nueva prueba pendiente |
+## Séptima intervención parcial
+API sigue mostrando CI111; evidencia CI120 aportada conserva 275; 277 no confirmadas. 9e6a067 integra autorización de uso único tras reautenticación en corrección y anulación, captura raw/clave/generación y revoca epochs de vistas y respaldo verificado al solicitar bloqueo busy. No limpia toda memoria durante busy ni garantiza cancelación de operaciones ya confirmadas. derive importa y deriva claves no exportables; inventario exhaustivo IDB/diagnósticos pendiente. Prueba de caducidad simulada y revocación busy; 278 previstas, sintaxis comprobada. Tres de diez operaciones sensibles integradas más limpieza técnica. Sin migración ni publicación.
+
+| Nº | Evidencia |
+|---|---|
+| 51 | Parcial inventario local previo |
+| 52 | Parcial IDB |
+| 53 | Parcial clave retenida busy |
+| 54 | Verificado CI111 referencia principal |
+| 55 | Parcial guardas y epochs |
+| 56 | Parcial identidad/generación |
+| 57 | Verificado derive no exportable CI111 |
+| 58 | Pendiente diagnóstico exhaustivo |
+| 59 | V3 aislado |
+| 60 | Documentado |
+| 61 | Verificado CI111 |
+| 62 | Verificado CI111 |
+| 63 | Parcial fórmula común |
+| 64 | Parcial CAS/busy |
+| 65 | En revisión |
+| 66 | Parcial cuatro rutas, dos de diez más restauración y limpieza (tres de diez) |
+| 67 | Parcial correct/annul/restore/clean |
+| 68 | Parcial revocación busy y caducidad simulada |
+| 69 | En revisión |
+| 70 | Documentado |
+| 71 | Verificado CI111 |
+| 72 | Verificado CI111 |
+| 73 | Pendiente |
+| 74 | Parcial propagación |
+| 75 | Parcial suspensión |
+| 76 | Parcial epochs tempranos |
+| 77 | Parcial epochs y ocultación |
+| 78 | Pendiente |
+| 79 | Parcial guardas |
+| 80 | Parcial fallback CI pendiente |
