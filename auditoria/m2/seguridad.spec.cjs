@@ -4,12 +4,12 @@ test('M2 contraseña nueva: límites, confirmación y visibilidad',async({page})
  await expect(page.locator('#secret')).toBeVisible();
  const p=page.locator('#secret'),q=page.locator('#repeatSecret');
  await p.fill('a'.repeat(129));await q.fill('a'.repeat(129));await page.locator('#unlock').click();
- await expect(page.locator('#gateStatus')).toContainText('12 y 128');
+ await expect(page.locator('#gateStatus')).toContainText('12 y 128');await expect(p).toHaveValue('');await expect(q).toHaveValue('');
  await p.fill('a'.repeat(11));await q.fill('a'.repeat(11));await page.locator('#unlock').click();
- await expect(page.locator('#gateStatus')).toContainText('12 y 128');
+ await expect(page.locator('#gateStatus')).toContainText('12 y 128');await expect(p).toHaveValue('');await expect(q).toHaveValue('');
  await p.fill('  ñÁ🔑 contraseña  ');await q.fill('  ñÁ🔑 contraseña  ');
  await page.locator('#m2ShowSecret').check();await expect(p).toHaveAttribute('type','text');
- await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
+ await page.locator('#unlock').click();await expect.poll(async()=>({open:await page.locator('#form').isVisible(),status:await page.locator('#gateStatus').textContent()})).toEqual({open:true,status:''});
  await page.locator('#lockNow').click();await expect(p).toHaveAttribute('type','password');
  await p.fill('  ñÁ🔑 contraseña  ');await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
 });
@@ -26,4 +26,25 @@ test('M2 Web Crypto: clave, sal, IV, autenticación y alteraciones',async({page}
  });
  console.log('PBKDF2 600000 Chromium ms:',result.ms);
  expect(result).toMatchObject({length:256,extractable:false,iv:12,unique:true,roundtrip:true,wrong:true,different:true,tampered:true,aad:true,truncated:true});
+});
+
+test('M2 límites exactos y confirmación distinta',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/');
+ await expect(page.locator('#unlock')).toBeEnabled();
+ const cases=await page.evaluate(()=>['','a'.repeat(11),'a'.repeat(12),'a'.repeat(128),'a'.repeat(129),'🔑'.repeat(12),' '.repeat(12)].map(m2PasswordValid));
+ expect(cases).toEqual([false,false,true,true,false,true,true]);
+ await page.locator('#secret').fill('a'.repeat(12));await page.locator('#repeatSecret').fill('b'.repeat(12));await page.locator('#unlock').click();
+ await expect(page.locator('#gateStatus')).toContainText('confirma');await expect(page.locator('#secret')).toHaveValue('');
+ expect(await page.evaluate(()=>storageGet())).toBeNull();
+});
+test('M2 IV, etiqueta y sal alterados; parámetros de derivación',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/');
+ const result=await page.evaluate(async()=>{
+ const salt=crypto.getRandomValues(new Uint8Array(16)),key=await derive('ficticia pruebas 123',salt),raw=await seal([],key,salt),o=JSON.parse(raw);
+ const reject=async(x,k=key)=>{try{await unseal(JSON.stringify(x),k);return false}catch{return true}};
+ let iv=bytes(o.iv);iv[0]^=1;let ct=bytes(o.ciphertext);ct[ct.length-1]^=1;
+ let changed=bytes(o.salt);changed[0]^=1;
+ return [await reject({...o,iv:b64(iv)}),await reject({...o,ciphertext:b64(ct)}),await reject({...o,salt:b64(changed)},await derive('ficticia pruebas 123',changed)),await reject({...o,version:99}),await reject({...o,iv:'AA=='})];
+ });
+ expect(result).toEqual([true,true,true,true,true]);
 });
