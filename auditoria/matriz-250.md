@@ -271,3 +271,6 @@ Prueba de navegador de integridad preparada: 10 aserciones sobre cifrado, Indexe
 
 ## Fase 12
 Evidencia parcial áreas 18 y 21: cuatro casos aislados de validación fotográfica (válido, duplicado, vacío, sin fotos), resultados esperados 4/4. Dos casos Playwright JSON/.pdoc preparados, no ejecutados. No se certifica restauración UI.
+
+## Fase 13
+Pruebas de recuperación ampliadas con interrupción antes de activación, contenido de respaldo preventivo y configuración incluida en respaldo. Sin ejecución confirmada ni cambio de estados individuales.
