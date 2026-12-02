@@ -61,3 +61,6 @@ Capturas de GitHub Actions aportadas por usuario: ejecución #16 (604fe9b) falli
 
 ### Cierre del bloqueo de CI (fase 14)
 Evidencia visual aportada por usuario: runs #17 (1m10s), #18 (46s), #19 (3m41s) exitosos tras corrección Ubuntu 24.04. Usuario confirma todos los pasos de #19 verdes. CI operativa según evidencia aportada; logs detallados y conteos de pruebas no inspeccionados. No se incrementan contadores de aserciones sin logs ni se certifica la matriz completa. Sin cambios funcionales, correlativos, fusión o despliegue.
+
+## Decimoquinta fase
+458e268: tres casos nuevos Playwright: crear/bloquear/desbloquear por UI, rechazo de escritura obsoleta entre pestañas mediante funciones internas, cifrado/descifrado 1000 y 10000 registros con tiempos y tamaño. Sintaxis comprobada; no ejecutados aún. 649b819 incorpora suite a CI. Matriz contextualizada por área sin aprobar requisitos individuales: texto literal no recuperado. Logs #19 requieren URL real de ejecución o ID job; éxito global según capturas previas. Sin incidencia de producción verificada ni cambios funcionales. Cierre requiere cotejo literal, resultados detallados sin omisiones, UI expedición/reimpresión/anulación/restauración, interrupción real, offline y regresión. Sin correlativos, fusión ni despliegue.
