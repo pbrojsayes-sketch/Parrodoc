@@ -247,3 +247,38 @@ API sigue mostrando CI111; evidencia CI120 aportada conserva 275; 277 no confirm
 | 78 | Pendiente |
 | 79 | Parcial guardas |
 | 80 | Parcial fallback CI pendiente |
+## Octava intervención parcial
+Evidencia del titular: ejecución 126 exitosa, rama rc1-m2-seguridad, 66 passed (42.0s), 278 total inferido de workflow 68+144+66. Capturas 123–126 exitosas; no logs directos completos. Commit e50ebbc integra storageAuth/consumo en configuración, respaldos JSON/pdoc y CSV de archivo documental; limpia listas, vistas de impresión y campos password durante busy. Inventario estático index.html: put de ciphertext fotos/miniaturas/archivo, UUID revisión, marcador restore-config con raw cifrado y config clara; no CryptoKey directo observado. localStorage configuración clara, fecha, señal aleatoria y recuperación config; sin exportKey ni console directo observado. No demuestra ausencia universal de exposición. Nueva prueba offline reauth, 279 previstas. Las pruebas heredadas que usan UI de respaldo/config/CSV pueden necesitar adaptación al nuevo prompt; CI pendiente. No se certifica cobertura completa ni se activa V3. Sin publicación.
+
+| Nº | Evidencia |
+|---|---|
+| 51 | Parcial: inventario escrituras localStorage configuración, fecha, señal, legado; sin clave directa |
+| 52 | Parcial: IDB encrypted contiene ciphertext, revisión, marcador config; sin CryptoKey directo en put revisados |
+| 53 | Parcial: referencias durante busy |
+| 54 | Verificado CI111 referencia principal |
+| 55 | Parcial guardas y epochs |
+| 56 | Parcial identidad/generación |
+| 57 | Verificado derive no exportable CI111 |
+| 58 | Parcial: sin console ni exportKey directo en index inspeccionado; no auditoría de dependencias |
+| 59 | V3 aislado |
+| 60 | Documentado |
+| 61 | Verificado CI111 |
+| 62 | Verificado CI111 |
+| 63 | Parcial fórmula común |
+| 64 | Parcial CAS/busy |
+| 65 | En revisión |
+| 66 | Parcial seis de diez rutas existentes integradas; pruebas UI pendientes |
+| 67 | Parcial correct/annul/restore/clean/institution/backup/csv |
+| 68 | Parcial caducidad y revocación CI126 |
+| 69 | Parcial nueva prueba offline pendiente |
+| 70 | Documentado |
+| 71 | Verificado CI111 |
+| 72 | Verificado CI111 |
+| 73 | Pendiente |
+| 74 | Parcial propagación |
+| 75 | Parcial suspensión |
+| 76 | Parcial limpieza anticipada |
+| 77 | Parcial limpieza anticipada |
+| 78 | Pendiente |
+| 79 | Parcial guardas |
+| 80 | Parcial fallback CI126 exitoso según evidencia global |
