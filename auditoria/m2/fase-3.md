@@ -72,3 +72,38 @@ CI108 270/270 (58 Playwright, 37.8s). Cambios a7d105a: ocultación durante busy,
 | 78 | Pendiente política descarte |
 | 79 | Parcial bloqueo diferido y guard |
 | 80 | Pendiente coordinación |
+## Tercera intervención (parcial)
+CI111 272/272, 60 Playwright 34.8s. e3fdb17: canal local manual solo mensaje lock; retraso reauth comparte fórmula, contadores separados; storageAuth comprueba identidad y raw después de verificar. No se completa auditoría universal ni cancelación busy. Autorizaciones propuestas no implementadas; consumo único por acción y objeto, revocación en cancelación/bloqueo/cambio de sesión; no persistir ni transmitir. 273 pruebas previstas. Sin migración V3 ni publicación.
+
+| Nº | Evidencia actual |
+|---|---|
+| 51 | Parcial: inventario localStorage previo, sin clave directa |
+| 52 | Parcial: IDB cifrado, falta revisión exhaustiva |
+| 53 | Parcial: busy conserva referencias |
+| 54 | Verificado CI111 referencia principal |
+| 55 | Parcial: photoRead y storageAuth |
+| 56 | Parcial: identidad de clave |
+| 57 | Verificado CI111 |
+| 58 | Parcial: diagnósticos pendientes |
+| 59 | Parcial: V3 aislado |
+| 60 | Verificado documental |
+| 61 | Verificado CI111 |
+| 62 | Verificado CI111 archivo intacto |
+| 63 | Parcial: progresión CI111 y reauth nueva pendiente |
+| 64 | Parcial: busy/CAS |
+| 65 | En revisión |
+| 66 | En revisión |
+| 67 | Diseño: autorización en memoria, identidad de sesión, acción y objeto, caducidad propuesta 60s, consumo atómico antes de efecto |
+| 68 | Parcial: revocación por bloqueo prevista |
+| 69 | En revisión |
+| 70 | Verificado documental |
+| 71 | Verificado CI111 |
+| 72 | Verificado CI111 |
+| 73 | Pendiente |
+| 74 | Parcial: límites simulados |
+| 75 | Parcial: suspensión real pendiente |
+| 76 | Parcial: limpieza CI111, busy pendiente |
+| 77 | Parcial: limpieza CI111 |
+| 78 | Pendiente |
+| 79 | Parcial: guard en storageAuth, resto pendiente |
+| 80 | Implementado BroadcastChannel manual; CI pendiente; no fallback ni bloqueo automático propagado |
