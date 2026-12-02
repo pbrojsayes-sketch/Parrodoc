@@ -92,3 +92,15 @@ test('M2 CSV administrativo exige reautenticación y no descarga al cancelar',as
   expect(await page.evaluate(()=>busy)).toBe(false);
  }finally{page.off('dialog',handler)}
 });
+
+test('M2 índice PDF administrativo requiere contraseña antes de preparar datos',async({page})=>{
+ const p='credencial ficticia 123';await page.goto('http://127.0.0.1:8765/');await page.locator('#secret').fill(p);await page.locator('#repeatSecret').fill(p);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
+ let mode='cancel';const handler=async d=>{if(d.type()==='prompt'){if(mode==='cancel')await d.dismiss();else await d.accept(mode==='wrong'?'incorrecta':p)}else await d.accept()};page.on('dialog',handler);
+ try{
+ const run=()=>page.evaluate(()=>document.getElementById('adminPDF').onclick());
+ await run();await expect(page.locator('#paper')).not.toContainText('ÍNDICE ADMINISTRATIVO');
+ mode='wrong';await run();await expect(page.locator('#paper')).not.toContainText('ÍNDICE ADMINISTRATIVO');
+ mode='correct';await run();await expect(page.locator('#paper')).toContainText('ÍNDICE ADMINISTRATIVO');
+ await page.evaluate(()=>lockVault());await expect(page.locator('#paper')).toBeEmpty();
+ }finally{page.off('dialog',handler)}
+});
