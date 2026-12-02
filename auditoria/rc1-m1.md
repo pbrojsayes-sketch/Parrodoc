@@ -37,3 +37,6 @@ Suite inicial ca6ec9d: 37/37 en entorno JS con adaptadores. Catálogo de 24 mode
 
 ## Séptima fase
 Suite ampliada 9457590: 68/68, incluye 37 anteriores y 31 adicionales (7 CSV, 4 normalización, 20 clasificación administrativa). Matriz provisional 3e2cf40 recuperada y verificada: 250 posiciones consecutivas, 25 áreas; texto literal individual no recuperado, por lo que no se certifican estados individuales. Inspección de validadores de cartas, constancias, permisos, delegaciones y charlas; falta ejecución funcional y renderizado de los 24 modelos. Sin cambios de producción ni publicación. Persisten pendientes navegador, IndexedDB, restauración y matriz literal. Sin correlativos.
+
+## Octava fase
+formularios.cjs (d3eeb51): 96/96 casos aislados ejecutados con adaptadores de lectura, aserción y campos ficticios; funciones reales extraídas del HTML, words y DOM simulados. 24 modelos × cuatro casos. navegador.md (85390de): procedimiento reproducible local, no ejecutado en navegador. No se detectaron fallos en casos ejecutados; no se modificó producción. Pendientes renderizado, IndexedDB, impresión, restauración, pruebas de requisitos específicos y cotejo literal de matriz. Sin correlativos ni publicación.
