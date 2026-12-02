@@ -20,4 +20,12 @@ const expected=["baptism","confirmation","marriage","communion","prebaptism","de
 for(const k of expected)test('Modelo '+k,()=>assert.equal(models.filter(m=>m[1]===k).length,1));
 const date=new Function(js.match(/function issueDateValid\(s\).*?(?=\n)/)[0]+';return issueDateValid')();
 for(const [s,ok] of [['2028-02-29',true],['2027-02-29',false],['2027-13-01',false],['2027-2-01',false]])test('Fecha '+s,()=>assert.equal(date(s),ok));
+
+const csv=new Function(js.match(/function rcCsvCell\(s\).*?(?=\n)/)[0]+';return rcCsvCell')();
+for(const [s,want] of [['abc','"abc"'],['a"b','"a""b"'],['=1','"\'=1"'],[' +1','"\' +1"'],['@x','"\'@x"'],['-1','"\'-1"'],[null,'""']])test('CSV '+String(s),()=>assert.equal(csv(s),want));
+const norm=new Function(js.match(/function adminNorm\(s\).*?(?=\n)/)[0]+';return adminNorm')();
+for(const [s,want] of [['José','jose'],['MATRIMONIO','matrimonio'],['Confirmación','confirmacion'],[null,'']])test('Normalización '+String(s),()=>assert.equal(norm(s),want));
+const validators=new Function(defs+js.match(/function adminMeta\(r\).*?(?=\n)/)[0]+';return adminMeta')();
+for(const m of models.filter(m=>m[0]==='adm')){const [kind,sub]=m[1].split(':');test('Clasificación '+m[1],()=>assert.equal(validators({sacrament:kind,permitType:sub,letterType:sub,certType:sub})[1],m[1]));}
+
 console.log(count+' pruebas satisfactorias');
