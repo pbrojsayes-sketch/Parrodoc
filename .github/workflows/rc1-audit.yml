@@ -8,7 +8,7 @@ permissions:
 jobs:
   audit:
     if: github.ref == 'refs/heads/rc1-m1-auditoria'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
