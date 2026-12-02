@@ -286,3 +286,6 @@ Se añade evidencia contextual por área a cada posición, no aprobación indivi
 
 ## Fase 16
 Áreas 9, 11–15, 18, 19 y 21: nuevo caso ciclo-ui.spec.cjs de bautismo con acciones UI, lectura de evidencia desde IndexedDB, foto, corrección, expedición, reimpresión simulada, anulación y respaldo/restauración JSON. Pendiente ejecución; no cambia certificación individual. No prueba impresión física ni restauración con contenido diferente.
+
+## Fase 17
+Áreas 13–15, 21 y 24: ajuste estático de ciclo UI para recarga y motivo condicional; dos casos de restauración de contenido diferente JSON/pdoc con cancelación previa a activación y un caso offline con recarga y escritura. Pendiente ejecución real. No se certifican requisitos individuales ni interrupción abrupta.
