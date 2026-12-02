@@ -79,3 +79,16 @@ test('M2 guarda transaccional rechaza escritura invalidada',async({page})=>{awai
 test('M2 autorización caducada y revocación durante operación activa',async({page})=>{await page.goto('http://127.0.0.1:8765/');const p='credencial ficticia 123';await page.locator('#secret').fill(p);await page.locator('#repeatSecret').fill(p);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();expect(await page.evaluate(()=>{const denied=(t)=>{try{m2Consume(t,'correct','fixture');return false}catch{return true}};let t=m2Grant(vaultKey,vaultRaw,'correct','fixture');m2Grants.get(t).expires=performance.now()-1;let expired=denied(t);let u=m2Grant(vaultKey,vaultRaw,'correct','fixture');busy=true;try{lockVault();return [expired,denied(u),pendingLock,$('form').hidden]}finally{busy=false;lockVault()}})).toEqual([true,true,true,true])});
 
 test('M2 autenticación adicional sin conexión y rechazo de contraseña incorrecta',async({page,context})=>{await page.goto('http://127.0.0.1:8765/');const p='credencial ficticia 123';await page.locator('#secret').fill(p);await page.locator('#repeatSecret').fill(p);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();await context.setOffline(true);try{page.once('dialog',d=>d.accept('incorrecta'));expect(await page.evaluate(async()=>{try{await storageAuth('backup','fixture');return false}catch{return true}})).toBe(true);page.once('dialog',d=>d.accept(p));expect(await page.evaluate(async()=>{let t=await storageAuth('backup','fixture');m2Consume(t,'backup','fixture');return true})).toBe(true)}finally{await context.setOffline(false)}});
+
+test('M2 CSV administrativo exige reautenticación y no descarga al cancelar',async({page})=>{
+ const p='credencial ficticia 123';await page.goto('http://127.0.0.1:8765/');await page.locator('#secret').fill(p);await page.locator('#repeatSecret').fill(p);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
+ let downloads=0;page.on('download',()=>downloads++);
+ let mode='cancel';const handler=async d=>{if(d.type()==='prompt'){if(mode==='cancel')await d.dismiss();else await d.accept(mode==='wrong'?'incorrecta':p)}else await d.accept()};
+ page.on('dialog',handler);
+ try{
+  await page.evaluate(()=>document.getElementById('adminCSV').onclick());expect(downloads).toBe(0);
+  mode='wrong';await page.evaluate(()=>document.getElementById('adminCSV').onclick());expect(downloads).toBe(0);
+  mode='correct';const download=page.waitForEvent('download');await page.evaluate(()=>document.getElementById('adminCSV').onclick());expect((await download).suggestedFilename()).toBe('ParroDoc-indice-administrativo.csv');
+  expect(await page.evaluate(()=>busy)).toBe(false);
+ }finally{page.off('dialog',handler)}
+});
