@@ -59,3 +59,17 @@ test('Diagnóstico de interrupción antes de confirmar IndexedDB',async({page})=
  // Invariante de seguridad: debe conservarse también la configuración anterior.
  expect(after.config).toEqual(before.config);
 });
+
+for(const format of ['json','pdoc'])test('Interrupción después de confirmar IndexedDB '+format,async({page})=>{
+ test.setTimeout(120000);page.on('dialog',d=>d.type()==='prompt'?d.accept(pass):d.accept());
+ await page.goto(url);await unlock(page,true);await add(page,'Archivo A','0042','Institución A');await attach(page,'a.png');const original=await snapshot(page);
+ await page.locator('#nav button[data-view="settings"]').click();await page.locator('#backupPass').fill(pass);await page.locator('#backupRepeat').fill(pass);
+ const download=page.waitForEvent('download');await page.locator(format==='json'?'#backupCreate':'#blockBackup').click();const file=await download;await expect.poll(()=>page.evaluate(()=>busy)).toBe(false);
+ await add(page,'Archivo B','0043','Institución B');await attach(page,'b.png');
+ await page.locator('#nav button[data-view="settings"]').click();await page.locator('#backupFile').setInputFiles(await file.path());await page.locator('#restorePass').fill(pass);await page.locator('#backupVerify').click();await expect(page.locator('#backupRestore')).toBeEnabled();
+ await page.evaluate(()=>{const put=storagePut;storagePut=async(...args)=>{await put(...args);window.__restorePaused=true;await new Promise(()=>{})}});
+ const preventive=page.waitForEvent('download');await page.locator('#backupRestore').click();await preventive;
+ await expect.poll(()=>page.evaluate(()=>window.__restorePaused)).toBe(true);
+ await page.reload();await unlock(page);const after=await snapshot(page);
+ expect(after).toEqual(original);expect(await page.locator('#parish').inputValue()).toBe('Institución A');expect(await page.evaluate(async()=> (await storageKeys()).includes('@restore-config'))).toBe(false);
+});
