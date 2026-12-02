@@ -73,3 +73,32 @@ for(const format of ['json','pdoc'])test('Interrupción después de confirmar In
  await page.reload();await unlock(page);const after=await snapshot(page);
  expect(after).toEqual(original);expect(await page.locator('#parish').inputValue()).toBe('Institución A');expect(await page.evaluate(async()=> (await storageKeys()).includes('@restore-config'))).toBe(false);
 });
+
+test('Recuperación repetida tras fallo de cuota local y rechazo de escritura concurrente',async({page,context})=>{
+ await page.goto(url);await unlock(page,true);await add(page,'Archivo B','0043','Institución B');
+ const other=await context.newPage();await other.goto(url);await unlock(other);
+ const result=await page.evaluate(async()=>{
+  const raw=await storageGet(),before=localStorage.getItem(configId),after=JSON.stringify({...JSON.parse(before),parish:'Institución A'});
+  await storagePut(raw,raw,undefined,{before,after});
+  const set=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k===configId)throw new DOMException('Cuota simulada','QuotaExceededError');return set.call(this,k,v)};
+  let rejected=false;try{await storageGet()}catch{rejected=true}finally{Storage.prototype.setItem=set}
+  const pending=(await storageKeys()).includes('@restore-config');
+  let blocked=false;try{await storagePut(raw,raw)}catch{blocked=true}
+  return {rejected,pending,blocked,unchanged:localStorage.getItem(configId)===before};
+ });
+ expect(result).toEqual({rejected:true,pending:true,blocked:true,unchanged:true});
+ await Promise.all([page.evaluate(()=>storageGet()),other.evaluate(()=>storageGet())]);
+ expect(await page.evaluate(async()=>({pending:(await storageKeys()).includes('@restore-config'),config:backupConfig().parish}))).toEqual({pending:false,config:'Institución A'});
+ await page.reload();await unlock(page);expect(await page.locator('#parish').inputValue()).toBe('Institución A');
+ expect((await rows(page))[0].record).toBe('0043');
+});
+test('Bloqueo de configuración institucional mientras otra pestaña mantiene operación crítica',async({page,context})=>{
+ await page.goto(url);await unlock(page,true);await add(page,'Archivo B','0043','Institución B');
+ const other=await context.newPage();await other.goto(url);await unlock(other);
+ await page.evaluate(()=>{navigator.locks.request('parrodoc-storage-critical',async()=>{window.__held=true;await new Promise(r=>window.__release=r)})});
+ await expect.poll(()=>page.evaluate(()=>window.__held)).toBe(true);
+ await other.locator('#nav button[data-view="settings"]').click();await other.locator('#parish').fill('No guardar');await other.locator('#saveInstitution').click();
+ await expect(other.locator('#storageReport')).toContainText('Otra operación crítica');
+ expect(await page.evaluate(()=>backupConfig().parish)).toBe('Institución B');
+ await page.evaluate(()=>window.__release());
+});
