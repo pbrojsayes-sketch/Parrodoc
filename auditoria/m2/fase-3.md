@@ -142,3 +142,38 @@ CI111 272/272, 60 Playwright 34.8s. e3fdb17: canal local manual solo mensaje loc
 | 78 | Pendiente |
 | 79 | Parcial generación y guard; no universal |
 | 80 | Parcial canal manual/automático, sin fallback |
+## Quinta intervención parcial
+CI consultado: último visible 111, 272/272; 273/274 no visibles. 1f5807f: fotoWrite captura clave/raw y comprueba pendingLock antes de put; miniRead rechaza resultado obsoleto incluso caché; JSON verifica sesión antes de descarga. No revierte transacciones ya confirmadas. Inventario estático de escrituras localStorage sin exportKey directo; configuración institucional sigue en claro. Prueba nueva de bloqueo pendiente antes de escritura; 275 previstas. No se completó cobertura universal, fallback ni integración restante de autorizaciones.
+
+| Nº | Evidencia |
+|---|---|
+| 51 | Parcial inventario localStorage: configuración, fecha y legado; sin exportKey directo |
+| 52 | Parcial IDB pendiente exhaustivo |
+| 53 | Parcial referencias durante busy |
+| 54 | CI111 verificado referencia principal |
+| 55 | Parcial guardas foto/miniatura/JSON |
+| 56 | Parcial identidad sesión |
+| 57 | CI111 verificado |
+| 58 | Pendiente diagnóstico |
+| 59 | V3 aislado |
+| 60 | Documentado |
+| 61 | CI111 verificado |
+| 62 | CI111 verificado |
+| 63 | Parcial fórmula común |
+| 64 | Parcial CAS |
+| 65 | En revisión |
+| 66 | Parcial dos rutas |
+| 67 | Parcial WeakMap |
+| 68 | Parcial revocación |
+| 69 | En revisión |
+| 70 | Documentado |
+| 71 | CI111 verificado |
+| 72 | CI111 verificado |
+| 73 | Pendiente |
+| 74 | Parcial propagación |
+| 75 | Parcial suspensión |
+| 76 | Parcial busy |
+| 77 | Parcial miniaturas y fotos |
+| 78 | Pendiente |
+| 79 | Parcial guardas nuevas |
+| 80 | Parcial canal sin fallback |
