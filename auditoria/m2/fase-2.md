@@ -109,3 +109,38 @@ CI 84 (e416864): 68+144+49=261/262; tres pruebas V3 aprobadas; migración falló
 | 48 | Verificado en alcance probado | Clave errónea CI |
 | 49 | Parcial | CI84 raíz y HKDF Node aprobados; Chromium pendiente |
 | 50 | Parcial | Aborto y concurrencia experimental pendientes CI |
+## Quinta intervención
+CI91: 68+144+51=263/264; fallo Chromium experimentalV3 undefined. 82dd0bb encapsula declaraciones para evitar colisiones globales; fd28c87 añade comprobación de carga, interoperabilidad bidireccional y dos pestañas con aborto, error de clave duplicada y reapertura tras commit. 266 pruebas previstas, pendientes CI. No se cambia producción. Prueba entre pestañas usa valores ficticios simples, no migración integral; recarga no equivale a corte eléctrico. NIST https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-38d.pdf §8.3. Límite propuesto no aplicado; diseñar presupuesto global y rotación o claves nuevas por conjunto, incluyendo copias y abortos.
+
+| Nº | Estado | Evidencia |
+|---|---|---|
+| 21 | Verificado en alcance probado | CI91 regresión límite 12 |
+| 22 | Verificado en alcance probado | CI91 límite 128 |
+| 23 | Verificado en alcance probado | CI91 composición |
+| 24 | Verificado en alcance probado | CI91 Unicode |
+| 25 | Verificado en alcance probado | CI91 rechazo vacío |
+| 26 | Verificado en alcance probado | CI91 heurística aprobada |
+| 27 | Verificado en alcance probado | CI91 confirmación |
+| 28 | Verificado en alcance probado | CI91 visibilidad |
+| 29 | Parcial | Interoperabilidad con espacio final y rechazo trim programados; persistencia pendiente |
+| 30 | Parcial | Legado sintético; actualización activa pendiente |
+| 31 | Verificado en alcance probado | PBKDF2 inspección y CI |
+| 32 | Verificado en alcance probado | SHA256 inspección |
+| 33 | Verificado en alcance probado | 600000 evaluadas |
+| 34 | Parcial | Dispositivos físicos pendientes |
+| 35 | Parcial | getRandomValues 16 bytes en envoltura; revisar todos contextos activos |
+| 36 | Parcial | Sal nueva al reenvolver CI91; independencia global pendiente |
+| 37 | Verificado en alcance probado | AES256 CI |
+| 38 | Verificado en alcance probado | Análisis offline documentado |
+| 39 | Parcial | Legado v2 sintético CI91; V1/V2 experimental pendiente |
+| 40 | Parcial | V3 aislado; migración activa pendiente |
+| 41 | Verificado en alcance probado | AES GCM CI91 |
+| 42 | Verificado en alcance probado | 256 bits CI |
+| 43 | Parcial | IV 12 bytes random; inventario completo pendiente |
+| 44 | Parcial | NIST SP800-38D §8.3 máximo global 2^32 invocaciones por clave con IV aleatorio; proponer margen 2^20 y rotación antes del límite, contabilizar intentos incluso abortados, copias/rollback; no implementado |
+| 45 | Verificado en alcance probado | Etiqueta 128 bits V3 y manipulación CI91 |
+| 46 | Verificado en alcance probado | AAD CI91 |
+| 47 | Verificado en alcance probado | Rechazo manipulación CI91; truncamiento interoperable pendiente |
+| 48 | Verificado en alcance probado | Clave errónea CI91 |
+| 49 | Parcial | Raíz/HKDF Node CI91; navegador pendiente |
+| 50 | Parcial | Pruebas de aborto, error ConstraintError y concurrencia entre pestañas programadas; no cuota física ni corte eléctrico |
