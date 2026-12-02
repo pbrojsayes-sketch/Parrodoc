@@ -1,0 +1,25 @@
+const {test,expect}=require('@playwright/test');
+const pass='Clave ficticia de auditoría 2026',url='http://127.0.0.1:8765/';
+async function unlock(page,create=false){await page.locator('#secret').fill(pass);if(create)await page.locator('#repeatSecret').fill(pass);await page.locator('#unlock').click();await expect(page.locator('#gate')).toBeHidden();}
+async function add(page,name,record){await page.locator('#nav button[data-view="sac"]').click();await page.locator('#archiveNew').click();for(const [k,v] of Object.entries({parish:'Parroquia ficticia',place:'Lugar ficticio',priest:'Sacerdote ficticio',person:name,volume:'VII',folio:'023',record,act:'Partida ficticia '+name,date:'2026-01-01'}))await page.locator('#'+k).fill(v);await page.locator('#archiveSave').click();await expect.poll(()=>page.evaluate(n=>vaultRows.some(r=>r.person===n),name)).toBe(true);}
+const rows=page=>page.evaluate(async()=>unseal(await storageGet(),vaultKey));
+for(const format of ['json','pdoc'])test('Restaurar contenido diferente y cancelar antes de activar '+format,async({page})=>{
+ test.setTimeout(120000);let cancel=true;
+ page.on('dialog',async d=>{if(d.type()==='prompt')await d.accept(pass);else if(d.type()==='confirm'&&cancel&&d.message().includes('guardaste el respaldo preventivo'))await d.dismiss();else await d.accept()});
+ await page.goto(url);await unlock(page,true);await add(page,'Archivo A','0042');
+ const original=await rows(page);
+ await page.locator('#nav button[data-view="settings"]').click();
+ await page.locator('#backupPass').fill(pass);await page.locator('#backupRepeat').fill(pass);
+ const download=page.waitForEvent('download');await page.locator(format==='json'?'#backupCreate':'#blockBackup').click();const file=await download;
+ await expect.poll(()=>page.evaluate(()=>busy)).toBe(false);
+ await add(page,'Archivo B','0043');const changed=await rows(page);expect(changed).toHaveLength(2);
+ await page.locator('#nav button[data-view="settings"]').click();
+ async function verify(){await page.locator('#backupFile').setInputFiles(await file.path());await page.locator('#restorePass').fill(pass);await page.locator('#backupVerify').click();await expect(page.locator('#backupRestore')).toBeEnabled();await expect.poll(()=>page.evaluate(()=>busy)).toBe(false);}
+ await verify();let preventive=page.waitForEvent('download');await page.locator('#backupRestore').click();await preventive;await expect.poll(()=>page.evaluate(()=>busy)).toBe(false);expect(await rows(page)).toEqual(changed);
+ cancel=false;await verify();preventive=page.waitForEvent('download');await page.locator('#backupRestore').click();await preventive;await expect(page.locator('#gate')).toBeVisible();await unlock(page);expect(await rows(page)).toEqual(original);
+});
+test('Reapertura y escritura sin conexión con service worker',async({page,context})=>{
+ page.on('dialog',d=>d.accept());await page.goto(url);await unlock(page,true);await add(page,'Antes de desconectar','0042');
+ await page.evaluate(()=>navigator.serviceWorker.ready);await expect.poll(()=>page.evaluate(()=>!!navigator.serviceWorker.controller)).toBe(true);
+ await context.setOffline(true);await page.reload();await unlock(page);expect(await rows(page)).toHaveLength(1);await add(page,'Sin conexión','0043');await page.reload();await unlock(page);expect((await rows(page)).map(r=>r.record).sort()).toEqual(['0042','0043']);await context.setOffline(false);
+});
