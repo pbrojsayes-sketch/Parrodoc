@@ -104,3 +104,14 @@ test('M2 índice PDF administrativo requiere contraseña antes de preparar datos
  await page.evaluate(()=>lockVault());await expect(page.locator('#paper')).toBeEmpty();
  }finally{page.off('dialog',handler)}
 });
+
+test('M2 bloqueo pendiente elimina buffers de impresión y vistas confidenciales inmediatamente',async({page})=>{
+ const p='credencial ficticia 123';await page.goto('http://127.0.0.1:8765/');await page.locator('#secret').fill(p);await page.locator('#repeatSecret').fill(p);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
+ expect(await page.evaluate(()=>{
+ const ids=['paper','rpPrint','daPrintArea','histPaper','histDetail','rpHistory','igBody','revDetails','adminList','archiveList','globalResults','recentDocs'];
+ for(const id of ids)$(id).textContent='dato ficticio';
+ document.body.classList.add('rpPrinting','daPrinting','histViewing','anViewing');
+ let style=document.createElement('style');style.id='daPageStyle';document.head.append(style);
+ busy=true;try{lockVault();return {pending:pendingLock,clean:ids.every(id=>!$(id).textContent),print:['rpPrinting','daPrinting','histViewing','anViewing'].every(c=>!document.body.classList.contains(c)),style:!$('daPageStyle'),hidden:['paper','rpPrint','daPrintArea','form','actions'].every(id=>$(id).hidden)}}finally{busy=false;lockVault()}
+ })).toEqual({pending:true,clean:true,print:true,style:true,hidden:true});
+});
