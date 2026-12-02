@@ -36,3 +36,39 @@ Autorización expresa 2026-12-02; cierre condicionado fase 2 a721c3c. CI102 269/
 | 080 | Coordinar el bloqueo y la invalidación de sesiones entre pestañas cuando corresponda. | En revisión | Diseñar coordinación entre pestañas sin transmitir secretos |
 
 Limitaciones: JavaScript no garantiza sobrescritura de memoria ni recolección inmediata; no prometer borrado seguro. Los retrasos locales no limitan ataques offline sobre copias. Bloqueo durante busy sigue diferido; revisar invalidación inmediata y limpieza integral. No se activa migración ni se cambia KDF/formato. Pendientes trasladados 036,040,044,049 requieren diseño de integración y presupuesto de claves; no cerrados.
+
+## Segunda intervención
+CI108 270/270 (58 Playwright, 37.8s). Cambios a7d105a: ocultación durante busy, limpieza al terminar, guard identidad clave en photoRead, cancelación unlock y retraso local progresivo desde tercer fallo 1,2,4...60s. No se garantiza cancelación de transacciones ya confirmadas ni borrado físico; reauth y otras rutas async pendientes. 272 pruebas previstas.
+
+| Nº | Estado y evidencia |
+|---|---|
+| 51 | Parcial: escrituras localStorage config, fecha; no clave observada |
+| 52 | Parcial: vault y fotos cifrados; auditar todas rutas |
+| 53 | Parcial: referencias temporales permanecen durante busy |
+| 54 | Parcial: CI108 normal; limpieza ampliada pendiente |
+| 55 | Parcial: guard photoRead y unlock; resto pendiente |
+| 56 | Parcial: identidad CryptoKey; sin epoch global |
+| 57 | Verificado: derive false y CI108 |
+| 58 | Parcial: revisar errores y logs |
+| 59 | Parcial: HKDF V3 aislado |
+| 60 | Verificado documental |
+| 61 | Verificado CI108 |
+| 62 | Parcial: nueva prueba archivo intacto |
+| 63 | Implementado local unlock; CI pendiente; reauth pendiente |
+| 64 | Parcial busy y CAS |
+| 65 | En revisión |
+| 66 | En revisión |
+| 67 | En revisión |
+| 68 | Parcial limpieza pending |
+| 69 | En revisión |
+| 70 | Verificado documental |
+| 71 | Verificado CI108 |
+| 72 | Verificado CI108 |
+| 73 | Pendiente |
+| 74 | Parcial CI108 límites; visibilidad real pendiente |
+| 75 | Parcial retorno simulado |
+| 76 | Parcial limpieza ampliada |
+| 77 | Parcial limpieza ampliada |
+| 78 | Pendiente política descarte |
+| 79 | Parcial bloqueo diferido y guard |
+| 80 | Pendiente coordinación |
