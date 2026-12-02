@@ -323,3 +323,6 @@ Verificación directa de logs: CI131 (46950363665), commit 4d5ada5, suites Node 
 | 80 | Parcial; pruebas 43 y 46 de coordinación y fallback aprobadas |
 
 Sin correlativos, migración principal, fusión ni publicación.
+
+## Continuación tras recuperación CI132–133
+CI132 y CI133 exitosas; logs directos CI133 (46998186909): 68+144+67=279 pruebas aprobadas, Playwright 33.5s; prueba 64 de concurrencia institucional aprobada (897ms). Evidencias 064, 066 y 079: se elimina la regresión específica, mantienen estado parcial. Evidencias 051–063, 065, 067–078 y 080 conservan el alcance individual anterior. db37a24 añade autorización de uso único ligada al conjunto de filas del CSV administrativo, exclusión busy y manejo de bloqueo pendiente; 34a6015 añade prueba de cancelación, contraseña incorrecta y descarga autorizada. Evidencias 066, 067 y 069: integración adicional implementada, validación pendiente; no se acredita cobertura universal. 280 pruebas previstas. Sin correlativos, migración principal, fusión ni publicación.
