@@ -29,7 +29,7 @@ test('Ciclo sacramental por interfaz y restauración JSON',async({page})=>{
  await click('histNav');
  await page.locator('#histList').getByRole('button',{name:'Reimprimir documento',exact:true}).click();
  await page.locator('#rpReason').selectOption({index:1});
- await fill('rpOther','Motivo ficticio');await click('rpConfirm');
+ if(await page.locator('#rpReason').inputValue()==='Otro motivo')await fill('rpOther','Motivo ficticio');await click('rpConfirm');
  await expect.poll(async()=> (await state()).rows[0].expeditions[0].reprints?.length).toBe(1);
  await page.locator('#histList').getByRole('button',{name:'Anular expedición',exact:true}).click();
  await page.locator('#anReason').selectOption({index:1});await fill('anWhy','Justificación ficticia');await fill('anWho','Responsable ficticio');await fill('anPass',pass);await page.locator('#anAccept').check();await click('anConfirm');
@@ -45,6 +45,7 @@ test('Ciclo sacramental por interfaz y restauración JSON',async({page})=>{
  await page.locator('#backupFile').setInputFiles(await file.path());await fill('restorePass',pass);await click('backupVerify');
  await expect(page.locator('#backupRestore')).toBeEnabled();
  const preventive=page.waitForEvent('download');await click('backupRestore');await preventive;
- await expect.poll(async()=>page.evaluate(()=>busy)).toBe(false);
+ await expect(page.locator('#gate')).toBeVisible();
+ await fill('secret',pass);await click('unlock');await expect(page.locator('#gate')).toBeHidden();
  const restored=await state();expect(restored.rows).toEqual(final.rows);expect(restored.photos.items).toEqual(final.photos.items);
 });
