@@ -55,3 +55,6 @@ Estados y runs de defe1c3 vacíos; sin evidencia de ejecución real. c270581: co
 
 ## Decimotercera fase
 Estados y runs de ec84cf1 vacíos. Entorno local dispone de Node 22.16.0 y Chromium, pero git ls-remote falla por resolución DNS de github.com; no se obtuvo copia ejecutable. db3b813: seis aserciones adicionales preparadas en dos casos de recuperación; comprueban staging sin activación, contenido preventivo y configuración exportada, no restauración efectiva de configuración ni interrupción de proceso real. CI añade workflow_dispatch (disponibilidad manual depende de presencia en rama predeterminada), versión Node y ejecución de segunda suite incluso si falla primera. Sin ejecución confirmada ni corrección de producción. Sin correlativos, fusión ni publicación.
+
+## Decimocuarta fase
+Capturas de GitHub Actions aportadas por usuario: ejecución #16 (604fe9b) fallida en 11 s; formularios.cjs y npm install satisfactorios, Chromium omitido tras fallo de instalación: Playwright 1.56.1 no soporta ubuntu26.04-x64. Suite general no visible en captura. Commit 5c98b7d fija runs-on: ubuntu-24.04, conserva Node 22 y Playwright 1.56.1. Nueva ejecución por push pendiente de confirmación. Sin cambios de producción, correlativos, fusión ni despliegue.
