@@ -289,3 +289,6 @@ Se añade evidencia contextual por área a cada posición, no aprobación indivi
 
 ## Fase 17
 Áreas 13–15, 21 y 24: ajuste estático de ciclo UI para recarga y motivo condicional; dos casos de restauración de contenido diferente JSON/pdoc con cancelación previa a activación y un caso offline con recarga y escritura. Pendiente ejecución real. No se certifican requisitos individuales ni interrupción abrupta.
+
+## Fase 18 — bloqueo de evidencia y revisión transaccional
+Áreas 19 y 21: revisión estática confirma que la restauración escribe configuración en localStorage antes de confirmar storagePut en IndexedDB; catch revierte errores capturados, pero no garantiza recuperación ante cierre abrupto entre ambas escrituras. Riesgo abierto de consistencia interalmacén; no reproducido en Chromium. Área 24: prueba offline existente sin logs. Áreas 13–15: ciclo UI sin logs. No se cambia certificación individual ni se amplían suites hasta obtener resultados reales.
