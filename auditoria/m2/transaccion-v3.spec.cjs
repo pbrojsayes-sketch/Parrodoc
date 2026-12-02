@@ -62,3 +62,30 @@ test('IndexedDB experimental: dos pestañas, error de escritura y reapertura',as
  await page.reload();expect(await op(page,'read')).toBe(result[0]?'v3-a':'v3-b');
  }finally{await second.close();await page.evaluate(name=>new Promise((res,rej)=>{let q=indexedDB.deleteDatabase(name);q.onsuccess=res;q.onerror=()=>rej(q.error)}),name)}
 });
+
+test('V3 rotación aislada con presupuesto de una generación',async()=>{
+ const v=require('./prototipo-v3.cjs'),p='credencial experimental 123',data={records:[{history:[{reason:'ficticio'}]}],photos:['AAEC'],institution:{},'security-history':[]};
+ // Every attempt creates an independent random root; failed candidates are discarded.
+ const original=await v.create(p,data),aborted=await v.create(p,data),next=await v.create(p,data);
+ expect(new Set([original.envelope.id,aborted.envelope.id,next.envelope.id]).size).toBe(3);
+ const roots=await Promise.all([original,aborted,next].map(x=>v.unwrap(x.envelope,p,x.envelope.id)));
+ try{expect(new Set(roots.map(x=>v.b(x))).size).toBe(3)}finally{roots.forEach(x=>x.fill(0))}
+ expect(await v.recover(next,p)).toEqual(data);expect(await v.recover(original,p)).toEqual(data);
+ await expect(v.recover({...next,blocks:original.blocks},p)).rejects.toThrow();
+});
+test('V3 migración experimental cifrada entre pestañas',async({page,context})=>{
+ const node=require('./prototipo-v3.cjs'),p='credencial experimental 123',data={records:[{tomo:'A',folio:'2',partida:'3',history:[{reason:'ficticio'}]}],photos:['AAEC','AwQF'],institution:{name:'Ficticia'},'security-history':[{event:'fixture'}]};
+ const second=await context.newPage(),name='audit-full-'+Date.now(),url='http://127.0.0.1:8765/';
+ const original=await node.create(p,data),a=await node.create(p,data),b=await node.create(p,data);
+ await Promise.all([page.goto(url),second.goto(url)]);
+ const op=(tab,mode,value)=>tab.evaluate(async({name,mode,value,original})=>{
+ const db=await new Promise((res,rej)=>{let q=indexedDB.open(name,1);q.onupgradeneeded=()=>q.result.createObjectStore('x');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});
+ try{return await new Promise((res,rej)=>{let tx=db.transaction('x','readwrite'),s=tx.objectStore('x'),out=false;
+ if(mode==='init'){s.put(original,'active');out=true}else{let q=s.get('active');q.onsuccess=()=>{if(mode==='read'){out=q.result;return}if(q.result.envelope.id!==original.envelope.id)return;s.put(value,'active');out=true;if(mode==='abort')tx.abort()}}
+ tx.oncomplete=()=>res(out);tx.onabort=()=>res(false);tx.onerror=()=>rej(tx.error)})}finally{db.close()}
+ },{name,mode,value,original});
+ try{await op(page,'init');expect(await op(second,'abort',a)).toBe(false);expect(await op(page,'read')).toEqual(original);
+ const race=await Promise.all([op(page,'commit',a),op(second,'commit',b)]);expect(race.filter(Boolean)).toHaveLength(1);
+ await second.reload();const active=await op(second,'read');expect(await node.recover(active,p)).toEqual(data);expect(active).toEqual(race[0]?a:b);
+ }finally{await second.close();await page.evaluate(name=>new Promise((res,rej)=>{let q=indexedDB.deleteDatabase(name);q.onsuccess=res;q.onerror=()=>rej(q.error)}),name)}
+});
