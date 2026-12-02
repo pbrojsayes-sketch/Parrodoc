@@ -75,7 +75,9 @@ for(const format of ['json','pdoc'])test('Interrupción después de confirmar In
 });
 
 test('Recuperación repetida tras fallo de cuota local y rechazo de escritura concurrente',async({page,context})=>{
+ page.on('dialog',d=>d.type()==='prompt'?d.accept(pass):d.accept());
  await page.goto(url);await unlock(page,true);await add(page,'Archivo B','0043','Institución B');
+ await expect.poll(()=>page.evaluate(()=>backupConfig()?.parish)).toBe('Institución B');
  const other=await context.newPage();await other.goto(url);await unlock(other);
  const result=await page.evaluate(async()=>{
   const raw=await storageGet(),before=localStorage.getItem(configId),after=JSON.stringify({...JSON.parse(before),parish:'Institución A'});
