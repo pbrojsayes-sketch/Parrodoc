@@ -179,3 +179,5 @@ Al consultar, CI92–94 en progreso; último resultado confirmado CI91 263/264. 
 | 48 | Verificado en alcance probado | Clave incorrecta CI91 |
 | 49 | Parcial | V3 Node CI91; Chromium pendiente |
 | 50 | Parcial | Sustitución V3 cifrada entre pestañas 7982e7f pendiente; no migración legado integral |
+### Evidencia posterior CI93
+265/266 (53/54 Playwright). Interoperabilidad y truncamiento, concurrencia dos pestañas y error de escritura aprobados. Prueba original falla page.evaluate:null; se evita rechazo prematuro tx.onerror para resolver aborto esperado en onabort, hipótesis pendiente de CI. 029 parcial por persistencia; 049 parcial por integración; 050 parcial por migración integral. 269 previstas. No certificación.
