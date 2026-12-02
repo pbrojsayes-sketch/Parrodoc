@@ -48,3 +48,5 @@ test('M2 IV, etiqueta y sal alterados; parámetros de derivación',async({page})
  });
  expect(result).toEqual([true,true,true,true,true]);
 });
+
+test('M2 advertencias de patrones previsibles sin bloquear frases',async({page})=>{await page.goto('http://127.0.0.1:8765/');const p=page.locator('#secret');for(const value of ['aaaaaaaaaaaa','123456123456','contraseña123','            ']){await p.fill(value);await expect(page.locator('#m2Strength')).toContainText('Patrón previsible')}await p.fill('Nube faro bosque reloj');await expect(page.locator('#m2Strength')).toContainText('no garantiza fortaleza');expect(await page.evaluate(()=>m2PasswordValid('aaaaaaaaaaaa'))).toBe(true)});
