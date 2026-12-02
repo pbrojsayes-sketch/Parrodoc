@@ -107,3 +107,38 @@ CI111 272/272, 60 Playwright 34.8s. e3fdb17: canal local manual solo mensaje loc
 | 78 | Pendiente |
 | 79 | Parcial: guard en storageAuth, resto pendiente |
 | 80 | Implementado BroadcastChannel manual; CI pendiente; no fallback ni bloqueo automático propagado |
+## Cuarta intervención parcial
+Última ejecución visible CI111 272/272; CI de 273 no visible. 8b86717: WeakMap efímero, generación revocada incluso busy, identidad de clave/raw, acción y objeto, caducidad monotónica 60s, consumo antes de continuar restauración y limpieza de residuos. No cubre otras operaciones sensibles ni garantiza cancelación después del consumo; no es frontera contra JS hostil. Propagación automática por BroadcastChannel sin fallback. 274 pruebas previstas, no ejecutadas aquí.
+
+| Nº | Evidencia |
+|---|---|
+| 51 | Parcial inventario previo |
+| 52 | Parcial inventario previo |
+| 53 | Parcial busy |
+| 54 | CI111 verificado |
+| 55 | Parcial photoRead/storageAuth |
+| 56 | Parcial generación de autorización |
+| 57 | CI111 verificado |
+| 58 | Pendiente diagnósticos |
+| 59 | V3 aislado |
+| 60 | Documentado |
+| 61 | CI111 verificado |
+| 62 | CI111 verificado |
+| 63 | Parcial fórmula común |
+| 64 | Parcial CAS |
+| 65 | En revisión |
+| 66 | Parcial dos rutas |
+| 67 | Implementado parcial WeakMap acción/objeto/sesión |
+| 68 | Implementado revocación al solicitar bloqueo; CI pendiente |
+| 69 | En revisión |
+| 70 | Documentado |
+| 71 | CI111 verificado |
+| 72 | CI111 verificado |
+| 73 | Pendiente |
+| 74 | Parcial propagación automática |
+| 75 | Parcial suspensión real |
+| 76 | Parcial busy |
+| 77 | Parcial limpieza |
+| 78 | Pendiente |
+| 79 | Parcial generación y guard; no universal |
+| 80 | Parcial canal manual/automático, sin fallback |
