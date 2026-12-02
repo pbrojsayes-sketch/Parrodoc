@@ -1,4 +1,4 @@
-# Fase 2 — inicio, requisitos 021–050
+| 48 | Verificado en alcance probado | CI 77: Web Crypto aprobado; código PBKDF2 600000/AES256 y rechazo de alteraciones según caso; ver seguridad.spec.cjs |
 Base regresión 70 y 71 aprobada. Commit 4476296: validación de nuevas contraseñas 12–128 puntos de código Unicode, confirmación exacta, indicador orientativo de longitud (no estimador de entropía), mostrar/ocultar y restablecer ocultación al terminar. No se limita desbloqueo legado. No se modifica formato ni KDF. b2aa995: dos pruebas Chromium; 64e09f69: CI incluye ambas. Sintaxis JS comprobada; CI pendiente.
 | Nº | Estado | Evidencia / siguiente comprobación |
 |---|---|---|
@@ -33,3 +33,7 @@ Base regresión 70 y 71 aprobada. Commit 4476296: validación de nuevas contrase
 | 49 | Pendiente | Arquitectura de envoltura pendiente; no cambiar sin migración segura |
 | 50 | Parcial | Regresión de almacenamiento anterior; pruebas específicas pendientes |
 No se certifica fortaleza criptográfica por inspección ni por dos IV distintos. No se introducen correlativos, fusión ni publicación.
+## Segunda intervención
+Ejecución 77: 68+144+43 =255/256, 43/44 Chromium 36.7 s; falla caso de creación Unicode/visibilidad (form oculto), causa no confirmada. Web Crypto aprobado; PBKDF2 101.7 ms. Commit 3f5adc5: espera a limpieza de ambos campos tras cada rechazo, diagnóstico de estado en apertura, dos pruebas adicionales: límites exactos/confirmación y alteración IV/etiqueta/sal/versión. 258 previstas; resultado pendiente.
+
+021–025,027–028: parciales, prueba UI fallida y ampliaciones pendientes. 026 indicador de longitud solamente; 029–030 auditoría/migración pendiente. 034 medición CI única, equipos reales pendientes. 035–036 sales analizadas, cobertura completa pendiente. 038 análisis offline en diseno-criptografico.md; 039 regresión legado sintético aprobada, históricos reales pendientes. 040 y 049 diseño v3 guardado, implementación pendiente. 041,043–044,050 parciales; dos IV no demuestran unicidad global ni atomicidad ante fallos. No se cambia KDF ni formato activo.
