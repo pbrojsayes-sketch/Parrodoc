@@ -24,7 +24,7 @@ test('V3 separación de dominios y archivos',async()=>{
 test('V3 migración simulada desde cifrado legado real sin escritura',async({page})=>{
  await page.goto('http://127.0.0.1:8765/');
  const legacy=await page.evaluate(async(rows)=>{
- const salt=crypto.getRandomValues(new Uint8Array(16)),key=await derive('ficticia legado 123',salt),raw=await seal(rows,key,salt);
+ const salt=crypto.getRandomValues(new Uint8Array(16)),key=await derive('ficticia legado 123',salt),valid=rows.map(r=>({...Object.fromEntries(recordKeys.map(k=>[k,''])),...r,id:'fixture'})),raw=await seal(valid,key,salt);
  return {raw,rows:await unseal(raw,key)};
  },data.records);
  const original=legacy.raw,source={...data,records:legacy.rows};
