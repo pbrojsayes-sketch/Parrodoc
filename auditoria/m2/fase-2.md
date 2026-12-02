@@ -73,3 +73,39 @@ CI 79 job 143568406192 y 80 job 143568441267: 68+144+46=258/258 cada una. Fallo 
 | 48 | Verificado en alcance probado | Clave incorrecta rechazada CI |
 | 49 | Parcial | Prototipo raíz y HKDF cdfc62f; CI pendiente |
 | 50 | Parcial | Simulación sin escritura; atomicidad real pendiente |
+
+## Cuarta intervención
+CI 84 (e416864): 68+144+49=261/262; tres pruebas V3 aprobadas; migración falló Archivo inválido por fixture sin id ni recordKeys. Corrección e70aa21, pendiente CI. Chromium experimental 53d562c, prueba IndexedDB c978339, CI bf8625c; indicador eed8758. 264 pruebas previstas. No se activa migración ni se modifica formato activo. La prueba transaccional usa un solo objeto y dos transacciones concurrentes en una conexión, aborto explícito, no corte físico ni pestañas distintas. Fotos e historiales sintéticos. 
+
+| Nº | Estado vigente | Evidencia |
+|---|---|---|
+| 21 | Verificado en alcance probado | CI79/80 límite mínimo |
+| 22 | Verificado en alcance probado | CI79/80 máximo |
+| 23 | Verificado en alcance probado | CI79/80 composición |
+| 24 | Verificado en alcance probado | CI79/80 Unicode |
+| 25 | Verificado en alcance probado | CI79/80 rechazo vacío |
+| 26 | Parcial | Heurística mejorada; CI pendiente |
+| 27 | Verificado en alcance probado | CI79/80 confirmación |
+| 28 | Verificado en alcance probado | CI79/80 visibilidad |
+| 29 | Parcial | Auditoría persistencia pendiente |
+| 30 | Parcial | Legado sintético; actualización pendiente |
+| 31 | Verificado en alcance probado | PBKDF2 CI |
+| 32 | Verificado en alcance probado | SHA256 inspección |
+| 33 | Verificado en alcance probado | 600000 evaluadas |
+| 34 | Parcial | Mediciones físicas pendientes |
+| 35 | Parcial | Sal aleatoria; cobertura pendiente |
+| 36 | Parcial | Independencia global pendiente |
+| 37 | Verificado en alcance probado | AES256 CI |
+| 38 | Verificado en alcance probado | Análisis offline documentado |
+| 39 | Parcial | V1/V2 sintéticos; históricos reales pendientes |
+| 40 | Parcial | V3 prototipo y prueba transaccional pendiente |
+| 41 | Verificado en alcance probado | AES-GCM CI |
+| 42 | Verificado en alcance probado | 256 bits CI |
+| 43 | Parcial | IV aleatorio; cobertura pendiente |
+| 44 | Parcial | Límites de uso por clave pendientes |
+| 45 | Verificado en alcance probado | Etiqueta alterada CI |
+| 46 | Verificado en alcance probado | AAD alterado CI |
+| 47 | Verificado en alcance probado | Manipulación CI |
+| 48 | Verificado en alcance probado | Clave errónea CI |
+| 49 | Parcial | CI84 raíz y HKDF Node aprobados; Chromium pendiente |
+| 50 | Parcial | Aborto y concurrencia experimental pendientes CI |
