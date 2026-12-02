@@ -144,3 +144,38 @@ CI91: 68+144+51=263/264; fallo Chromium experimentalV3 undefined. 82dd0bb encaps
 | 48 | Verificado en alcance probado | Clave errónea CI91 |
 | 49 | Parcial | Raíz/HKDF Node CI91; navegador pendiente |
 | 50 | Parcial | Pruebas de aborto, error ConstraintError y concurrencia entre pestañas programadas; no cuota física ni corte eléctrico |
+## Sexta intervención — condiciones de cierre
+Al consultar, CI92–94 en progreso; último resultado confirmado CI91 263/264. No se atribuye éxito a 266 ni se aplica corrección adicional sin diagnóstico. Nuevas pruebas 269 previstas. Inventario estático index.html: sales de 16 bytes en creación vault, makeBackup JSON y blockEncode pdoc; derive reutiliza sal almacenada al abrir. IV 12 bytes en seal (vault V2 y escrituras), photoWrite (fotos), miniRead (miniaturas), makeBackup (JSON), blockEncode/add (cada bloque pdoc). Las tres primeras comparten vaultKey y presupuesto de invocaciones; AAD distinto no separa claves. Restauración conserva contexto activo o deriva según formato; no constituye nueva fuente aleatoria adicional. V3 Node y browser: wrap sal 16/IV 12, seal IV 12 por dominio HKDF, raíz 32/id 16 aleatorios. Rewrap nueva sal. Rotación experimental mediante create con raíz nueva cada intento, no contador persistente; no controla uso arbitrario de seal ni rewrap, ni garantiza unicidad absoluta. No integrar hasta diseñar protocolo de generaciones, autenticación del conjunto y protección frente a rollback; copias viejas siguen descifrables con credenciales originales. NIST SP800-38D §8.3. Prueba nueva entre pestañas V3→V3 con fotos e historial sintéticos, no lectura de fotos legado real. Cierre requiere CI verde, mediciones físicas, pruebas históricas, integración autorizada en fases siguientes, cuota real e interrupciones, revisión de claves y límites. Sin cambios producción.
+
+| Nº | Estado | Evidencia |
+|---|---|---|
+| 21 | Verificado en alcance probado | CI91 mínimo |
+| 22 | Verificado en alcance probado | CI91 máximo |
+| 23 | Verificado en alcance probado | CI91 composición |
+| 24 | Verificado en alcance probado | CI91 Unicode; prueba exacta nueva |
+| 25 | Verificado en alcance probado | CI91 rechazo |
+| 26 | Verificado en alcance probado | CI91 indicador |
+| 27 | Verificado en alcance probado | CI91 confirmación |
+| 28 | Verificado en alcance probado | CI91 visibilidad |
+| 29 | Parcial | de1b85a inspección almacenamiento y NFC vs NFD pendiente CI |
+| 30 | Parcial | Actualización legado pendiente |
+| 31 | Verificado en alcance probado | derive PBKDF2 inspección |
+| 32 | Verificado en alcance probado | SHA256 inspección |
+| 33 | Verificado en alcance probado | 600000 evaluadas |
+| 34 | Parcial | Mediciones físicas pendientes |
+| 35 | Parcial | Inventario de tres generadores de sal activos y V3 |
+| 36 | Parcial | Vault comparte clave con foto y miniatura; backups nuevas sales; separación V3 experimental |
+| 37 | Verificado en alcance probado | 256 bits CI91 |
+| 38 | Verificado en alcance probado | Amenazas offline documentadas |
+| 39 | Parcial | V1/V2 histórico real pendiente |
+| 40 | Parcial | Migración principal no autorizada |
+| 41 | Verificado en alcance probado | AES GCM CI91 |
+| 42 | Verificado en alcance probado | 256 bits CI91 |
+| 43 | Parcial | Inventario cinco llamadas activas y dos por variante V3 |
+| 44 | Parcial | Rotación experimental por generación 7982e7f pendiente CI; presupuesto global no implementado |
+| 45 | Verificado en alcance probado | Etiqueta CI91 |
+| 46 | Verificado en alcance probado | AAD CI91 |
+| 47 | Verificado en alcance probado | Manipulación CI91 |
+| 48 | Verificado en alcance probado | Clave incorrecta CI91 |
+| 49 | Parcial | V3 Node CI91; Chromium pendiente |
+| 50 | Parcial | Sustitución V3 cifrada entre pestañas 7982e7f pendiente; no migración legado integral |
