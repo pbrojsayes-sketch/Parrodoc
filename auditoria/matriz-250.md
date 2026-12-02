@@ -327,3 +327,6 @@ Evidencia directa: [ejecución 63](https://github.com/pbrojsayes-sketch/Parrodoc
 | Seguridad integral | Pendiente M2 |
 
 Dictamen: se aprueba la regresión automatizada y se consolida el cierre documental condicionado; no procede aprobar definitivamente M1 bajo sus criterios originales. No se modifica código funcional ni CI en fase 24. No se introducen correlativos, no se fusiona con main ni se publica. Para resolver el cierre se requiere aportar el listado original y el registro de validación manual, o aprobar explícitamente una modificación de los criterios de cierre sin presentar los requisitos pendientes como certificados. Los commits documentales posteriores pueden disparar CI; no se atribuye a ellos el resultado de la ejecución 63.
+
+## Aprobación expresa del usuario — cierre condicionado M1
+El usuario aprueba el cierre condicionado de RC1 M1 sin certificar requisitos pendientes y solicita preparar M2: Seguridad, cifrado y protección de datos. Referencia técnica: ejecución 63, 254/254. Permanecen abiertos el cotejo literal de los 250 requisitos y la confirmación de validación manual; se trasladarán con trazabilidad, sin declararlos aprobados. No autoriza fusión con main, publicación ni incorporación de correlativos. Esta aprobación no autoriza uso de datos reales ni implementación de M2 todavía.
