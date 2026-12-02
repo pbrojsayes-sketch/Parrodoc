@@ -21,3 +21,10 @@ Base: Beta 2 M6, blob index 115a652fbf04b693efffae0db14ce770572dd388. Rama indep
 Commit 9bb09641d865e2cb85b710ba3fbf835e6cd5d5fe. Se añadió marcador de revisión fotográfica transaccional, comprobación de instantánea en respaldos y restauración, esquema explícito de metadatos .pdoc, rechazo de bloques vacíos, validación de expediciones antes de guardar y compatibilidad de puntero fotográfico v1. El marcador solo detecta cambios realizados por código actualizado; pestañas antiguas deben cerrarse antes de operar. Configuración localStorage e IndexedDB siguen sin transacción conjunta.
 
 Pruebas aisladas ejecutadas: 24/24 (4 fechas, 2 punteros fotográficos, 8 reimpresiones, 10 anulaciones). Sintaxis y referencias DOM verificadas. No se ejecutó navegador ni IndexedDB real. Las 250 comprobaciones no están certificadas. Main no modificada. No publicar aún.
+
+## Cuarta fase — 2026-12-01
+Commit de código 0fa6200a82da3593063282c2b1a5d135a9a4843c. Se refuerza daFresh para exigir identidad de la clave de sesión original tras la espera de almacenamiento, y la consulta fotográfica de ficha integral para descartar resultados de otra sesión. No se modifica el formato de datos ni se añaden correlativos.
+
+Evidencia adicional: 6/6 escenarios aislados de daFresh (sesión estable, bloqueo, nueva sesión, cambio de instantánea local, cambio persistido, bloqueo inicial). Inspección del blob posterior: 340 IDs HTML, cero duplicados, cero referencias literales $('id') ausentes; ambas protecciones presentes. Estas pruebas no equivalen a ejecución integral en navegador.
+
+Al inicio de esta fase la rama estaba seis commits por delante de main. El informe recuperado no contenía sección de tercera fase; no se atribuyen resultados no documentados. Continúan pendientes la certificación de las 250 comprobaciones, auditoría completa de arquitectura/HTML/CSS/eventos/formularios, pruebas reales de IndexedDB, PWA, impresión, restauración, concurrencia y rendimiento. No se declara cierre de M1 ni autorización de publicación. Main no se modifica.
