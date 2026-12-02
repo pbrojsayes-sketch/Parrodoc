@@ -262,3 +262,6 @@ Evidencia transversal: suite pruebas-rc1-m1.cjs, 68/68 en entorno JS con adaptad
 
 ## Evidencia fase 9
 144/144 casos aislados de formularios (96 anteriores, 24 requisitos particulares negativos y 24 nombres con caracteres especiales). Evidencia parcial para áreas 9 y 10. 24 casos Playwright preparados, no ejecutados. Sin certificación de renderizado.
+
+## Fase 10
+CI de rama preparada y guardada; pruebas PDF y referencias originales añadidas a 24 casos Playwright. Sin resultado de ejecución verificable; estados individuales no cambian.
