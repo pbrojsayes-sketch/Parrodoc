@@ -31,3 +31,9 @@ Al inicio de esta fase la rama estaba seis commits por delante de main. El infor
 
 ## Quinta fase
 Commit 3a6269e9d343ce320f363e51dc140e30b65377e3. rcSnapshot y rcSnapshotCheck conservan identidad de sesión y verifican estado después de las esperas, incluyendo configuración. Sintaxis JS correcta. Pruebas aisladas sobre funciones extraídas del código: 7/7 (estable, cambio de sesión, bloqueo pendiente, cambio local, cambio persistido, cambio fotográfico, cambio de configuración). Acumulado documentado de pruebas aisladas: 37 (24+6+7), no necesariamente casos únicos. No se ha ejecutado IndexedDB real ni restauración integral; persiste ausencia de transacción conjunta con localStorage. Matriz individual de 250 puntos pendiente de recuperar propuesta original y verificar cada punto. Sin correlativos, sin modificar main ni publicar.
+
+## Sexta fase (registro recuperado)
+Suite inicial ca6ec9d: 37/37 en entorno JS con adaptadores. Catálogo de 24 modelos, sintaxis, DOM, manifiesto y fechas. No Node ni navegador real.
+
+## Séptima fase
+Suite ampliada 9457590: 68/68, incluye 37 anteriores y 31 adicionales (7 CSV, 4 normalización, 20 clasificación administrativa). Matriz provisional 3e2cf40 recuperada y verificada: 250 posiciones consecutivas, 25 áreas; texto literal individual no recuperado, por lo que no se certifican estados individuales. Inspección de validadores de cartas, constancias, permisos, delegaciones y charlas; falta ejecución funcional y renderizado de los 24 modelos. Sin cambios de producción ni publicación. Persisten pendientes navegador, IndexedDB, restauración y matriz literal. Sin correlativos.
