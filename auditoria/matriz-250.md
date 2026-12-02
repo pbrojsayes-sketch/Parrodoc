@@ -283,3 +283,6 @@ Captura del usuario: ejecuciones #17, #18 y #19 verdes tras fijar Ubuntu 24.04. 
 
 ## Fase 15
 Se añade evidencia contextual por área a cada posición, no aprobación individual: no se recuperó texto literal de los 250 requisitos. Tres casos Playwright nuevos (interfaz de acceso, conflicto entre pestañas, cifrado 1000/10000). Sintaxis comprobada, ejecución pendiente. Logs #19 requieren ID real de run/job, no número visible. Cierre condicionado a cotejo literal, logs, UI integral, interrupción real, offline y regresión.
+
+## Fase 16
+Áreas 9, 11–15, 18, 19 y 21: nuevo caso ciclo-ui.spec.cjs de bautismo con acciones UI, lectura de evidencia desde IndexedDB, foto, corrección, expedición, reimpresión simulada, anulación y respaldo/restauración JSON. Pendiente ejecución; no cambia certificación individual. No prueba impresión física ni restauración con contenido diferente.
