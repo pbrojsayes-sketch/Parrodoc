@@ -292,3 +292,6 @@ Se añade evidencia contextual por área a cada posición, no aprobación indivi
 
 ## Fase 18 — bloqueo de evidencia y revisión transaccional
 Áreas 19 y 21: revisión estática confirma que la restauración escribe configuración en localStorage antes de confirmar storagePut en IndexedDB; catch revierte errores capturados, pero no garantiza recuperación ante cierre abrupto entre ambas escrituras. Riesgo abierto de consistencia interalmacén; no reproducido en Chromium. Área 24: prueba offline existente sin logs. Áreas 13–15: ciclo UI sin logs. No se cambia certificación individual ni se amplían suites hasta obtener resultados reales.
+
+## Seguimiento fase 18 — evidencia de ejecución #33
+Capturas del usuario: Chromium instalado, formularios Node aprobados; Playwright 30 aprobadas y 4 fallidas de 34 (ciclo UI, JSON, pdoc, offline). Logs pdoc y offline muestran timeout locator.fill #parish por elemento invisible. Código confirma institutionPanel visible solo en settings. Commits 3328725 y 564e4a0 ajustan navegación de ambas suites, guardan configuración antes de entrar en editor; sintaxis comprobada. Pendiente regresión y diagnóstico de otros fallos; no se certifica restauración/offline ni se modifica producción. Sin correlativos, fusión ni publicación.
