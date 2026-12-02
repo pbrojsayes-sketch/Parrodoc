@@ -46,3 +46,6 @@ Suite formularios.cjs ampliada (e3f06fd): 144/144 casos en entorno JS con adapta
 
 ## Décima fase
 b7c18f8: ampliación de Playwright con referencias originales ficticias, texto largo sacramental, comprobación textual de ausencia de correlativo/QR y generación PDF. fc7201b: workflow de push exclusivo rc1-m1-auditoria, permisos contents: read, Node 22 y Chromium, sin despliegue. Consulta de ejecuciones por conector devuelve lista vacía; el endpoint filtra eventos PR y no acredita resultado de push. No se certifica ejecución Node/Chromium ni calidad de impresión. Sin cambios de producción, sin correlativos ni publicación. Pendiente consultar ejecución real y corregir fallos observados.
+
+## Undécima fase
+Consulta de estados y ejecuciones del commit dab5645: listas vacías; conector de runs filtra PR, no permite confirmar push. integridad.spec.cjs (180c398): 10 aserciones preparadas sobre historial sintético, AES-GCM, clave incorrecta, manipulación de photoSet, IndexedDB, conflicto y validación de respaldo. No prueba restauración completa ni acciones UI. Workflow ampliado para incluir suite; push solicita nueva ejecución, resultado no confirmado. No se modificó producción ni se certifican nuevos casos. Sin correlativos, fusión ni despliegue.
