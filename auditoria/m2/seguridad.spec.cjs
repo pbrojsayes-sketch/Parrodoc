@@ -61,3 +61,5 @@ test('M2 persistencia tras recarga y Unicode exacto',async({page})=>{
  await page.locator('#secret').fill(password.normalize('NFC'));await page.locator('#unlock').click();await expect(page.locator('#secret')).toHaveValue('');await expect(page.locator('#form')).toBeHidden();
  await page.locator('#secret').fill(password);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
 });
+
+test('M2 fase 3 plazos exactos de bloqueo y retorno',async({page})=>{await page.goto('http://127.0.0.1:8765/');expect(await page.evaluate(()=>[m2Expired(599999,0,null),m2Expired(600000,0,null),m2Expired(59999,0,0),m2Expired(60000,0,0)])).toEqual([false,true,false,true]);const p='credencial ficticia 123';await page.locator('#secret').fill(p);await page.locator('#repeatSecret').fill(p);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();await page.evaluate(()=>{lastActivity=Date.now()-600000;idleCheck()});await expect(page.locator('#form')).toBeHidden();expect(await page.evaluate(()=>vaultKey===null)).toBe(true)});
