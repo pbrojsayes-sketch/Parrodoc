@@ -52,3 +52,6 @@ Consulta de estados y ejecuciones del commit dab5645: listas vacías; conector d
 
 ## Duodécima fase
 Estados y runs de defe1c3 vacíos; sin evidencia de ejecución real. c270581: corregida aceptación de IDs fotográficos activos duplicados o en blanco en validateBackup. Sintaxis JS comprobada y cuatro casos aislados con validador anterior simulado, 4/4. d9a7bbc: dos casos Playwright de recuperación JSON/.pdoc con registro y fotografía ficticios, cuatro aserciones por caso; reproducen funciones internas de preparación y activación, no diálogo completo, configuración ni respaldo preventivo. 5af0ef2: CI ampliada. No ejecutados Node/Chromium. Sin correlativos, fusión ni publicación.
+
+## Decimotercera fase
+Estados y runs de ec84cf1 vacíos. Entorno local dispone de Node 22.16.0 y Chromium, pero git ls-remote falla por resolución DNS de github.com; no se obtuvo copia ejecutable. db3b813: seis aserciones adicionales preparadas en dos casos de recuperación; comprueban staging sin activación, contenido preventivo y configuración exportada, no restauración efectiva de configuración ni interrupción de proceso real. CI añade workflow_dispatch (disponibilidad manual depende de presencia en rama predeterminada), versión Node y ejecución de segunda suite incluso si falla primera. Sin ejecución confirmada ni corrección de producción. Sin correlativos, fusión ni publicación.
