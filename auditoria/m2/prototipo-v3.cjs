@@ -1,0 +1,17 @@
+// Experimental only. Never imported by production.
+const {webcrypto:c}=require('node:crypto');
+const s=c.subtle, enc=new TextEncoder(), rand=n=>c.getRandomValues(new Uint8Array(n));
+const purposes=['records','photos','institution','security-history'];
+const aad=(...x)=>enc.encode(JSON.stringify(['ParroDoc',3,...x]));
+const b=x=>Buffer.from(x).toString('base64');
+function read(x,n){if(typeof x!=='string'||x.length>10000000)throw Error('encoding');const a=Buffer.from(x,'base64');if(b(a)!==x||(n!==undefined&&a.length!==n))throw Error('size');return a}
+async function kek(p,salt){const k=await s.importKey('raw',enc.encode(p),'PBKDF2',false,['deriveKey']);return s.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations:600000},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function wrap(root,p,id){read(id,16);const salt=rand(16),iv=rand(12),k=await kek(p,salt);return {v:3,id,kdf:'PBKDF2-SHA256',iterations:600000,salt:b(salt),iv:b(iv),ct:b(await s.encrypt({name:'AES-GCM',iv,additionalData:aad(id,'password',600000,b(salt)),tagLength:128},k,root))}}
+async function unwrap(o,p,id){if(o.v!==3||o.id!==id||o.kdf!=='PBKDF2-SHA256'||o.iterations!==600000)throw Error('header');read(id,16);const salt=read(o.salt,16),iv=read(o.iv,12),ct=read(o.ct,48);return new Uint8Array(await s.decrypt({name:'AES-GCM',iv,additionalData:aad(id,'password',600000,o.salt),tagLength:128},await kek(p,salt),ct))}
+async function subkey(root,id,purpose){if(!purposes.includes(purpose))throw Error('purpose');const k=await s.importKey('raw',root,'HKDF',false,['deriveKey']);return s.deriveKey({name:'HKDF',hash:'SHA-256',salt:read(id,16),info:aad(id,purpose)},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function seal(root,id,purpose,value){const iv=rand(12);return {iv:b(iv),ct:b(await s.encrypt({name:'AES-GCM',iv,additionalData:aad(id,purpose),tagLength:128},await subkey(root,id,purpose),enc.encode(JSON.stringify(value))))}}
+async function open(root,id,purpose,o){return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(await s.decrypt({name:'AES-GCM',iv:read(o.iv,12),additionalData:aad(id,purpose),tagLength:128},await subkey(root,id,purpose),read(o.ct))))}
+async function create(p,data){const root=rand(32),id=b(rand(16));try{const envelope=await wrap(root,p,id),blocks={};for(const purpose of purposes)blocks[purpose]=await seal(root,id,purpose,data[purpose]);return {envelope,blocks}}finally{root.fill(0)}}
+async function recover(v,p){const id=v.envelope.id,root=await unwrap(v.envelope,p,id);try{const data={};for(const purpose of purposes)data[purpose]=await open(root,id,purpose,v.blocks[purpose]);return data}finally{root.fill(0)}}
+async function rewrap(v,old,next){const id=v.envelope.id,root=await unwrap(v.envelope,old,id);try{return {...v,envelope:await wrap(root,next,id)}}finally{root.fill(0)}}
+module.exports={create,recover,rewrap,wrap,unwrap,subkey,seal,open,rand,b};
