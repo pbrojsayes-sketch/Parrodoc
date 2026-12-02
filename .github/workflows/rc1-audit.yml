@@ -1,13 +1,13 @@
-name: RC1 M1 audit only
+name: RC1 M2 audit only
 on:
   workflow_dispatch:
   push:
-    branches: [rc1-m1-auditoria]
+    branches: [rc1-m2-seguridad]
 permissions:
   contents: read
 jobs:
   audit:
-    if: github.ref == 'refs/heads/rc1-m1-auditoria'
+    if: github.ref == 'refs/heads/rc1-m2-seguridad'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
