@@ -284,3 +284,42 @@ Evidencia del titular: ejecución 126 exitosa, rama rc1-m2-seguridad, 66 passed 
 | 80 | Parcial fallback CI126 exitoso según evidencia global |
 ### Corrección de regresión de octava intervención
 Capturas del titular: CI127 y CI128 fallidas; CI128 muestra 66/67 Playwright en 35.2s, total inferido 278/279. Fallo recuperacion-ui.spec.cjs:102, backupConfig().parish sobre null. Inspección confirma ausencia de manejador de prompt en la prueba de concurrencia institucional tras introducir reautenticación. fd2f247 añade respuesta con credencial ficticia y espera explícita de configuración inicial; conserva comprobación de exclusión concurrente. Sintaxis comprobada, regresión pendiente. No cambia código funcional ni estados acreditados 051–080. Última regresión íntegra CI126 (278). Sin migración, fusión ni publicación.
+
+
+## Recuperación de intervención interrumpida — CI131
+Verificación directa de logs: CI131 (46950363665), commit 4d5ada5, suites Node y formularios exitosas; Playwright 66/67 en 43.5s. Falló exclusivamente bloqueo de configuración institucional concurrente (línea 104, config null). fd2f247 había adaptado otra prueba. 7971b43 corrige la prueba afectada con reautenticación, espera de configuración inicial, handlers acotados y liberación en finally. CI132 (46998141386) iniciada; resultado pendiente al registrar esta evidencia. No se eleva ningún requisito a completo.
+
+| Nº | Evidencia individual adicional CI131 |
+|---|---|
+| 51 | Parcial; sin nueva prueba de almacenamiento de claves |
+| 52 | Parcial; integridad IndexedDB aprobada, inventario exhaustivo pendiente |
+| 53 | Parcial; referencias durante busy pendientes |
+| 54 | Prueba 41 de limpieza y rechazo de clave anterior aprobada |
+| 55 | Parcial; pruebas 41, 45 y 47 aprobadas |
+| 56 | Parcial; pruebas 41 y 48 aprobadas |
+| 57 | Prueba 35 Web Crypto aprobada; conserva evidencia previa |
+| 58 | Parcial; sin nueva auditoría de diagnósticos |
+| 59 | V3 aislado: pruebas 30–33 y 50–54 aprobadas |
+| 60 | Sin cambio documental |
+| 61 | Conserva evidencia previa; prueba 42 aprobada |
+| 62 | Prueba 42 retrasos y archivo intacto aprobada |
+| 63 | Parcial; pruebas 42 y 49 aprobadas |
+| 64 | Parcial; pruebas 3, 47 y 63 aprobadas; 64 fallida |
+| 65 | En revisión; sin acreditación nueva |
+| 66 | Parcial; recuperación 55–56 aprobada; configuración concurrente pendiente |
+| 67 | Parcial; prueba 44 aprobada, no cobertura universal |
+| 68 | Parcial; prueba 48 caducidad y revocación aprobada |
+| 69 | Parcial; prueba 49 autenticación adicional offline y rechazo aprobada |
+| 70 | Sin cambio documental |
+| 71 | Conserva evidencia previa; prueba 40 aprobada |
+| 72 | Conserva evidencia previa; prueba 40 aprobada |
+| 73 | Pendiente |
+| 74 | Parcial; pruebas 40 y 43 aprobadas |
+| 75 | Parcial; retorno simulado, prueba 40 aprobada |
+| 76 | Parcial; prueba 41 aprobada, limpieza universal pendiente |
+| 77 | Parcial; pruebas 41 y 45 aprobadas |
+| 78 | Pendiente |
+| 79 | Parcial; pruebas 45, 47 y 48 aprobadas; 64 fallida |
+| 80 | Parcial; pruebas 43 y 46 de coordinación y fallback aprobadas |
+
+Sin correlativos, migración principal, fusión ni publicación.
