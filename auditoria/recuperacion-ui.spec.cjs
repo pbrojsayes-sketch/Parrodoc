@@ -95,14 +95,20 @@ test('Recuperación repetida tras fallo de cuota local y rechazo de escritura co
  expect((await rows(page))[0].record).toBe('0043');
 });
 test('Bloqueo de configuración institucional mientras otra pestaña mantiene operación crítica',async({page,context})=>{
+ const authenticate=d=>d.type()==='prompt'?d.accept(pass):d.accept();
+ page.on('dialog',authenticate);
  await page.goto(url);await unlock(page,true);await add(page,'Archivo B','0043','Institución B');
+ await expect.poll(()=>page.evaluate(()=>backupConfig()?.parish)).toBe('Institución B');
+ page.off('dialog',authenticate);
  const other=await context.newPage();await other.goto(url);await unlock(other);
  await page.evaluate(()=>{navigator.locks.request('parrodoc-storage-critical',async()=>{window.__held=true;await new Promise(r=>window.__release=r)})});
  await expect.poll(()=>page.evaluate(()=>window.__held)).toBe(true);
+ other.on('dialog',authenticate);
+ try{
  await other.locator('#nav button[data-view="settings"]').click();await other.locator('#parish').fill('No guardar');await other.locator('#saveInstitution').click();
  await expect(other.locator('#storageReport')).toContainText('Otra operación crítica');
  expect(await page.evaluate(()=>backupConfig().parish)).toBe('Institución B');
- await page.evaluate(()=>window.__release());
+ }finally{other.off('dialog',authenticate);await page.evaluate(()=>window.__release());}
 });
 
 test('Archivo cifrado legado v1 y rechazo de marcador inconsistente',async({page})=>{
