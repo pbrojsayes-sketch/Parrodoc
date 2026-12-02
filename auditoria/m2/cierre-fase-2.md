@@ -40,3 +40,6 @@ Regresión completa verde sobre commit final; aprobación explícita del usuario
 
 ## Validación final de regresión
 Ejecuciones 100 (46916936375), 101 (46916999093), 102 (46917010415): success; logs 68 auditoría + 144 formularios + 57 Playwright = 269/269 cada una. CI102 37.3 s Playwright. Corrección 616af6d confirmada: sustitución cifrada V3 entre pestañas aprobada. Requisito 050 sigue parcial: prueba experimental no equivale a migración productiva, cuota física ni corte eléctrico. Se mantienen 22 verificadas y 8 parciales. Condición de regresión satisfecha en 7cb4170; este cambio documental no altera código ni pruebas. Cierre condicionado pendiente de aprobación explícita; fase 3 no iniciada.
+
+## Aprobación expresa — 2 de diciembre de 2026
+El usuario aprueba el cierre condicionado con 269 pruebas aprobadas, 22 comprobaciones verificadas y ocho parciales trasladadas, y autoriza comenzar fase 3 (051–080). Se formaliza el cierre condicionado, sin certificar los pendientes ni activar migración principal. Sin correlativos, fusión con main ni publicación.
