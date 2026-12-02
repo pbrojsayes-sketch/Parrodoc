@@ -40,3 +40,6 @@ Suite ampliada 9457590: 68/68, incluye 37 anteriores y 31 adicionales (7 CSV, 4 
 
 ## Octava fase
 formularios.cjs (d3eeb51): 96/96 casos aislados ejecutados con adaptadores de lectura, aserción y campos ficticios; funciones reales extraídas del HTML, words y DOM simulados. 24 modelos × cuatro casos. navegador.md (85390de): procedimiento reproducible local, no ejecutado en navegador. No se detectaron fallos en casos ejecutados; no se modificó producción. Pendientes renderizado, IndexedDB, impresión, restauración, pruebas de requisitos específicos y cotejo literal de matriz. Sin correlativos ni publicación.
+
+## Novena fase
+Suite formularios.cjs ampliada (e3f06fd): 144/144 casos en entorno JS con adaptadores, 48 adicionales (24 requisitos particulares y 24 nombres especiales). documentos.spec.cjs (43ad53a): 24 pruebas de vista previa Playwright preparadas, sintaxis comprobada, no ejecutadas en navegador. Simulan sesión en memoria, sin persistencia. No se detectaron fallos en casos aislados; no se modificó producción. Pendientes ejecución Playwright, conservación visual de referencias sacramentales, textos extensos, impresión, almacenamiento y cotejo literal de matriz. Sin correlativos ni publicación.
