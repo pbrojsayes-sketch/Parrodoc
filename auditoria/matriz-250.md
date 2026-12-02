@@ -265,3 +265,6 @@ Evidencia transversal: suite pruebas-rc1-m1.cjs, 68/68 en entorno JS con adaptad
 
 ## Fase 10
 CI de rama preparada y guardada; pruebas PDF y referencias originales añadidas a 24 casos Playwright. Sin resultado de ejecución verificable; estados individuales no cambian.
+
+## Fase 11
+Prueba de navegador de integridad preparada: 10 aserciones sobre cifrado, IndexedDB, conflicto, historial y validación de respaldo. Sin ejecución confirmada; no cambia estados individuales.
