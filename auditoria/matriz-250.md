@@ -104,56 +104,56 @@
 | 98 | Modelos documentales | Pendiente de cotejo literal individual; 24 claves de modelos y vistas previas preparadas; cotejo visual pendiente |
 | 99 | Modelos documentales | Pendiente de cotejo literal individual; 24 claves de modelos y vistas previas preparadas; cotejo visual pendiente |
 | 100 | Modelos documentales | Pendiente de cotejo literal individual; 24 claves de modelos y vistas previas preparadas; cotejo visual pendiente |
-| 101 | Archivo de registros | Pendiente de cotejo literal individual; sin evidencia específica asignada |
-| 102 | Archivo de registros | Pendiente de cotejo literal individual; sin evidencia específica asignada |
-| 103 | Archivo de registros | Pendiente de cotejo literal individual; sin evidencia específica asignada |
-| 104 | Archivo de registros | Pendiente de cotejo literal individual; sin evidencia específica asignada |
-| 105 | Archivo de registros | Pendiente de cotejo literal individual; sin evidencia específica asignada |
-| 106 | Archivo de registros | Pendiente de cotejo literal individual; sin evidencia específica asignada |
-| 107 | Archivo de registros | Pendiente de cotejo literal individual; sin evidencia específica asignada |
-| 108 | Archivo de registros | Pendiente de cotejo literal individual; sin evidencia específica asignada |
-| 109 | Archivo de registros | Pendiente de cotejo literal individual; sin evidencia específica asignada |
-| 110 | Archivo de registros | Pendiente de cotejo literal individual; sin evidencia específica asignada |
-| 111 | Correcciones | Pendiente de cotejo literal individual; sin evidencia específica asignada |
-| 112 | Correcciones | Pendiente de cotejo literal individual; sin evidencia específica asignada |
-| 113 | Correcciones | Pendiente de cotejo literal individual; sin evidencia específica asignada |
-| 114 | Correcciones | Pendiente de cotejo literal individual; sin evidencia específica asignada |
-| 115 | Correcciones | Pendiente de cotejo literal individual; sin evidencia específica asignada |
-| 116 | Correcciones | Pendiente de cotejo literal individual; sin evidencia específica asignada |
-| 117 | Correcciones | Pendiente de cotejo literal individual; sin evidencia específica asignada |
-| 118 | Correcciones | Pendiente de cotejo literal individual; sin evidencia específica asignada |
-| 119 | Correcciones | Pendiente de cotejo literal individual; sin evidencia específica asignada |
-| 120 | Correcciones | Pendiente de cotejo literal individual; sin evidencia específica asignada |
-| 121 | Expediciones | Pendiente de cotejo literal individual; Historial sintético y vistas previas; expedición UI pendiente |
-| 122 | Expediciones | Pendiente de cotejo literal individual; Historial sintético y vistas previas; expedición UI pendiente |
-| 123 | Expediciones | Pendiente de cotejo literal individual; Historial sintético y vistas previas; expedición UI pendiente |
-| 124 | Expediciones | Pendiente de cotejo literal individual; Historial sintético y vistas previas; expedición UI pendiente |
-| 125 | Expediciones | Pendiente de cotejo literal individual; Historial sintético y vistas previas; expedición UI pendiente |
-| 126 | Expediciones | Pendiente de cotejo literal individual; Historial sintético y vistas previas; expedición UI pendiente |
-| 127 | Expediciones | Pendiente de cotejo literal individual; Historial sintético y vistas previas; expedición UI pendiente |
-| 128 | Expediciones | Pendiente de cotejo literal individual; Historial sintético y vistas previas; expedición UI pendiente |
-| 129 | Expediciones | Pendiente de cotejo literal individual; Historial sintético y vistas previas; expedición UI pendiente |
-| 130 | Expediciones | Pendiente de cotejo literal individual; Historial sintético y vistas previas; expedición UI pendiente |
-| 131 | Reimpresiones | Pendiente de cotejo literal individual; Historial sintético; UI pendiente |
-| 132 | Reimpresiones | Pendiente de cotejo literal individual; Historial sintético; UI pendiente |
-| 133 | Reimpresiones | Pendiente de cotejo literal individual; Historial sintético; UI pendiente |
-| 134 | Reimpresiones | Pendiente de cotejo literal individual; Historial sintético; UI pendiente |
-| 135 | Reimpresiones | Pendiente de cotejo literal individual; Historial sintético; UI pendiente |
-| 136 | Reimpresiones | Pendiente de cotejo literal individual; Historial sintético; UI pendiente |
-| 137 | Reimpresiones | Pendiente de cotejo literal individual; Historial sintético; UI pendiente |
-| 138 | Reimpresiones | Pendiente de cotejo literal individual; Historial sintético; UI pendiente |
-| 139 | Reimpresiones | Pendiente de cotejo literal individual; Historial sintético; UI pendiente |
-| 140 | Reimpresiones | Pendiente de cotejo literal individual; Historial sintético; UI pendiente |
-| 141 | Anulaciones | Pendiente de cotejo literal individual; Historial sintético; UI pendiente |
-| 142 | Anulaciones | Pendiente de cotejo literal individual; Historial sintético; UI pendiente |
-| 143 | Anulaciones | Pendiente de cotejo literal individual; Historial sintético; UI pendiente |
-| 144 | Anulaciones | Pendiente de cotejo literal individual; Historial sintético; UI pendiente |
-| 145 | Anulaciones | Pendiente de cotejo literal individual; Historial sintético; UI pendiente |
-| 146 | Anulaciones | Pendiente de cotejo literal individual; Historial sintético; UI pendiente |
-| 147 | Anulaciones | Pendiente de cotejo literal individual; Historial sintético; UI pendiente |
-| 148 | Anulaciones | Pendiente de cotejo literal individual; Historial sintético; UI pendiente |
-| 149 | Anulaciones | Pendiente de cotejo literal individual; Historial sintético; UI pendiente |
-| 150 | Anulaciones | Pendiente de cotejo literal individual; Historial sintético; UI pendiente |
+| 101 | Archivo de registros | Pendiente de cotejo literal individual; sin evidencia específica asignada; evidencia de área #40 (34/34), no certificación individual |
+| 102 | Archivo de registros | Pendiente de cotejo literal individual; sin evidencia específica asignada; evidencia de área #40 (34/34), no certificación individual |
+| 103 | Archivo de registros | Pendiente de cotejo literal individual; sin evidencia específica asignada; evidencia de área #40 (34/34), no certificación individual |
+| 104 | Archivo de registros | Pendiente de cotejo literal individual; sin evidencia específica asignada; evidencia de área #40 (34/34), no certificación individual |
+| 105 | Archivo de registros | Pendiente de cotejo literal individual; sin evidencia específica asignada; evidencia de área #40 (34/34), no certificación individual |
+| 106 | Archivo de registros | Pendiente de cotejo literal individual; sin evidencia específica asignada; evidencia de área #40 (34/34), no certificación individual |
+| 107 | Archivo de registros | Pendiente de cotejo literal individual; sin evidencia específica asignada; evidencia de área #40 (34/34), no certificación individual |
+| 108 | Archivo de registros | Pendiente de cotejo literal individual; sin evidencia específica asignada; evidencia de área #40 (34/34), no certificación individual |
+| 109 | Archivo de registros | Pendiente de cotejo literal individual; sin evidencia específica asignada; evidencia de área #40 (34/34), no certificación individual |
+| 110 | Archivo de registros | Pendiente de cotejo literal individual; sin evidencia específica asignada; evidencia de área #40 (34/34), no certificación individual |
+| 111 | Correcciones | Pendiente de cotejo literal individual; sin evidencia específica asignada; evidencia de área #40 (34/34), no certificación individual |
+| 112 | Correcciones | Pendiente de cotejo literal individual; sin evidencia específica asignada; evidencia de área #40 (34/34), no certificación individual |
+| 113 | Correcciones | Pendiente de cotejo literal individual; sin evidencia específica asignada; evidencia de área #40 (34/34), no certificación individual |
+| 114 | Correcciones | Pendiente de cotejo literal individual; sin evidencia específica asignada; evidencia de área #40 (34/34), no certificación individual |
+| 115 | Correcciones | Pendiente de cotejo literal individual; sin evidencia específica asignada; evidencia de área #40 (34/34), no certificación individual |
+| 116 | Correcciones | Pendiente de cotejo literal individual; sin evidencia específica asignada; evidencia de área #40 (34/34), no certificación individual |
+| 117 | Correcciones | Pendiente de cotejo literal individual; sin evidencia específica asignada; evidencia de área #40 (34/34), no certificación individual |
+| 118 | Correcciones | Pendiente de cotejo literal individual; sin evidencia específica asignada; evidencia de área #40 (34/34), no certificación individual |
+| 119 | Correcciones | Pendiente de cotejo literal individual; sin evidencia específica asignada; evidencia de área #40 (34/34), no certificación individual |
+| 120 | Correcciones | Pendiente de cotejo literal individual; sin evidencia específica asignada; evidencia de área #40 (34/34), no certificación individual |
+| 121 | Expediciones | Pendiente de cotejo literal individual; Historial sintético y vistas previas; expedición UI pendiente; evidencia de área #40 (34/34), no certificación individual |
+| 122 | Expediciones | Pendiente de cotejo literal individual; Historial sintético y vistas previas; expedición UI pendiente; evidencia de área #40 (34/34), no certificación individual |
+| 123 | Expediciones | Pendiente de cotejo literal individual; Historial sintético y vistas previas; expedición UI pendiente; evidencia de área #40 (34/34), no certificación individual |
+| 124 | Expediciones | Pendiente de cotejo literal individual; Historial sintético y vistas previas; expedición UI pendiente; evidencia de área #40 (34/34), no certificación individual |
+| 125 | Expediciones | Pendiente de cotejo literal individual; Historial sintético y vistas previas; expedición UI pendiente; evidencia de área #40 (34/34), no certificación individual |
+| 126 | Expediciones | Pendiente de cotejo literal individual; Historial sintético y vistas previas; expedición UI pendiente; evidencia de área #40 (34/34), no certificación individual |
+| 127 | Expediciones | Pendiente de cotejo literal individual; Historial sintético y vistas previas; expedición UI pendiente; evidencia de área #40 (34/34), no certificación individual |
+| 128 | Expediciones | Pendiente de cotejo literal individual; Historial sintético y vistas previas; expedición UI pendiente; evidencia de área #40 (34/34), no certificación individual |
+| 129 | Expediciones | Pendiente de cotejo literal individual; Historial sintético y vistas previas; expedición UI pendiente; evidencia de área #40 (34/34), no certificación individual |
+| 130 | Expediciones | Pendiente de cotejo literal individual; Historial sintético y vistas previas; expedición UI pendiente; evidencia de área #40 (34/34), no certificación individual |
+| 131 | Reimpresiones | Pendiente de cotejo literal individual; Historial sintético; UI pendiente; evidencia de área #40 (34/34), no certificación individual |
+| 132 | Reimpresiones | Pendiente de cotejo literal individual; Historial sintético; UI pendiente; evidencia de área #40 (34/34), no certificación individual |
+| 133 | Reimpresiones | Pendiente de cotejo literal individual; Historial sintético; UI pendiente; evidencia de área #40 (34/34), no certificación individual |
+| 134 | Reimpresiones | Pendiente de cotejo literal individual; Historial sintético; UI pendiente; evidencia de área #40 (34/34), no certificación individual |
+| 135 | Reimpresiones | Pendiente de cotejo literal individual; Historial sintético; UI pendiente; evidencia de área #40 (34/34), no certificación individual |
+| 136 | Reimpresiones | Pendiente de cotejo literal individual; Historial sintético; UI pendiente; evidencia de área #40 (34/34), no certificación individual |
+| 137 | Reimpresiones | Pendiente de cotejo literal individual; Historial sintético; UI pendiente; evidencia de área #40 (34/34), no certificación individual |
+| 138 | Reimpresiones | Pendiente de cotejo literal individual; Historial sintético; UI pendiente; evidencia de área #40 (34/34), no certificación individual |
+| 139 | Reimpresiones | Pendiente de cotejo literal individual; Historial sintético; UI pendiente; evidencia de área #40 (34/34), no certificación individual |
+| 140 | Reimpresiones | Pendiente de cotejo literal individual; Historial sintético; UI pendiente; evidencia de área #40 (34/34), no certificación individual |
+| 141 | Anulaciones | Pendiente de cotejo literal individual; Historial sintético; UI pendiente; evidencia de área #40 (34/34), no certificación individual |
+| 142 | Anulaciones | Pendiente de cotejo literal individual; Historial sintético; UI pendiente; evidencia de área #40 (34/34), no certificación individual |
+| 143 | Anulaciones | Pendiente de cotejo literal individual; Historial sintético; UI pendiente; evidencia de área #40 (34/34), no certificación individual |
+| 144 | Anulaciones | Pendiente de cotejo literal individual; Historial sintético; UI pendiente; evidencia de área #40 (34/34), no certificación individual |
+| 145 | Anulaciones | Pendiente de cotejo literal individual; Historial sintético; UI pendiente; evidencia de área #40 (34/34), no certificación individual |
+| 146 | Anulaciones | Pendiente de cotejo literal individual; Historial sintético; UI pendiente; evidencia de área #40 (34/34), no certificación individual |
+| 147 | Anulaciones | Pendiente de cotejo literal individual; Historial sintético; UI pendiente; evidencia de área #40 (34/34), no certificación individual |
+| 148 | Anulaciones | Pendiente de cotejo literal individual; Historial sintético; UI pendiente; evidencia de área #40 (34/34), no certificación individual |
+| 149 | Anulaciones | Pendiente de cotejo literal individual; Historial sintético; UI pendiente; evidencia de área #40 (34/34), no certificación individual |
+| 150 | Anulaciones | Pendiente de cotejo literal individual; Historial sintético; UI pendiente; evidencia de área #40 (34/34), no certificación individual |
 | 151 | Archivo de documentos expedidos | Pendiente de cotejo literal individual; sin evidencia específica asignada |
 | 152 | Archivo de documentos expedidos | Pendiente de cotejo literal individual; sin evidencia específica asignada |
 | 153 | Archivo de documentos expedidos | Pendiente de cotejo literal individual; sin evidencia específica asignada |
@@ -174,46 +174,46 @@
 | 168 | Búsquedas y navegación | Pendiente de cotejo literal individual; sin evidencia específica asignada |
 | 169 | Búsquedas y navegación | Pendiente de cotejo literal individual; sin evidencia específica asignada |
 | 170 | Búsquedas y navegación | Pendiente de cotejo literal individual; sin evidencia específica asignada |
-| 171 | Fotografías y transcripción | Pendiente de cotejo literal individual; 4 casos aislados de IDs fotográficos; restauración preparada |
-| 172 | Fotografías y transcripción | Pendiente de cotejo literal individual; 4 casos aislados de IDs fotográficos; restauración preparada |
-| 173 | Fotografías y transcripción | Pendiente de cotejo literal individual; 4 casos aislados de IDs fotográficos; restauración preparada |
-| 174 | Fotografías y transcripción | Pendiente de cotejo literal individual; 4 casos aislados de IDs fotográficos; restauración preparada |
-| 175 | Fotografías y transcripción | Pendiente de cotejo literal individual; 4 casos aislados de IDs fotográficos; restauración preparada |
-| 176 | Fotografías y transcripción | Pendiente de cotejo literal individual; 4 casos aislados de IDs fotográficos; restauración preparada |
-| 177 | Fotografías y transcripción | Pendiente de cotejo literal individual; 4 casos aislados de IDs fotográficos; restauración preparada |
-| 178 | Fotografías y transcripción | Pendiente de cotejo literal individual; 4 casos aislados de IDs fotográficos; restauración preparada |
-| 179 | Fotografías y transcripción | Pendiente de cotejo literal individual; 4 casos aislados de IDs fotográficos; restauración preparada |
-| 180 | Fotografías y transcripción | Pendiente de cotejo literal individual; 4 casos aislados de IDs fotográficos; restauración preparada |
-| 181 | Almacenamiento | Pendiente de cotejo literal individual; Pruebas IndexedDB y nueva concurrencia preparada |
-| 182 | Almacenamiento | Pendiente de cotejo literal individual; Pruebas IndexedDB y nueva concurrencia preparada |
-| 183 | Almacenamiento | Pendiente de cotejo literal individual; Pruebas IndexedDB y nueva concurrencia preparada |
-| 184 | Almacenamiento | Pendiente de cotejo literal individual; Pruebas IndexedDB y nueva concurrencia preparada |
-| 185 | Almacenamiento | Pendiente de cotejo literal individual; Pruebas IndexedDB y nueva concurrencia preparada |
-| 186 | Almacenamiento | Pendiente de cotejo literal individual; Pruebas IndexedDB y nueva concurrencia preparada |
-| 187 | Almacenamiento | Pendiente de cotejo literal individual; Pruebas IndexedDB y nueva concurrencia preparada |
-| 188 | Almacenamiento | Pendiente de cotejo literal individual; Pruebas IndexedDB y nueva concurrencia preparada |
-| 189 | Almacenamiento | Pendiente de cotejo literal individual; Pruebas IndexedDB y nueva concurrencia preparada |
-| 190 | Almacenamiento | Pendiente de cotejo literal individual; Pruebas IndexedDB y nueva concurrencia preparada |
-| 191 | Revisión preliminar de seguridad | Pendiente de cotejo literal individual; AES-GCM y clave incorrecta en suite; auditoría seguridad pendiente |
-| 192 | Revisión preliminar de seguridad | Pendiente de cotejo literal individual; AES-GCM y clave incorrecta en suite; auditoría seguridad pendiente |
-| 193 | Revisión preliminar de seguridad | Pendiente de cotejo literal individual; AES-GCM y clave incorrecta en suite; auditoría seguridad pendiente |
-| 194 | Revisión preliminar de seguridad | Pendiente de cotejo literal individual; AES-GCM y clave incorrecta en suite; auditoría seguridad pendiente |
-| 195 | Revisión preliminar de seguridad | Pendiente de cotejo literal individual; AES-GCM y clave incorrecta en suite; auditoría seguridad pendiente |
-| 196 | Revisión preliminar de seguridad | Pendiente de cotejo literal individual; AES-GCM y clave incorrecta en suite; auditoría seguridad pendiente |
-| 197 | Revisión preliminar de seguridad | Pendiente de cotejo literal individual; AES-GCM y clave incorrecta en suite; auditoría seguridad pendiente |
-| 198 | Revisión preliminar de seguridad | Pendiente de cotejo literal individual; AES-GCM y clave incorrecta en suite; auditoría seguridad pendiente |
-| 199 | Revisión preliminar de seguridad | Pendiente de cotejo literal individual; AES-GCM y clave incorrecta en suite; auditoría seguridad pendiente |
-| 200 | Revisión preliminar de seguridad | Pendiente de cotejo literal individual; AES-GCM y clave incorrecta en suite; auditoría seguridad pendiente |
-| 201 | Respaldos y restauración | Pendiente de cotejo literal individual; JSON/pdoc y staging en suite; interrupción real pendiente |
-| 202 | Respaldos y restauración | Pendiente de cotejo literal individual; JSON/pdoc y staging en suite; interrupción real pendiente |
-| 203 | Respaldos y restauración | Pendiente de cotejo literal individual; JSON/pdoc y staging en suite; interrupción real pendiente |
-| 204 | Respaldos y restauración | Pendiente de cotejo literal individual; JSON/pdoc y staging en suite; interrupción real pendiente |
-| 205 | Respaldos y restauración | Pendiente de cotejo literal individual; JSON/pdoc y staging en suite; interrupción real pendiente |
-| 206 | Respaldos y restauración | Pendiente de cotejo literal individual; JSON/pdoc y staging en suite; interrupción real pendiente |
-| 207 | Respaldos y restauración | Pendiente de cotejo literal individual; JSON/pdoc y staging en suite; interrupción real pendiente |
-| 208 | Respaldos y restauración | Pendiente de cotejo literal individual; JSON/pdoc y staging en suite; interrupción real pendiente |
-| 209 | Respaldos y restauración | Pendiente de cotejo literal individual; JSON/pdoc y staging en suite; interrupción real pendiente |
-| 210 | Respaldos y restauración | Pendiente de cotejo literal individual; JSON/pdoc y staging en suite; interrupción real pendiente |
+| 171 | Fotografías y transcripción | Pendiente de cotejo literal individual; 4 casos aislados de IDs fotográficos; restauración preparada; evidencia de área #40 (34/34), no certificación individual; fase 19: pruebas adicionales pendientes |
+| 172 | Fotografías y transcripción | Pendiente de cotejo literal individual; 4 casos aislados de IDs fotográficos; restauración preparada; evidencia de área #40 (34/34), no certificación individual; fase 19: pruebas adicionales pendientes |
+| 173 | Fotografías y transcripción | Pendiente de cotejo literal individual; 4 casos aislados de IDs fotográficos; restauración preparada; evidencia de área #40 (34/34), no certificación individual; fase 19: pruebas adicionales pendientes |
+| 174 | Fotografías y transcripción | Pendiente de cotejo literal individual; 4 casos aislados de IDs fotográficos; restauración preparada; evidencia de área #40 (34/34), no certificación individual; fase 19: pruebas adicionales pendientes |
+| 175 | Fotografías y transcripción | Pendiente de cotejo literal individual; 4 casos aislados de IDs fotográficos; restauración preparada; evidencia de área #40 (34/34), no certificación individual; fase 19: pruebas adicionales pendientes |
+| 176 | Fotografías y transcripción | Pendiente de cotejo literal individual; 4 casos aislados de IDs fotográficos; restauración preparada; evidencia de área #40 (34/34), no certificación individual; fase 19: pruebas adicionales pendientes |
+| 177 | Fotografías y transcripción | Pendiente de cotejo literal individual; 4 casos aislados de IDs fotográficos; restauración preparada; evidencia de área #40 (34/34), no certificación individual; fase 19: pruebas adicionales pendientes |
+| 178 | Fotografías y transcripción | Pendiente de cotejo literal individual; 4 casos aislados de IDs fotográficos; restauración preparada; evidencia de área #40 (34/34), no certificación individual; fase 19: pruebas adicionales pendientes |
+| 179 | Fotografías y transcripción | Pendiente de cotejo literal individual; 4 casos aislados de IDs fotográficos; restauración preparada; evidencia de área #40 (34/34), no certificación individual; fase 19: pruebas adicionales pendientes |
+| 180 | Fotografías y transcripción | Pendiente de cotejo literal individual; 4 casos aislados de IDs fotográficos; restauración preparada; evidencia de área #40 (34/34), no certificación individual; fase 19: pruebas adicionales pendientes |
+| 181 | Almacenamiento | Pendiente de cotejo literal individual; Pruebas IndexedDB y nueva concurrencia preparada; evidencia de área #40 (34/34), no certificación individual; fase 19: pruebas adicionales pendientes |
+| 182 | Almacenamiento | Pendiente de cotejo literal individual; Pruebas IndexedDB y nueva concurrencia preparada; evidencia de área #40 (34/34), no certificación individual; fase 19: pruebas adicionales pendientes |
+| 183 | Almacenamiento | Pendiente de cotejo literal individual; Pruebas IndexedDB y nueva concurrencia preparada; evidencia de área #40 (34/34), no certificación individual; fase 19: pruebas adicionales pendientes |
+| 184 | Almacenamiento | Pendiente de cotejo literal individual; Pruebas IndexedDB y nueva concurrencia preparada; evidencia de área #40 (34/34), no certificación individual; fase 19: pruebas adicionales pendientes |
+| 185 | Almacenamiento | Pendiente de cotejo literal individual; Pruebas IndexedDB y nueva concurrencia preparada; evidencia de área #40 (34/34), no certificación individual; fase 19: pruebas adicionales pendientes |
+| 186 | Almacenamiento | Pendiente de cotejo literal individual; Pruebas IndexedDB y nueva concurrencia preparada; evidencia de área #40 (34/34), no certificación individual; fase 19: pruebas adicionales pendientes |
+| 187 | Almacenamiento | Pendiente de cotejo literal individual; Pruebas IndexedDB y nueva concurrencia preparada; evidencia de área #40 (34/34), no certificación individual; fase 19: pruebas adicionales pendientes |
+| 188 | Almacenamiento | Pendiente de cotejo literal individual; Pruebas IndexedDB y nueva concurrencia preparada; evidencia de área #40 (34/34), no certificación individual; fase 19: pruebas adicionales pendientes |
+| 189 | Almacenamiento | Pendiente de cotejo literal individual; Pruebas IndexedDB y nueva concurrencia preparada; evidencia de área #40 (34/34), no certificación individual; fase 19: pruebas adicionales pendientes |
+| 190 | Almacenamiento | Pendiente de cotejo literal individual; Pruebas IndexedDB y nueva concurrencia preparada; evidencia de área #40 (34/34), no certificación individual; fase 19: pruebas adicionales pendientes |
+| 191 | Revisión preliminar de seguridad | Pendiente de cotejo literal individual; AES-GCM y clave incorrecta en suite; auditoría seguridad pendiente; evidencia de área #40 (34/34), no certificación individual |
+| 192 | Revisión preliminar de seguridad | Pendiente de cotejo literal individual; AES-GCM y clave incorrecta en suite; auditoría seguridad pendiente; evidencia de área #40 (34/34), no certificación individual |
+| 193 | Revisión preliminar de seguridad | Pendiente de cotejo literal individual; AES-GCM y clave incorrecta en suite; auditoría seguridad pendiente; evidencia de área #40 (34/34), no certificación individual |
+| 194 | Revisión preliminar de seguridad | Pendiente de cotejo literal individual; AES-GCM y clave incorrecta en suite; auditoría seguridad pendiente; evidencia de área #40 (34/34), no certificación individual |
+| 195 | Revisión preliminar de seguridad | Pendiente de cotejo literal individual; AES-GCM y clave incorrecta en suite; auditoría seguridad pendiente; evidencia de área #40 (34/34), no certificación individual |
+| 196 | Revisión preliminar de seguridad | Pendiente de cotejo literal individual; AES-GCM y clave incorrecta en suite; auditoría seguridad pendiente; evidencia de área #40 (34/34), no certificación individual |
+| 197 | Revisión preliminar de seguridad | Pendiente de cotejo literal individual; AES-GCM y clave incorrecta en suite; auditoría seguridad pendiente; evidencia de área #40 (34/34), no certificación individual |
+| 198 | Revisión preliminar de seguridad | Pendiente de cotejo literal individual; AES-GCM y clave incorrecta en suite; auditoría seguridad pendiente; evidencia de área #40 (34/34), no certificación individual |
+| 199 | Revisión preliminar de seguridad | Pendiente de cotejo literal individual; AES-GCM y clave incorrecta en suite; auditoría seguridad pendiente; evidencia de área #40 (34/34), no certificación individual |
+| 200 | Revisión preliminar de seguridad | Pendiente de cotejo literal individual; AES-GCM y clave incorrecta en suite; auditoría seguridad pendiente; evidencia de área #40 (34/34), no certificación individual |
+| 201 | Respaldos y restauración | Pendiente de cotejo literal individual; JSON/pdoc y staging en suite; interrupción real pendiente; evidencia de área #40 (34/34), no certificación individual; fase 19: pruebas adicionales pendientes |
+| 202 | Respaldos y restauración | Pendiente de cotejo literal individual; JSON/pdoc y staging en suite; interrupción real pendiente; evidencia de área #40 (34/34), no certificación individual; fase 19: pruebas adicionales pendientes |
+| 203 | Respaldos y restauración | Pendiente de cotejo literal individual; JSON/pdoc y staging en suite; interrupción real pendiente; evidencia de área #40 (34/34), no certificación individual; fase 19: pruebas adicionales pendientes |
+| 204 | Respaldos y restauración | Pendiente de cotejo literal individual; JSON/pdoc y staging en suite; interrupción real pendiente; evidencia de área #40 (34/34), no certificación individual; fase 19: pruebas adicionales pendientes |
+| 205 | Respaldos y restauración | Pendiente de cotejo literal individual; JSON/pdoc y staging en suite; interrupción real pendiente; evidencia de área #40 (34/34), no certificación individual; fase 19: pruebas adicionales pendientes |
+| 206 | Respaldos y restauración | Pendiente de cotejo literal individual; JSON/pdoc y staging en suite; interrupción real pendiente; evidencia de área #40 (34/34), no certificación individual; fase 19: pruebas adicionales pendientes |
+| 207 | Respaldos y restauración | Pendiente de cotejo literal individual; JSON/pdoc y staging en suite; interrupción real pendiente; evidencia de área #40 (34/34), no certificación individual; fase 19: pruebas adicionales pendientes |
+| 208 | Respaldos y restauración | Pendiente de cotejo literal individual; JSON/pdoc y staging en suite; interrupción real pendiente; evidencia de área #40 (34/34), no certificación individual; fase 19: pruebas adicionales pendientes |
+| 209 | Respaldos y restauración | Pendiente de cotejo literal individual; JSON/pdoc y staging en suite; interrupción real pendiente; evidencia de área #40 (34/34), no certificación individual; fase 19: pruebas adicionales pendientes |
+| 210 | Respaldos y restauración | Pendiente de cotejo literal individual; JSON/pdoc y staging en suite; interrupción real pendiente; evidencia de área #40 (34/34), no certificación individual; fase 19: pruebas adicionales pendientes |
 | 211 | Estadísticas, informes y exportaciones | Pendiente de cotejo literal individual; 7 casos CSV y normalización; informes pendientes |
 | 212 | Estadísticas, informes y exportaciones | Pendiente de cotejo literal individual; 7 casos CSV y normalización; informes pendientes |
 | 213 | Estadísticas, informes y exportaciones | Pendiente de cotejo literal individual; 7 casos CSV y normalización; informes pendientes |
@@ -234,16 +234,16 @@
 | 228 | Rendimiento | Pendiente de cotejo literal individual; Cifrado 1000/10000 preparado; métricas pendientes |
 | 229 | Rendimiento | Pendiente de cotejo literal individual; Cifrado 1000/10000 preparado; métricas pendientes |
 | 230 | Rendimiento | Pendiente de cotejo literal individual; Cifrado 1000/10000 preparado; métricas pendientes |
-| 231 | Instalación y actualizaciones | Pendiente de cotejo literal individual; Sintaxis SW y manifiesto; offline pendiente |
-| 232 | Instalación y actualizaciones | Pendiente de cotejo literal individual; Sintaxis SW y manifiesto; offline pendiente |
-| 233 | Instalación y actualizaciones | Pendiente de cotejo literal individual; Sintaxis SW y manifiesto; offline pendiente |
-| 234 | Instalación y actualizaciones | Pendiente de cotejo literal individual; Sintaxis SW y manifiesto; offline pendiente |
-| 235 | Instalación y actualizaciones | Pendiente de cotejo literal individual; Sintaxis SW y manifiesto; offline pendiente |
-| 236 | Instalación y actualizaciones | Pendiente de cotejo literal individual; Sintaxis SW y manifiesto; offline pendiente |
-| 237 | Instalación y actualizaciones | Pendiente de cotejo literal individual; Sintaxis SW y manifiesto; offline pendiente |
-| 238 | Instalación y actualizaciones | Pendiente de cotejo literal individual; Sintaxis SW y manifiesto; offline pendiente |
-| 239 | Instalación y actualizaciones | Pendiente de cotejo literal individual; Sintaxis SW y manifiesto; offline pendiente |
-| 240 | Instalación y actualizaciones | Pendiente de cotejo literal individual; Sintaxis SW y manifiesto; offline pendiente |
+| 231 | Instalación y actualizaciones | Pendiente de cotejo literal individual; Sintaxis SW y manifiesto; offline pendiente; evidencia de área #40 (34/34), no certificación individual |
+| 232 | Instalación y actualizaciones | Pendiente de cotejo literal individual; Sintaxis SW y manifiesto; offline pendiente; evidencia de área #40 (34/34), no certificación individual |
+| 233 | Instalación y actualizaciones | Pendiente de cotejo literal individual; Sintaxis SW y manifiesto; offline pendiente; evidencia de área #40 (34/34), no certificación individual |
+| 234 | Instalación y actualizaciones | Pendiente de cotejo literal individual; Sintaxis SW y manifiesto; offline pendiente; evidencia de área #40 (34/34), no certificación individual |
+| 235 | Instalación y actualizaciones | Pendiente de cotejo literal individual; Sintaxis SW y manifiesto; offline pendiente; evidencia de área #40 (34/34), no certificación individual |
+| 236 | Instalación y actualizaciones | Pendiente de cotejo literal individual; Sintaxis SW y manifiesto; offline pendiente; evidencia de área #40 (34/34), no certificación individual |
+| 237 | Instalación y actualizaciones | Pendiente de cotejo literal individual; Sintaxis SW y manifiesto; offline pendiente; evidencia de área #40 (34/34), no certificación individual |
+| 238 | Instalación y actualizaciones | Pendiente de cotejo literal individual; Sintaxis SW y manifiesto; offline pendiente; evidencia de área #40 (34/34), no certificación individual |
+| 239 | Instalación y actualizaciones | Pendiente de cotejo literal individual; Sintaxis SW y manifiesto; offline pendiente; evidencia de área #40 (34/34), no certificación individual |
+| 240 | Instalación y actualizaciones | Pendiente de cotejo literal individual; Sintaxis SW y manifiesto; offline pendiente; evidencia de área #40 (34/34), no certificación individual |
 | 241 | Documentación y cierre | Pendiente de cotejo literal individual; Informe y matriz; cierre pendiente |
 | 242 | Documentación y cierre | Pendiente de cotejo literal individual; Informe y matriz; cierre pendiente |
 | 243 | Documentación y cierre | Pendiente de cotejo literal individual; Informe y matriz; cierre pendiente |
@@ -295,3 +295,6 @@ Se añade evidencia contextual por área a cada posición, no aprobación indivi
 
 ## Seguimiento fase 18 — evidencia de ejecución #33
 Capturas del usuario: Chromium instalado, formularios Node aprobados; Playwright 30 aprobadas y 4 fallidas de 34 (ciclo UI, JSON, pdoc, offline). Logs pdoc y offline muestran timeout locator.fill #parish por elemento invisible. Código confirma institutionPanel visible solo en settings. Commits 3328725 y 564e4a0 ajustan navegación de ambas suites, guardan configuración antes de entrar en editor; sintaxis comprobada. Pendiente regresión y diagnóstico de otros fallos; no se certifica restauración/offline ni se modifica producción. Sin correlativos, fusión ni publicación.
+
+## Fase 19
+Evidencia aportada por usuario: ejecución #40, 34 passed (12.0s), cero fallos; #38–40 verdes. e6bf525 añade tres casos a recuperación UI: JSON y pdoc con dos registros, fotos y configuración diferenciada, y diagnóstico mediante pausa artificial de storagePut seguida de recarga antes de confirmar IndexedDB. El último exige conservar configuración anterior y puede fallar por riesgo estático ya registrado. No equivale a corte eléctrico. Sintaxis comprobada, CI por push configurado, resultados nuevos pendientes. No se modifica producción hasta reproducir riesgo. Matriz conserva falta de cotejo literal individual. Sin correlativos, fusión ni publicación.
