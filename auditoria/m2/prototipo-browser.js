@@ -1,3 +1,4 @@
+(()=>{
 // Experimental only. Never imported by production.
 const c=globalThis.crypto;
 const s=c.subtle, enc=new TextEncoder(), rand=n=>c.getRandomValues(new Uint8Array(n));
@@ -15,3 +16,5 @@ async function create(p,data){const root=rand(32),id=b(rand(16));try{const envel
 async function recover(v,p){const id=v.envelope.id,root=await unwrap(v.envelope,p,id);try{const data={};for(const purpose of purposes)data[purpose]=await open(root,id,purpose,v.blocks[purpose]);return data}finally{root.fill(0)}}
 async function rewrap(v,old,next){const id=v.envelope.id,root=await unwrap(v.envelope,old,id);try{return {...v,envelope:await wrap(root,next,id)}}finally{root.fill(0)}}
 globalThis.experimentalV3={create,recover,rewrap,wrap,unwrap,subkey,seal,open,rand,b};
+
+})();
