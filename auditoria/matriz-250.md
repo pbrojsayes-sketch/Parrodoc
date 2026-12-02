@@ -259,3 +259,6 @@ Evidencia transversal: suite pruebas-rc1-m1.cjs, 68/68 en entorno JS con adaptad
 
 ## Evidencia fase 8
 96/96 pruebas aisladas de generalValid y validadores asociados: 24 modelos × caso válido, persona vacía, fecha imposible, parroquia vacía. Evidencia parcial para puntos 81,84,91–98; no acredita renderizado ni ciclo documental. Procedimiento local en navegador.md, pendiente de ejecución.
+
+## Evidencia fase 9
+144/144 casos aislados de formularios (96 anteriores, 24 requisitos particulares negativos y 24 nombres con caracteres especiales). Evidencia parcial para áreas 9 y 10. 24 casos Playwright preparados, no ejecutados. Sin certificación de renderizado.
