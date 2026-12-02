@@ -1,0 +1,29 @@
+const {test,expect}=require('@playwright/test');
+test('M2 contraseña nueva: límites, confirmación y visibilidad',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/');
+ await expect(page.locator('#secret')).toBeVisible();
+ const p=page.locator('#secret'),q=page.locator('#repeatSecret');
+ await p.fill('a'.repeat(129));await q.fill('a'.repeat(129));await page.locator('#unlock').click();
+ await expect(page.locator('#gateStatus')).toContainText('12 y 128');
+ await p.fill('a'.repeat(11));await q.fill('a'.repeat(11));await page.locator('#unlock').click();
+ await expect(page.locator('#gateStatus')).toContainText('12 y 128');
+ await p.fill('  ñÁ🔑 contraseña  ');await q.fill('  ñÁ🔑 contraseña  ');
+ await page.locator('#m2ShowSecret').check();await expect(p).toHaveAttribute('type','text');
+ await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
+ await page.locator('#lockNow').click();await expect(p).toHaveAttribute('type','password');
+ await p.fill('  ñÁ🔑 contraseña  ');await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
+});
+test('M2 Web Crypto: clave, sal, IV, autenticación y alteraciones',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/');
+ const result=await page.evaluate(async()=>{
+ const salt=crypto.getRandomValues(new Uint8Array(16)),other=crypto.getRandomValues(new Uint8Array(16));
+ const start=performance.now(),key=await derive('contraseña ficticia 123',salt),ms=performance.now()-start;
+ const wrong=await derive('contraseña ficticia 124',salt),different=await derive('contraseña ficticia 123',other);
+ const a=await seal([],key,salt),b=await seal([],key,salt),obj=JSON.parse(a);
+ const rejects=async(raw,k)=>{try{await unseal(raw,k);return false}catch{return true}};
+ const altered=JSON.parse(a);let ct=bytes(altered.ciphertext);ct[0]^=1;altered.ciphertext=b64(ct);
+ return {ms,length:key.algorithm.length,extractable:key.extractable,iv:bytes(obj.iv).length,unique:obj.iv!==JSON.parse(b).iv,roundtrip:(await unseal(a,key)).length===0,wrong:await rejects(a,wrong),different:await rejects(a,different),tampered:await rejects(JSON.stringify(altered),key),aad:await rejects(JSON.stringify({...obj,photoSet:obj.photoSet+'x'}),key),truncated:await rejects(JSON.stringify({...obj,ciphertext:''}),key)};
+ });
+ console.log('PBKDF2 600000 Chromium ms:',result.ms);
+ expect(result).toMatchObject({length:256,extractable:false,iv:12,unique:true,roundtrip:true,wrong:true,different:true,tampered:true,aad:true,truncated:true});
+});
