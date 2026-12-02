@@ -177,3 +177,38 @@ CI consultado: último visible 111, 272/272; 273/274 no visibles. 1f5807f: fotoW
 | 78 | Pendiente |
 | 79 | Parcial guardas nuevas |
 | 80 | Parcial canal sin fallback |
+## Sexta intervención parcial
+Evidencia aportada por titular: capturas ejecución 120 exitosa, rama rc1-m2-seguridad, cierre quinta intervención; 63 passed (35.7s). Total 275 según workflow (68+144+63), las primeras dos cantidades inferidas de suites configuradas y éxito global; no logs directos actuales. Capturas también muestran 117–119 exitosas. La API anterior no reflejaba estas ejecuciones; causa no confirmada. 2c621ed: fallback storage con UUID no secreto, guarda opcional antes de put y comprobación tras persistRows, miniRead vacío protegido. No revierte commits previos al bloqueo; fallback depende de almacenamiento disponible. 277 pruebas previstas, sintaxis comprobada. Autorizaciones restantes y auditoría universal pendientes. Sin migración ni publicación.
+
+| Nº | Evidencia |
+|---|---|
+| 51 | Parcial inventario; señal aleatoria no secreta |
+| 52 | Parcial IDB |
+| 53 | Parcial busy |
+| 54 | Verificado CI111 referencia principal |
+| 55 | Parcial guardas registros/fotos/JSON |
+| 56 | Parcial identidad y generación |
+| 57 | Verificado CI111 |
+| 58 | Pendiente diagnósticos |
+| 59 | V3 aislado |
+| 60 | Documentado |
+| 61 | Verificado CI111 |
+| 62 | Verificado CI111 |
+| 63 | Parcial fórmula común |
+| 64 | Parcial CAS |
+| 65 | En revisión |
+| 66 | Parcial dos rutas |
+| 67 | Parcial autorización CI120 exitosa, prueba negativa |
+| 68 | Parcial revocación CI120 |
+| 69 | En revisión |
+| 70 | Documentado |
+| 71 | Verificado CI111 |
+| 72 | Verificado CI111 |
+| 73 | Pendiente |
+| 74 | Parcial propagación |
+| 75 | Parcial suspensión |
+| 76 | Parcial busy |
+| 77 | Parcial foto/miniatura CI120 |
+| 78 | Pendiente |
+| 79 | Parcial nueva guarda transaccional |
+| 80 | Parcial canal y fallback implementado; nueva prueba pendiente |
