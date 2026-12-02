@@ -268,3 +268,6 @@ CI de rama preparada y guardada; pruebas PDF y referencias originales añadidas 
 
 ## Fase 11
 Prueba de navegador de integridad preparada: 10 aserciones sobre cifrado, IndexedDB, conflicto, historial y validación de respaldo. Sin ejecución confirmada; no cambia estados individuales.
+
+## Fase 12
+Evidencia parcial áreas 18 y 21: cuatro casos aislados de validación fotográfica (válido, duplicado, vacío, sin fotos), resultados esperados 4/4. Dos casos Playwright JSON/.pdoc preparados, no ejecutados. No se certifica restauración UI.
