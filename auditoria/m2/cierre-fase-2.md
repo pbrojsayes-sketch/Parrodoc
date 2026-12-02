@@ -37,3 +37,6 @@ Fuente literal: matriz-250.md. CI98 268/269; corrección 616af6d pendiente. 22 v
 
 ## Condiciones
 Regresión completa verde sobre commit final; aprobación explícita del usuario antes de fase 3. Pendientes 030,034,036,039,040,044,049,050 conservan estado parcial y se reevalúan en fases indicadas; 034 requiere equipos físicos. No migración activa ni datos reales. Repetir 029,035,043 y demás controles al integrar nuevas rutas. No se afirma unicidad absoluta ni protección contra rollback. No cierre definitivo del módulo hasta verificar requisitos pendientes.
+
+## Validación final de regresión
+Ejecuciones 100 (46916936375), 101 (46916999093), 102 (46917010415): success; logs 68 auditoría + 144 formularios + 57 Playwright = 269/269 cada una. CI102 37.3 s Playwright. Corrección 616af6d confirmada: sustitución cifrada V3 entre pestañas aprobada. Requisito 050 sigue parcial: prueba experimental no equivale a migración productiva, cuota física ni corte eléctrico. Se mantienen 22 verificadas y 8 parciales. Condición de regresión satisfecha en 7cb4170; este cambio documental no altera código ni pruebas. Cierre condicionado pendiente de aprobación explícita; fase 3 no iniciada.
