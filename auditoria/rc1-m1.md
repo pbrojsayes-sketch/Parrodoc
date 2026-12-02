@@ -49,3 +49,6 @@ b7c18f8: ampliación de Playwright con referencias originales ficticias, texto l
 
 ## Undécima fase
 Consulta de estados y ejecuciones del commit dab5645: listas vacías; conector de runs filtra PR, no permite confirmar push. integridad.spec.cjs (180c398): 10 aserciones preparadas sobre historial sintético, AES-GCM, clave incorrecta, manipulación de photoSet, IndexedDB, conflicto y validación de respaldo. No prueba restauración completa ni acciones UI. Workflow ampliado para incluir suite; push solicita nueva ejecución, resultado no confirmado. No se modificó producción ni se certifican nuevos casos. Sin correlativos, fusión ni despliegue.
+
+## Duodécima fase
+Estados y runs de defe1c3 vacíos; sin evidencia de ejecución real. c270581: corregida aceptación de IDs fotográficos activos duplicados o en blanco en validateBackup. Sintaxis JS comprobada y cuatro casos aislados con validador anterior simulado, 4/4. d9a7bbc: dos casos Playwright de recuperación JSON/.pdoc con registro y fotografía ficticios, cuatro aserciones por caso; reproducen funciones internas de preparación y activación, no diálogo completo, configuración ni respaldo preventivo. 5af0ef2: CI ampliada. No ejecutados Node/Chromium. Sin correlativos, fusión ni publicación.
