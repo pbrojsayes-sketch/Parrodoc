@@ -11,3 +11,11 @@ const base={parish:'Parroquia ficticia',place:'Lugar',priest:'Sacerdote',person:
 const models=[...['baptism','confirmation','marriage','communion','prebaptism','delegation'].map(sacrament=>({sacrament})),...['baptism','confirmation','marriage'].map(permitType=>({sacrament:'permission',permitType})),...['Carta oficial','Carta de recomendación','Carta de solicitud','Carta de invitación','Carta de agradecimiento','Circular parroquial','Oficio administrativo','Redacción libre'].map(letterType=>({sacrament:'letter',letterType})),...['sponsor','catechesis','premarital','service','membership','funeral','free'].map(certType=>({sacrament:'certificate',certType}))];
 let count=0;for(const model of models){let f={...base,...model};for(const [patch,want] of [[{},true],[{person:''},false],[{date:'2026-02-30'},false],[{parish:''},false]]){assert.equal(validate({...f,...patch}),want,JSON.stringify({model,patch}));count++}}
 console.log(count+' pruebas de formularios satisfactorias');
+
+// Requisitos particulares: un caso negativo por cada modelo.
+for(const model of models){let f={...base,...model},k=model.sacrament;
+let patch=k==='baptism'||k==='confirmation'?{folio:''}:k==='marriage'?{spouse:''}:k==='communion'?{communionYear:'2020',communionMonth:'2',communionDay:'30'}:k==='prebaptism'?{talkIdType:'DUI',talkId:'123'}:k==='delegation'?{delegateDate:'2025-01-01'}:k==='permission'?(model.permitType==='baptism'?{permitParents:''}:model.permitType==='marriage'?{spouse:''}:{permitDiocese:''}):k==='letter'?{letterBody:''}:({sponsor:{certVerified:false},catechesis:{certCompletion:''},premarital:{spouse:''},service:{certPeriod:''},membership:{certCommunity:''},funeral:{certFuneralDate:'2027-01-01'},free:{certTitle:''}}[model.certType]);
+assert.equal(validate({...f,...patch}),false,JSON.stringify(model));count++;
+assert.equal(validate({...f,person:'Ángela Ñúñez < & > “José”'}),true,JSON.stringify(model));count++;
+}
+console.log(count+' pruebas totales de formularios satisfactorias');
