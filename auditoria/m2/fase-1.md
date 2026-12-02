@@ -5,13 +5,13 @@ Base exacta: c36199b73776e577820d190bf38ac8ce4763d8e2. Referencia adicional rc1-
 ## Evidencia individual
 | Nº | Resultado esperado / método | Estado y evidencia |
 |---|---|---|
-| 001 | Conservar código; comparar blobs | Parcial: index.html 465f503841574c8280c08f8345439a191bac1caa y sw.js 941daf1af64bda167d91b90460ccdb39df532326 iguales a base; comparación completa pendiente |
+| 001 | Conservar código; comparar blobs | Verificado: comparación GitHub base...15c2626 solo cambia CI y dos documentos; código intacto |
 | 002 | Identificar SHA de origen; consultar rama | Verificado: c36199b73776e577820d190bf38ac8ce4763d8e2 |
 | 003 | Referencia Git separada | Verificado: creación rc1-m1-cierre-referencia desde SHA base; no es referencia inmutable |
 | 004 | Rama M2 independiente | Verificado: creación rc1-m2-seguridad desde SHA base |
-| 005 | 254 pruebas en CI M2 | En revisión: ejecución 70 iniciada; resultado pendiente |
+| 005 | 254 pruebas en CI M2 | Verificado: ejecuciones 70 y 71, 254/254 cada una |
 | 006 | Matriz literal antes de código funcional | Verificado: f440775, 250 filas consecutivas, 25 áreas |
-| 007 | Mantener catálogo de 24 modelos | Parcial: index.html idéntico; regresión de catálogo pendiente |
+| 007 | Mantener catálogo de 24 modelos | Verificado: index.html idéntico y regresión de catálogo aprobada |
 | 008 | Procedimiento de reversión | Verificado documentalmente: procedimiento inferior; ensayo de restauración de datos pendiente M3 |
 | 009 | Trasladar pendientes M1 | Verificado documentalmente: sección pendientes inferior; no certifica requisitos originales |
 | 010 | CI solo pruebas | Verificado por inspección: d752f88, push M2, condición de rama, contents: read, sin despliegue; ejecución en curso |
@@ -50,3 +50,6 @@ Detener cambios y pruebas; conservar rama M2 para diagnóstico. Usar un checkout
 
 ## Pendientes heredados
 Cotejo literal M1: no recuperado, conservar matriz provisional y no certificar. Validación manual: no acreditada, M8 y requisito 249. Cuota física, cortes eléctricos, respaldos históricos reales y recuperación: M3, 130/170/179 según alcance. Pestañas antiguas: 216 y M7. Seguridad criptográfica: M2. Revisión visual y rendimiento: M4–M6. Sin correlativos, fusión ni publicación.
+
+## Validación posterior
+Logs directos: ejecución 70 job 143562636260, 68+144+42, Chromium 27.1 s, success; ejecución 71 job 143563161409, 68+144+42, Chromium 29.9 s, success. Comparación completa de base a 15c2626: solo CI y dos documentos. 18 verificados, 2 parciales (011–012, inventario exhaustivo en áreas 11–12). Se inicia fase 2 sin certificar esos dos requisitos.
