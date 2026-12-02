@@ -10,7 +10,7 @@ for(const model of fixtures.models){
    // Sesión simulada exclusivamente para probar renderizado; no persiste registros.
    vaultKey={};busy=false;
    const name='Ángela Ñúñez < & >';
-   const fields={...base,...model,person:name,act:'Partida de '+name,letterBody:'Texto de '+name,certBody:'Texto de '+name,talkRole:'madre',talkChildren:'niño',evidence:'photo'};
+   const fields={...base,...model,person:name,volume:'TOMO-XVII',folio:'FOLIO-42',record:'PARTIDA-73',act:'Partida de '+name+' PARTIDA-73. '+('Texto literal de prueba. '.repeat(180)),letterBody:'Texto de '+name,certBody:'Texto de '+name,talkRole:'madre',talkChildren:'niño',evidence:'photo'};
    for(const [k,val] of Object.entries(fields)){const e=document.getElementById(k);if(!e)continue;if(e.type==='checkbox')e.checked=!!val;else e.value=val;}
    document.getElementById('letterhead').checked=false;
    document.getElementById('preview').onclick();
@@ -21,5 +21,10 @@ for(const model of fixtures.models){
   expect(result.text.length).toBeGreaterThan(40);
   expect(result.text.toLocaleLowerCase('es')).toContain('ángela ñúñez');
   expect(result.unexpected).toBe(0);
+  if(['baptism','confirmation','marriage'].includes(model.sacrament)){for(const token of ['TOMO-XVII','FOLIO-42','PARTIDA-73','Texto literal de prueba.'])expect(result.text).toContain(token);}
+  expect(result.text.toLowerCase()).not.toMatch(/correlativo|código qr/);
+  await page.emulateMedia({media:'print'});
+  const pdf=await page.pdf({format:'Letter',printBackground:true});
+  expect(pdf.subarray(0,5).toString()).toBe('%PDF-');
  });
 }
