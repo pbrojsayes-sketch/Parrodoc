@@ -282,3 +282,5 @@ Evidencia del titular: ejecución 126 exitosa, rama rc1-m2-seguridad, 66 passed 
 | 78 | Pendiente |
 | 79 | Parcial guardas |
 | 80 | Parcial fallback CI126 exitoso según evidencia global |
+### Corrección de regresión de octava intervención
+Capturas del titular: CI127 y CI128 fallidas; CI128 muestra 66/67 Playwright en 35.2s, total inferido 278/279. Fallo recuperacion-ui.spec.cjs:102, backupConfig().parish sobre null. Inspección confirma ausencia de manejador de prompt en la prueba de concurrencia institucional tras introducir reautenticación. fd2f247 añade respuesta con credencial ficticia y espera explícita de configuración inicial; conserva comprobación de exclusión concurrente. Sintaxis comprobada, regresión pendiente. No cambia código funcional ni estados acreditados 051–080. Última regresión íntegra CI126 (278). Sin migración, fusión ni publicación.
