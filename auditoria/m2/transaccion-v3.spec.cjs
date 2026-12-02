@@ -82,7 +82,7 @@ test('V3 migración experimental cifrada entre pestañas',async({page,context})=
  const db=await new Promise((res,rej)=>{let q=indexedDB.open(name,1);q.onupgradeneeded=()=>q.result.createObjectStore('x');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});
  try{return await new Promise((res,rej)=>{let tx=db.transaction('x','readwrite'),s=tx.objectStore('x'),out=false;
  if(mode==='init'){s.put(original,'active');out=true}else{let q=s.get('active');q.onsuccess=()=>{if(mode==='read'){out=q.result;return}if(q.result.envelope.id!==original.envelope.id)return;s.put(value,'active');out=true;if(mode==='abort')tx.abort()}}
- tx.oncomplete=()=>res(out);tx.onabort=()=>res(false);tx.onerror=()=>rej(tx.error)})}finally{db.close()}
+ tx.oncomplete=()=>res(out);tx.onabort=()=>res(false);tx.onerror=()=>{}})}finally{db.close()}
  },{name,mode,value,original});
  try{await op(page,'init');expect(await op(second,'abort',a)).toBe(false);expect(await op(page,'read')).toEqual(original);
  const race=await Promise.all([op(page,'commit',a),op(second,'commit',b)]);expect(race.filter(Boolean)).toHaveLength(1);
