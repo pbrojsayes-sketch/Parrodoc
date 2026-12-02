@@ -43,3 +43,6 @@ formularios.cjs (d3eeb51): 96/96 casos aislados ejecutados con adaptadores de le
 
 ## Novena fase
 Suite formularios.cjs ampliada (e3f06fd): 144/144 casos en entorno JS con adaptadores, 48 adicionales (24 requisitos particulares y 24 nombres especiales). documentos.spec.cjs (43ad53a): 24 pruebas de vista previa Playwright preparadas, sintaxis comprobada, no ejecutadas en navegador. Simulan sesión en memoria, sin persistencia. No se detectaron fallos en casos aislados; no se modificó producción. Pendientes ejecución Playwright, conservación visual de referencias sacramentales, textos extensos, impresión, almacenamiento y cotejo literal de matriz. Sin correlativos ni publicación.
+
+## Décima fase
+b7c18f8: ampliación de Playwright con referencias originales ficticias, texto largo sacramental, comprobación textual de ausencia de correlativo/QR y generación PDF. fc7201b: workflow de push exclusivo rc1-m1-auditoria, permisos contents: read, Node 22 y Chromium, sin despliegue. Consulta de ejecuciones por conector devuelve lista vacía; el endpoint filtra eventos PR y no acredita resultado de push. No se certifica ejecución Node/Chromium ni calidad de impresión. Sin cambios de producción, sin correlativos ni publicación. Pendiente consultar ejecución real y corregir fallos observados.
