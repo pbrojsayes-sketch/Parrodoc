@@ -11,8 +11,11 @@ test('Ciclo sacramental por interfaz y restauración JSON',async({page})=>{
  const state=()=>page.evaluate(async()=>({rows:await unseal(await storageGet(),vaultKey),photos:vaultRows.length?await photoRead(vaultRows[0].id):null}));
  await fill('secret',pass);await fill('repeatSecret',pass);await click('unlock');
  await expect(page.locator('#gate')).toBeHidden();
+ await page.locator('#nav button[data-view="settings"]').click();
+ for(const k of ['parish','place','priest'])await fill(k,fields[k]);
+ await click('saveInstitution');
  await page.locator('#nav button[data-view="sac"]').click();
- for(const [k,v] of Object.entries(fields))await fill(k,v);
+ for(const [k,v] of Object.entries(fields))if(!['parish','place','priest'].includes(k))await fill(k,v);
  await click('archiveSave');
  await expect.poll(async()=> (await state()).rows.length).toBe(1);
  await expect(page.locator('#photoAdd')).toBeEnabled();
