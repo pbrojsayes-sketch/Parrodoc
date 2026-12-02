@@ -37,3 +37,39 @@ No se certifica fortaleza criptográfica por inspección ni por dos IV distintos
 Ejecución 77: 68+144+43 =255/256, 43/44 Chromium 36.7 s; falla caso de creación Unicode/visibilidad (form oculto), causa no confirmada. Web Crypto aprobado; PBKDF2 101.7 ms. Commit 3f5adc5: espera a limpieza de ambos campos tras cada rechazo, diagnóstico de estado en apertura, dos pruebas adicionales: límites exactos/confirmación y alteración IV/etiqueta/sal/versión. 258 previstas; resultado pendiente.
 
 021–025,027–028: parciales, prueba UI fallida y ampliaciones pendientes. 026 indicador de longitud solamente; 029–030 auditoría/migración pendiente. 034 medición CI única, equipos reales pendientes. 035–036 sales analizadas, cobertura completa pendiente. 038 análisis offline en diseno-criptografico.md; 039 regresión legado sintético aprobada, históricos reales pendientes. 040 y 049 diseño v3 guardado, implementación pendiente. 041,043–044,050 parciales; dos IV no demuestran unicidad global ni atomicidad ante fallos. No se cambia KDF ni formato activo.
+
+## Tercera intervención — estado vigente
+CI 79 job 143568406192 y 80 job 143568441267: 68+144+46=258/258 cada una. Fallo 77 no reproducido. Prototipo cdfc62f, pruebas 394b856, CI 77ffee6. Cuatro casos nuevos, 262 previstas; no confirmadas. Node Web Crypto aislado, no importado por producción; migración simulada en memoria, no transacción IndexedDB. No se implementa recuperación ni migración activa.
+
+| Nº | Estado | Evidencia |
+|---|---|---|
+| 21 | Verificado en alcance probado | CI 79/80: límite 12, rechazo 11 |
+| 22 | Verificado en alcance probado | CI 79/80: límite 128, rechazo 129 |
+| 23 | Verificado en alcance probado | CI 79/80: composición libre; Unicode probado |
+| 24 | Verificado en alcance probado | CI 79/80: creación y desbloqueo Unicode con espacios |
+| 25 | Verificado en alcance probado | CI 79/80: vacío y 11 rechazados |
+| 26 | Parcial | Indicador orientativo de longitud; no estima fortaleza |
+| 27 | Verificado en alcance probado | CI 79/80: confirmación distinta rechazada sin archivo |
+| 28 | Verificado en alcance probado | CI 79/80: visibilidad y ocultación |
+| 29 | Parcial | Unicode exacto probado; auditoría persistencia pendiente |
+| 30 | Parcial | Legado sintético aprobado; actualización pendiente |
+| 31 | Verificado en alcance probado | PBKDF2 inspección y CI |
+| 32 | Verificado en alcance probado | SHA-256 inspección |
+| 33 | Verificado en alcance probado | 600000 evaluadas; mantener provisionalmente |
+| 34 | Parcial | 101.7/83.1/73.5 ms CI; equipos físicos pendientes |
+| 35 | Parcial | Sal aleatoria 16 bytes; cobertura completa pendiente |
+| 36 | Parcial | Otra sal rechazada; independencia de todos contextos pendiente |
+| 37 | Verificado en alcance probado | AES256 y no exportable CI |
+| 38 | Verificado en alcance probado | Análisis offline documentado; sin garantía contra diccionario |
+| 39 | Parcial | Regresión legado sintético; respaldos históricos reales pendientes |
+| 40 | Parcial | Prototipo versionado aislado; migración activa no implementada |
+| 41 | Verificado en alcance probado | AES-GCM real CI |
+| 42 | Verificado en alcance probado | 256 bits CI |
+| 43 | Parcial | IV 12 bytes aleatorio; otros contextos pendientes |
+| 44 | Parcial | Dos IV distintos no prueban unicidad global |
+| 45 | Verificado en alcance probado | Etiqueta alterada rechazada CI |
+| 46 | Verificado en alcance probado | AAD alterado rechazado CI |
+| 47 | Verificado en alcance probado | Contenido alterado/truncado y versión desconocida rechazados CI |
+| 48 | Verificado en alcance probado | Clave incorrecta rechazada CI |
+| 49 | Parcial | Prototipo raíz y HKDF cdfc62f; CI pendiente |
+| 50 | Parcial | Simulación sin escritura; atomicidad real pendiente |
