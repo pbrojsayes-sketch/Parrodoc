@@ -15,6 +15,12 @@ async function open(root,id,purpose,o){return JSON.parse(new TextDecoder('utf-8'
 async function create(p,data){const root=rand(32),id=b(rand(16));try{const envelope=await wrap(root,p,id),blocks={};for(const purpose of purposes)blocks[purpose]=await seal(root,id,purpose,data[purpose]);return {envelope,blocks}}finally{root.fill(0)}}
 async function recover(v,p){const id=v.envelope.id,root=await unwrap(v.envelope,p,id);try{const data={};for(const purpose of purposes)data[purpose]=await open(root,id,purpose,v.blocks[purpose]);return data}finally{root.fill(0)}}
 async function rewrap(v,old,next){const id=v.envelope.id,root=await unwrap(v.envelope,old,id);try{return {...v,envelope:await wrap(root,next,id)}}finally{root.fill(0)}}
-globalThis.experimentalV3={create,recover,rewrap,wrap,unwrap,subkey,seal,open,rand,b};
+// Recovery is isolated from production V2 and password envelope AAD.
+async function recoveryKey(secret,id){const raw=read(secret,32);try{const material=await s.importKey('raw',raw,'HKDF',false,['deriveKey']);return await s.deriveKey({name:'HKDF',hash:'SHA-256',salt:read(id,16),info:aad(id,'recovery-kek')},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}finally{raw.fill(0)}}
+async function wrapRecovery(root,secret,id){const iv=rand(12);return {v:3,id,type:'recovery',iv:b(iv),ct:b(await s.encrypt({name:'AES-GCM',iv,additionalData:aad(id,'recovery-envelope'),tagLength:128},await recoveryKey(secret,id),root))}}
+async function unwrapRecovery(o,secret,id){if(!o||o.v!==3||o.id!==id||o.type!=='recovery')throw Error('header');return new Uint8Array(await s.decrypt({name:'AES-GCM',iv:read(o.iv,12),additionalData:aad(id,'recovery-envelope'),tagLength:128},await recoveryKey(secret,id),read(o.ct,48)))}
+async function regenerateRecovery(v,password){const id=v.envelope.id,root=await unwrap(v.envelope,password,id),random=rand(32);let secret;try{secret=b(random);const recovery=await wrapRecovery(root,secret,id),check=await unwrapRecovery(recovery,secret,id);try{if(check.length!==root.length||!check.every((x,i)=>x===root[i]))throw Error('verification')}finally{check.fill(0)}return {candidate:{...v,recovery},secret}}finally{root.fill(0);random.fill(0)}}
+async function recoverWithSecret(v,secret){const id=v.envelope.id,root=await unwrapRecovery(v.recovery,secret,id);try{const data={};for(const purpose of purposes)data[purpose]=await open(root,id,purpose,v.blocks[purpose]);return data}finally{root.fill(0)}}
+globalThis.experimentalV3={create,recover,rewrap,wrap,unwrap,subkey,seal,open,rand,b,regenerateRecovery,recoverWithSecret};
 
 })();
