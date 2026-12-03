@@ -216,3 +216,31 @@ test('M2 diagnóstico real de cambio de seguridad no muestra mensaje privado',as
  await page.evaluate(async()=>{const original=storageAuth;storageAuth=async()=>{throw Error('dato privado ficticio')};try{$('m2IdleMinutes').value='5';await $('m2IdleMinutes').onchange()}finally{storageAuth=original}});
  await expect(page.locator('#m2SecurityStatus')).toHaveText('No se pudo completar la operación. Comprueba los datos e inténtalo nuevamente.');await expect(page.locator('#m2IdleMinutes')).toHaveValue('10');
 });
+
+test('M2 cambio de contraseña conserva registros y fotos, rechaza clave anterior y bloquea pestañas',async({page,context})=>{
+ const p='credencial ficticia 123',next='nueva credencial ficticia 456',backup='respaldo independiente 789';
+ await page.goto('http://127.0.0.1:8765/');await page.locator('#secret').fill(p);await page.locator('#repeatSecret').fill(p);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
+ const original=await page.evaluate(async()=>{const row={id:'fixture-rotation',sacrament:'baptism',...Object.fromEntries(recordKeys.map(k=>[k,'fixture']))};await persistRows([row]);const photo={items:[{id:'photo-1',kind:photoKinds[0],data:'data:image/png;base64,AA=='}],removed:[]};await photoWrite(row.id,photo,null);return {rows:archiveRead(),photo,raw:vaultRaw,pk:photoKey(photoSet(),row.id)}});
+ const other=await context.newPage();try{
+ await other.goto('http://127.0.0.1:8765/');await other.locator('#secret').fill(p);await other.locator('#unlock').click();await expect(other.locator('#form')).toBeVisible();
+ let cancel=true;const handler=async d=>{if(d.type()==='prompt'){const m=d.message();await d.accept(m.includes('Confirma la contraseña de acceso')?p:m.includes('respaldo preventivo')?backup:next)}else if(d.type()==='confirm'&&d.message().includes('guardaste el respaldo preventivo')&&cancel)await d.dismiss();else await d.accept()};page.on('dialog',handler);
+ try{
+ let download=page.waitForEvent('download');await page.evaluate(()=>$('m2ChangePassword').onclick());await download;expect(await page.evaluate(()=>storageGet())).toBe(original.raw);
+ cancel=false;download=page.waitForEvent('download');await page.evaluate(()=>$('m2ChangePassword').onclick());await download;
+ await expect(page.locator('#gate')).toBeVisible();await expect(other.locator('#gate')).toBeVisible();
+ expect(await page.evaluate(async old=>{const raw=await storageGet();let rejected=false;try{await unseal(raw,await derive(old,bytes(JSON.parse(raw).salt)))}catch{rejected=true}return rejected},p)).toBe(true);
+ await page.locator('#secret').fill(next);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
+ const result=await page.evaluate(async pk=>{const d=await photoRead('fixture-rotation');return {rows:archiveRead(),photo:{items:d.items,removed:d.removed},oldPhotoAbsent:!(await storageKeys()).includes(pk)}},original.pk);
+ expect(result).toEqual({rows:original.rows,photo:original.photo,oldPhotoAbsent:true});
+ }finally{page.off('dialog',handler)}
+ }finally{await other.close()}
+});
+
+test('M2 recifrado abortado conserva archivo y fotografías anteriores',async({page})=>{
+ const p='credencial ficticia 123';await page.goto('http://127.0.0.1:8765/');await page.locator('#secret').fill(p);await page.locator('#repeatSecret').fill(p);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
+ expect(await page.evaluate(async()=>{
+ const row={id:'fixture-abort',sacrament:'baptism',...Object.fromEntries(recordKeys.map(k=>[k,'fixture']))};await persistRows([row]);const photo={items:[{id:'photo-1',kind:photoKinds[0],data:'data:image/png;base64,AA=='}],removed:[]};await photoWrite(row.id,photo,null);
+ const snapshot=await rcSnapshot(),original=m2EncryptJSON;let denied=false;try{m2EncryptJSON=async(...args)=>{if(args[2]?.items)throw Error('fixture');return original(...args)};await m2RotatePassword(snapshot,'nueva credencial ficticia 456')}catch{denied=true}finally{m2EncryptJSON=original}
+ const d=await photoRead(row.id);return {denied,raw:await storageGet()===snapshot.raw,photo:JSON.stringify(d.items)===JSON.stringify(photo.items),rows:archiveRead().length===1}
+ })).toEqual({denied:true,raw:true,photo:true,rows:true});
+});
