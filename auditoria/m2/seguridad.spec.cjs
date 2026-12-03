@@ -291,7 +291,7 @@ for(const offline of [false,true])test('M2 seis operaciones ordinarias sin reaut
  await expect(page.locator('#photoAdd')).toBeEnabled();
  await page.locator('#photoFiles').setInputFiles({name:'fixture.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=','base64')});await click('photoAdd');await expect(page.locator('#photoList img')).toHaveCount(1);
  // 065.2 Consultar y 065.4 buscar.
- await nav('archive');await fill('archiveQuery','inexistente');await expect(page.locator('#archiveList')).not.toContainText(name);await fill('archiveQuery','ordinaria');await expect(page.locator('#archiveList')).toContainText(name);
+ await expect.poll(()=>page.evaluate(()=>busy)).toBe(false);await click('archiveNew');await nav('archive');await fill('archiveQuery','inexistente');await expect(page.locator('#archiveList')).not.toContainText(name);await fill('archiveQuery','ordinaria');await expect(page.locator('#archiveList')).toContainText(name);
  await page.locator('#archiveList').getByRole('button',{name:'Recuperar partida',exact:true}).click();await expect(page.locator('#person')).toHaveValue(name);
  // 065.3 Consultar foto.
  await expect(page.locator('#photoList img')).toHaveCount(1);await page.locator('#photoList img').click();await expect(page.locator('#photoViewer')).toBeVisible();await expect(page.locator('#photoImage')).toHaveAttribute('src',/^data:image/);await click('photoClose');
