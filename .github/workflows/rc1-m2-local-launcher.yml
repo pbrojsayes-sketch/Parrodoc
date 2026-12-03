@@ -27,6 +27,12 @@ jobs:
           git archive --format=zip --output=$archive HEAD index.html sw.js manifest.webmanifest icon.svg
           if($LASTEXITCODE -ne 0) {throw 'Could not create exact asset archive'}
           Expand-Archive -LiteralPath $archive -DestinationPath $exact
+          foreach($name in @('index.html','sw.js','manifest.webmanifest','icon.svg')) {
+            $treeHash = git rev-parse "HEAD:$name"
+            $archiveHash = git hash-object --no-filters (Join-Path $exact $name)
+            Write-Host "$name tree=$treeHash archive=$archiveHash"
+            if($treeHash -ne $archiveHash) {throw 'Archive differs from committed blob'}
+          }
           & $script -Source $exact -PrepareOnly
           $new = @(Get-ChildItem ([IO.Path]::GetTempPath()) -Directory -Filter 'ParroDoc-RC1-M2-test-*' | Where-Object {$before -notcontains $_.FullName})
           if($new.Count -ne 1) {throw 'Expected a new isolated folder'}
