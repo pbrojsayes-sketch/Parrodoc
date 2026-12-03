@@ -9,7 +9,7 @@ Base congelada: c22bebe5f57dd716e31cfc1e964ee11e71a47faf. Protocolo: [protocolo-
 | Navegador y versión | Pendiente | Pendiente |
 | Fecha y hora local | Pendiente | Pendiente |
 | Origen aislado (URL local) | http://127.0.0.1:18765/ (captura aportada) | Pendiente |
-| Modo navegador/PWA standalone | Edge, modo navegador; instalación pendiente | Pendiente |
+| Modo navegador/PWA standalone | Edge; instalación PWA en ventana independiente confirmada por captura del operador | Pendiente |
 | Service worker y funcionamiento offline | Interfaz indica recursos offline preparados; F04 pendiente | Pendiente |
 | SHA de la copia probada | c22bebe; cuatro blobs verificados en captura de PowerShell | Pendiente |
 | Datos ficticios confirmados | Campaña de prueba; titular marca completadas las tareas con partidas e imagen ficticias | Pendiente |
@@ -97,3 +97,6 @@ Tras la instrucción de reabrir Edge con el mismo --user-data-dir y origen local
 
 ### C06-FOTO-01 — repetición F02 satisfactoria
 El titular declara «Hice todo de F02 y la foto sigue allí» tras la instrucción de bloquear, introducir cinco contraseñas incorrectas respetando retrasos, desbloquear correctamente y verificar fotografía. F02 Windows PASS funcional según declaración del operador, complementada por capturas previas de la foto conservada y el panel. No se recibieron mediciones exactas de los retrasos ni nueva captura de la repetición. Se conserva el FAIL histórico y se cierra C06-FOTO-01 como no reproducida en repetición controlada, sin atribuir causa definitiva al episodio inicial ni afirmar corrección de código. F01 sigue pendiente de inspección de estructura/metadatos; F03/F04 pendientes de completar. Candidato c22bebe intacto; Android pendiente; matriz sin reclasificación. Próximo: instalación PWA en el perfil original y comprobaciones F03/F04, sin crear otro archivo ni borrar almacenamiento.
+
+### C06 — instalación PWA Windows, 3 de diciembre de 2026
+Captura aportada tras instalación muestra ventana independiente titulada «ParroDoc · Secretaría parroquial», sin barra de direcciones, ficha integral de Mateo Alejandro Ficticio García con contador de una fotografía y miniatura; detrás se observan registros de Mateo y Sofía y una expedición. Evidencia de instalación/arranque en modo standalone y recuperación de datos del perfil de prueba, no de cierre/reapertura offline. Próximo: cerrar ficha, verificar recursos offline preparados, bloquear, cerrar PWA, detener únicamente servidor de pruebas Python, desconectar red y reabrir la misma PWA instalada, sin generar perfil nuevo. F04 pendiente; F02 PASS funcional; F01 pendiente de inspección técnica; F03 parcial. No se adjunta captura ni modifica código o candidato congelado.
