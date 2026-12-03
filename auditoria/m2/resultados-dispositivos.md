@@ -20,7 +20,7 @@ Estados permitidos: PENDIENTE, PASS, FAIL, NO REPRODUCIDO, NO APLICA, BLOQUEADO.
 | Caso | Computadora | Android | Evidencias / incidencia |
 |---|---|---|---|
 | F01 | PENDIENTE | PENDIENTE | Dos bautismos visibles en panel; titular confirma mediante lista de control creación, foto, bloqueo/desbloqueo y conservación. Titular confirma conservación al cerrar y reabrir al 100%. Pendiente inspección de estructura local prevista por protocolo. |
-| F02 | FAIL | PENDIENTE | Titular confirma rechazo de contraseñas incorrectas, retrasos progresivos, acceso correcto, dos partidas y expedición conservadas. Fotografía no conservada según operador; pendiente determinar si es pérdida persistente o fallo de visualización/adjunción. |
+| F02 | PASS | PENDIENTE | Repetición completa satisfactoria declarada por operador: rechazo de contraseñas incorrectas, retrasos progresivos, acceso correcto y conservación de registros, expedición y fotografía. Tiempos exactos no cronometrados/comunicados. Incidencia C06-FOTO-01 no reproducida en repetición. |
 | F03 | PENDIENTE | PENDIENTE | Panel muestra una expedición activa; titular informa impresión física. Faltan comprobaciones explícitas de las seis operaciones sin reauth y repetición offline. |
 | F04 | PENDIENTE | PENDIENTE | — |
 | F05 | PENDIENTE | PENDIENTE | — |
@@ -94,3 +94,6 @@ El operador informa cierre completo del navegador; captura posterior muestra «C
 
 ### C06-FOTO-01 — reapertura del perfil original satisfactoria
 Tras la instrucción de reabrir Edge con el mismo --user-data-dir y origen local, el operador confirma «La fotografía sigue allí» y aporta captura con contador 1, miniatura visible y expedición de bautismo en la ficha integral. Se acredita conservación y recuperación de la fotografía en esta repetición tras cierre completo del navegador, según evidencia aportada. La pantalla previa de creación es compatible con apertura de otro perfil; no se demuestra pérdida del archivo. El episodio inicial de contador cero no queda explicado retrospectivamente. F02 requiere repetir intentos incorrectos con fotografía previamente comprobada y verificarla al desbloquear; F01 pendiente de inspección técnica prevista. No se modificó código ni candidato congelado.
+
+### C06-FOTO-01 — repetición F02 satisfactoria
+El titular declara «Hice todo de F02 y la foto sigue allí» tras la instrucción de bloquear, introducir cinco contraseñas incorrectas respetando retrasos, desbloquear correctamente y verificar fotografía. F02 Windows PASS funcional según declaración del operador, complementada por capturas previas de la foto conservada y el panel. No se recibieron mediciones exactas de los retrasos ni nueva captura de la repetición. Se conserva el FAIL histórico y se cierra C06-FOTO-01 como no reproducida en repetición controlada, sin atribuir causa definitiva al episodio inicial ni afirmar corrección de código. F01 sigue pendiente de inspección de estructura/metadatos; F03/F04 pendientes de completar. Candidato c22bebe intacto; Android pendiente; matriz sin reclasificación. Próximo: instalación PWA en el perfil original y comprobaciones F03/F04, sin crear otro archivo ni borrar almacenamiento.
