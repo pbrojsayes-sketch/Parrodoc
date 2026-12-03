@@ -162,3 +162,27 @@ test('M2 descifrado fotográfico tardío no entrega datos tras revocación',asyn
  try{const task=photoRead('fixture').then(()=>false,e=>e.message==='Sesión cerrada');await entered;lockVault();release();return {denied:await task,clean:new Uint8Array(captured).every(n=>n===0),locked:!vaultKey}}finally{crypto.subtle.decrypt=original}
  })).toEqual({denied:true,clean:true,locked:true});
 });
+
+test('M2 buffer de cifrado se limpia en éxito, error y revocación tardía',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/');
+ expect(await page.evaluate(async()=>{
+ const original=crypto.subtle.encrypt;let captured,fail=false,revoked=false;
+ crypto.subtle.encrypt=async function(algorithm,key,data){captured=data;if(fail)throw Error('fixture');revoked=true;return new ArrayBuffer(16)};
+ try{
+ await m2EncryptJSON({},null,{fixture:true});const clean=captured.every(n=>n===0);
+ fail=true;let error=false;try{await m2EncryptJSON({},null,{fixture:true})}catch{error=captured.every(n=>n===0)}
+ fail=false;revoked=false;let denied=false;try{await m2EncryptJSON({},null,{fixture:true},()=>{if(revoked)throw Error('Sesión cerrada')})}catch(e){denied=e.message==='Sesión cerrada'&&captured.every(n=>n===0)}
+ return {clean,error,denied};
+ }finally{crypto.subtle.encrypt=original}
+ })).toEqual({clean:true,error:true,denied:true});
+});
+
+test('M2 cifrado fotográfico tardío no persiste datos tras bloqueo',async({page})=>{
+ const p='credencial ficticia 123';await page.goto('http://127.0.0.1:8765/');await page.locator('#secret').fill(p);await page.locator('#repeatSecret').fill(p);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
+ expect(await page.evaluate(async()=>{
+ const original=crypto.subtle.encrypt,pk=photoKey(photoSet(),'fixture-late');let release,started,captured;
+ const entered=new Promise(r=>started=r);
+ crypto.subtle.encrypt=async function(...args){captured=args[2];const ct=await original.apply(this,args);started();await new Promise(r=>release=r);return ct};
+ try{const task=photoWrite('fixture-late',{items:[],removed:[]},null).then(()=>false,e=>e.message==='Sesión cerrada');await entered;lockVault();release();const denied=await task;return {denied,clean:captured.every(n=>n===0),absent:!(await storageKeys()).includes(pk),locked:!vaultKey}}finally{crypto.subtle.encrypt=original}
+ })).toEqual({denied:true,clean:true,absent:true,locked:true});
+});
