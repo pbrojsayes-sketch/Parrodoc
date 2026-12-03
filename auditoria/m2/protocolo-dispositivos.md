@@ -41,3 +41,14 @@ Completar plantilla resultados-dispositivos.md: por caso/dispositivo, PASS/FAIL/
 
 ## D. Cierre
 El protocolo no ejecuta pruebas automáticamente. Requiere acceso físico, navegador compatible y entorno aislado. CI188 es evidencia automatizada independiente. No se declara cierre de fase hasta revisar evidencias, resolver parciales y decidir explícitamente sobre 066. No publicar ni activar migración principal.
+
+## E. Arranque asistido para Windows
+El lanzador [preparar-pruebas.ps1](preparar-pruebas.ps1) prepara cuatro archivos exactos de la base congelada, verifica SHA-1 de blobs Git (control de correspondencia, no firma criptográfica), copia a carpeta temporal nueva y crea perfil de navegador separado. No descarga software ni activa V3. Para simplificar, descargar el ZIP de la rama rc1-m2-seguridad desde GitHub y extraerlo; los cuatro archivos deben coincidir exactamente con base 9ba0935 o el lanzador se niega a continuar. Desde PowerShell abierto en la raíz extraída:
+
+```powershell
+.\auditoria\m2\preparar-pruebas.ps1 -PrepareOnly
+.\auditoria\m2\preparar-pruebas.ps1 -Browser Edge
+```
+Si la política de ejecución impide iniciar, revisar el archivo y usar la opción manual de A en lugar de desactivar controles de seguridad. Se necesita Python 3 local y Edge o Chrome. La primera orden verifica/copia sin iniciar servidor; la segunda crea una carpeta independiente y arranca servidor loopback. Mantener consola abierta, no usar datos reales y pulsar Enter al finalizar. Para Android conectar el dispositivo propio por USB con ADB instalado, ejecutar en otra consola `adb devices` y `adb reverse tcp:18765 tcp:18765`; acceder con Chrome Android a http://127.0.0.1:18765/; probar instalación y offline según A. Si falla, registrar evidencia y no abrir servidor públicamente. Retirar ADB reverse y desactivar depuración al terminar.
+
+El workflow independiente rc1-m2-local-launcher.yml comprueba preparación y rechazo de archivo alterado en Windows CI; pendiente resultado. No prueba arranque interactivo, dispositivo físico ni instalación Android. Receipt PREPARED_NOT_TESTED no es evidencia PASS. El perfil nuevo PC no aísla por sí solo Android: confirmar que origen/puerto no se haya usado para datos reales y no borrar orígenes ajenos. Si ya se usó ese puerto, elegir otro con -Port y ajustar adb reverse/URL. No se publica nada.
