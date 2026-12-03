@@ -25,7 +25,7 @@ Estados permitidos: PENDIENTE, PASS, FAIL, NO REPRODUCIDO, NO APLICA, BLOQUEADO.
 | F04 | PASS | PENDIENTE | Captura PowerShell confirma puerto 18765 sin escucha; titular declara 9/9 comprobaciones satisfactorias: desconexión, PWA, desbloqueo, creación C, fotografía, expedición, cierre/reapertura offline y conservación de tres partidas y fotografías. |
 | F05 | PASS | PENDIENTE | Operador confirma 9/9 comprobaciones: cancelación, contraseña incorrecta, cambio autorizado de inactividad (final 10 min), generación y verificación JSON/PDOC sin internet y conservación de registros/fotografías. |
 | F06 | PASS | PENDIENTE | Operador confirma 8/8 comprobaciones: advertencia, cancelación conserva borrador, confirmación bloquea y descarta borrador, desbloqueo correcto, registros, fotografías y expediciones intactos. |
-| F07 | PENDIENTE | PENDIENTE | — |
+| F07 | PENDIENTE | PENDIENTE | Operador confirma bloqueo automático con opciones 2, 5 y 10 minutos y conservación de datos. Sin medición de tiempos; falta cuantificar margen temporal conforme al protocolo. Validación funcional satisfactoria. |
 | F08 | PENDIENTE | PENDIENTE | — |
 | F09 | PENDIENTE | PENDIENTE | — |
 | F10 | PENDIENTE | PENDIENTE | — |
@@ -121,3 +121,6 @@ El titular confirma explícitamente las nueve comprobaciones de F05, incluida la
 
 ### C06 — F06 Windows aprobada
 El titular registra explícitamente 8/8 comprobaciones satisfactorias de protección de borradores y bloqueo manual: advertencia de cambios no guardados, cancelación sin bloqueo ni pérdida de borrador, confirmación con bloqueo, desbloqueo correcto y descarte de borrador, conservación de registros, fotos y expediciones previamente archivados. PASS funcional según declaración del operador; sin captura adicional. F02–F06 PASS: 5/18 Windows; F01 pendiente de inspección técnica; Android pendiente. Próximo F07: bloqueo por inactividad visible a 10, 2 y 5 minutos, cronometrado externamente, sin confundir segundo plano. Candidato c22bebe intacto; matriz sin reclasificación; sin correlativos, migración principal, fusión ni publicación.
+
+### C06 — F07 Windows: validación funcional satisfactoria
+El titular registra bloqueo automático verificado con las tres opciones (2, 5 y 10 minutos), tiempo observado «No medido» en cada caso y conservación de datos verificada. Se acreditan las cuatro comprobaciones funcionales según declaración del operador, no la precisión temporal. F07 permanece PENDIENTE de medición externa del tiempo y margen de temporización exigidos por el protocolo. No se considera fallo. F02–F06 PASS: 5/18 Windows; F01 pendiente de inspección técnica. Se puede avanzar F08 sin repetir ahora las tres esperas; completar mediciones antes del cierre. Android pendiente. Candidato c22bebe intacto, matriz sin reclasificación. Sin correlativos, migración principal, fusión ni publicación.
