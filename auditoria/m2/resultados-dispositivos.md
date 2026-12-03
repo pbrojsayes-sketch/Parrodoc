@@ -23,7 +23,7 @@ Estados permitidos: PENDIENTE, PASS, FAIL, NO REPRODUCIDO, NO APLICA, BLOQUEADO.
 | F02 | PASS | PENDIENTE | Repetición completa satisfactoria declarada por operador: rechazo de contraseñas incorrectas, retrasos progresivos, acceso correcto y conservación de registros, expedición y fotografía. Tiempos exactos no cronometrados/comunicados. Incidencia C06-FOTO-01 no reproducida en repetición. |
 | F03 | PASS | PENDIENTE | Operador confirma 12/12 comprobaciones de seis operaciones ordinarias online/offline sin reautenticación adicional, conforme a instrucciones de lista de control. Impresión física reportada previamente. |
 | F04 | PASS | PENDIENTE | Captura PowerShell confirma puerto 18765 sin escucha; titular declara 9/9 comprobaciones satisfactorias: desconexión, PWA, desbloqueo, creación C, fotografía, expedición, cierre/reapertura offline y conservación de tres partidas y fotografías. |
-| F05 | PENDIENTE | PENDIENTE | — |
+| F05 | PENDIENTE | PENDIENTE | Operador confirma comprobaciones de cancelación, contraseña incorrecta y autorización correcta del cambio de inactividad; deja preferencia en 10 minutos. Pendientes generación y verificación offline de respaldos JSON y PDOC y conservación de datos. |
 | F06 | PENDIENTE | PENDIENTE | — |
 | F07 | PENDIENTE | PENDIENTE | — |
 | F08 | PENDIENTE | PENDIENTE | — |
@@ -109,3 +109,6 @@ Captura del operador muestra «SERVIDOR CERRADO» después de consultar Get-NetT
 
 ### C06 — F03 Windows aprobada
 El titular registra explícitamente las seis operaciones ordinarias (crear partida, recuperar, consultar fotografía, buscar por nombre, expedir y reimprimir certificación), todas verificadas online y offline (12/12). La lista de control instruía marcar solamente operaciones correctas sin contraseña adicional. PASS funcional según declaración del operador; no se recibe nueva captura ni tiempos. F02/F03/F04 PASS: 3/18 Windows, Android pendiente. F01 pendiente de inspección técnica, F05 siguiente (cambio de tiempo 10→2 minutos con cancelación/error/acierto y respaldos JSON/PDOC offline). Candidato intacto; sin correlativos, migración, fusión ni publicación.
+
+### C06 — avance F05 Windows: configuración de seguridad
+Tras instrucciones de probar cambio desde 2 a 5 minutos con cancelación, contraseña incorrecta y contraseña correcta, el titular confirma «Eso ya está y lo dejé en 10 min». Se registra resultado funcional de los tres escenarios según declaración del operador, con preferencia final de 10 minutos. No se recibió captura final ni medición temporal; F07 (bloqueo automático real) no acreditada. F05 pendiente de respaldos JSON/PDOC sin conexión, verificación y conservación de registros/fotografías. Candidato intacto.
