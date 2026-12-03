@@ -273,3 +273,34 @@ test('M2 borrado transaccional rechaza revisión fotográfica obsoleta y conserv
  return {denied,raw:await storageGet()===snapshot.raw,keys:JSON.stringify(await storageKeys())===JSON.stringify(before)};
  })).toEqual({denied:true,raw:true,keys:true});
 });
+
+for(const offline of [false,true])test('M2 seis operaciones ordinarias sin reautenticación '+(offline?'offline':'online'),async({page,context})=>{
+ const p='credencial ficticia 123',name='Persona ficticia ordinaria';
+ await page.addInitScript(()=>{window.print=()=>{window.__printRequests=(window.__printRequests||0)+1}});
+ await page.goto('http://127.0.0.1:8765/');await page.locator('#secret').fill(p);await page.locator('#repeatSecret').fill(p);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
+ const fill=(id,value)=>page.locator('#'+id).fill(value),click=id=>page.locator('#'+id).click(),nav=view=>page.locator('#nav button[data-view="'+view+'"]').click();
+ const authenticate=d=>d.type()==='prompt'?d.accept(p):d.accept();
+ page.on('dialog',authenticate);
+ try{await nav('settings');for(const [k,v] of Object.entries({parish:'Parroquia ficticia',place:'Lugar ficticio',priest:'Sacerdote ficticio'}))await fill(k,v);await click('saveInstitution');await expect.poll(()=>page.evaluate(()=>backupConfig()?.parish)).toBe('Parroquia ficticia')}finally{page.off('dialog',authenticate)}
+ const prompts=[];const ordinary=d=>{if(d.type()==='prompt'){prompts.push(d.message());return d.dismiss()}return d.accept()};page.on('dialog',ordinary);
+ try{
+ if(offline){await page.evaluate(()=>navigator.serviceWorker.ready);await expect.poll(()=>page.evaluate(()=>!!navigator.serviceWorker.controller)).toBe(true);await context.setOffline(true);expect(await page.evaluate(()=>navigator.onLine)).toBe(false)}
+ // 065.1 Crear.
+ await nav('sac');await click('archiveNew');for(const [k,v] of Object.entries({person:name,volume:'VII',folio:'023',record:'0042',act:'Partida ficticia',date:'2026-01-01'}))await fill(k,v);
+ await click('archiveSave');await expect.poll(()=>page.evaluate(()=>vaultRows.length)).toBe(1);
+ await expect(page.locator('#photoAdd')).toBeEnabled();
+ await page.locator('#photoFiles').setInputFiles({name:'fixture.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=','base64')});await click('photoAdd');await expect(page.locator('#photoList img')).toHaveCount(1);
+ // 065.2 Consultar y 065.4 buscar.
+ await nav('archive');await fill('archiveQuery','inexistente');await expect(page.locator('#archiveList')).not.toContainText(name);await fill('archiveQuery','ordinaria');await expect(page.locator('#archiveList')).toContainText(name);
+ await page.locator('#archiveList').getByRole('button',{name:'Recuperar partida',exact:true}).click();await expect(page.locator('#person')).toHaveValue(name);
+ // 065.3 Consultar foto.
+ await expect(page.locator('#photoList img')).toHaveCount(1);await page.locator('#photoList img').click();await expect(page.locator('#photoViewer')).toBeVisible();await expect(page.locator('#photoImage')).toHaveAttribute('src',/^data:image/);await click('photoClose');
+ // 065.5 Expedir.
+ await fill('date','2026-01-01');await click('preview');await click('issueCommit');await expect.poll(()=>page.evaluate(()=>vaultRows[0]?.expeditions?.length)).toBe(1);
+ // 065.6 Reimprimir documento vigente.
+ await click('histNav');await page.locator('#histList').getByRole('button',{name:'Reimprimir documento',exact:true}).click();await page.locator('#rpReason').selectOption({index:1});await click('rpConfirm');await expect.poll(()=>page.evaluate(()=>vaultRows[0].expeditions[0].reprints?.length)).toBe(1);
+ expect(await page.evaluate(()=>window.__printRequests)).toBe(1);
+ await nav('home');await fill('globalQuery','ordinaria');await expect(page.locator('#globalResults')).toContainText(name);
+ expect(prompts).toEqual([]);expect(await page.evaluate(async()=>{const rows=await unseal(await storageGet(),vaultKey);return {records:rows.length,issues:rows[0].expeditions.length,reprints:rows[0].expeditions[0].reprints.length}})).toEqual({records:1,issues:1,reprints:1});
+ }finally{page.off('dialog',ordinary);if(offline)await context.setOffline(false)}
+});
