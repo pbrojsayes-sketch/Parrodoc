@@ -1,6 +1,6 @@
 # Registro de pruebas físicas — RC1 M2 fase 3
 
-Base congelada: 9ba0935118d6f766cf8c6fe0aef7d4530b1b3b00. Protocolo: [protocolo-dispositivos.md](protocolo-dispositivos.md). CI188: 312 pruebas automatizadas aprobadas. Este registro NO acredita ninguna prueba física hasta contar con evidencia.
+Base congelada: a690a64fde31d2359258d265a814c4cb6f8eb778. Protocolo: [protocolo-dispositivos.md](protocolo-dispositivos.md). CI206: 318 pruebas automatizadas aprobadas. Este registro NO acredita ninguna prueba física hasta contar con evidencia.
 
 ## Entorno
 | Dato | Computadora | Android |
