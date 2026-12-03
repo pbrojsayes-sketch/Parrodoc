@@ -17,11 +17,12 @@ $expected = [ordered]@{
 }
 function Get-GitBlobHash([string]$Path) {
     $bytes = [IO.File]::ReadAllBytes($Path)
-    $prefix = [Text.Encoding]::ASCII.GetBytes(('blob ' + $bytes.Length + [char]0))
+    $prefix = [Text.Encoding]::ASCII.GetBytes(('blob ' + $bytes.Length.ToString([Globalization.CultureInfo]::InvariantCulture)))
     $stream = New-Object IO.MemoryStream
     $sha = [Security.Cryptography.SHA1]::Create()
     try {
         $stream.Write($prefix,0,$prefix.Length)
+        $stream.WriteByte(0)
         $stream.Write($bytes,0,$bytes.Length)
         $stream.Position = 0
         return ([BitConverter]::ToString($sha.ComputeHash($stream))).Replace('-','').ToLowerInvariant()
@@ -31,7 +32,8 @@ $sourcePath = (Resolve-Path -LiteralPath $Source).Path
 foreach($name in $expected.Keys) {
     $file = Join-Path $sourcePath $name
     if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { throw "Missing: $name" }
-    if ((Get-GitBlobHash $file) -ne $expected[$name]) { throw "Integrity mismatch: $name. Use the exact audited ZIP; do not bypass this check." }
+    $actual = Get-GitBlobHash $file
+    if ($actual -ne $expected[$name]) { throw "Integrity mismatch: $name. Expected $($expected[$name]); observed $actual. Use the exact audited ZIP; do not bypass this check." }
 }
 $root = Join-Path ([IO.Path]::GetTempPath()) ('ParroDoc-RC1-M2-test-' + [Guid]::NewGuid().ToString('N'))
 $site = Join-Path $root 'site'
