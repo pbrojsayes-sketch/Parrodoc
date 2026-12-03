@@ -14,6 +14,7 @@ test('Ciclo sacramental por interfaz y restauración JSON',async({page})=>{
  await page.locator('#nav button[data-view="settings"]').click();
  for(const k of ['parish','place','priest'])await fill(k,fields[k]);
  await click('saveInstitution');
+ await expect(page.locator('#configStatus')).toContainText('Configuración guardada');await expect.poll(()=>page.evaluate(()=>busy)).toBe(false);await expect.poll(()=>page.evaluate(()=>backupConfig()?.parish)).toBe(fields.parish);
  await page.locator('#nav button[data-view="sac"]').click();
  for(const [k,v] of Object.entries(fields))if(!['parish','place','priest'].includes(k))await fill(k,v);
  await click('archiveSave');
