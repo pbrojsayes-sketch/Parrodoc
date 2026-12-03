@@ -607,3 +607,57 @@ test('M2 cambio de contraseña y eliminación offline con respaldo preventivo in
  const raw=require('node:fs').readFileSync(await file.path(),'utf8');expect(await page.evaluate(async({raw,backup})=>(await readBackup(raw,backup)).rows[0].id,{raw,backup})).toBe('fixture-offline-sensitive');
  }finally{page.off('dialog',handler);await context.setOffline(false)}
 });
+
+test('M2 configuración institucional offline exige credencial y conserva cambios autorizados',async({page,context})=>{
+ const p='credencial ficticia 123';await page.goto('http://127.0.0.1:8765/');await page.locator('#secret').fill(p);await page.locator('#repeatSecret').fill(p);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
+ await page.evaluate(()=>navigator.serviceWorker.ready);await expect.poll(()=>page.evaluate(()=>!!navigator.serviceWorker.controller)).toBe(true);await context.setOffline(true);
+ let mode='cancel',prompts=0;const handler=d=>{if(d.type()==='prompt'){prompts++;return mode==='cancel'?d.dismiss():d.accept(mode==='wrong'?'incorrecta':p)}return d.accept()};page.on('dialog',handler);
+ try{
+ expect(await page.evaluate(()=>navigator.onLine)).toBe(false);await page.locator('#nav button[data-view="settings"]').click();
+ const before=await page.evaluate(async()=>({config:localStorage.getItem(configId),raw:await storageGet()}));
+ for(const [k,v] of Object.entries({parish:'Parroquia ficticia offline',place:'Lugar ficticio',priest:'Sacerdote ficticio'}))await page.locator('#'+k).fill(v);
+ const save=()=>page.evaluate(()=>$('saveInstitution').onclick());
+ await save();expect(await page.evaluate(()=>localStorage.getItem(configId))).toBe(before.config);
+ mode='wrong';await save();expect(await page.evaluate(()=>localStorage.getItem(configId))).toBe(before.config);
+ mode='correct';await save();await expect(page.locator('#configStatus')).toContainText('Configuración guardada');expect(prompts).toBe(3);
+ const saved=await page.evaluate(()=>backupConfig());expect(saved.parish).toBe('Parroquia ficticia offline');expect(await page.evaluate(()=>storageGet())).toBe(before.raw);
+ await page.reload();await expect(page.locator('#unlock')).toBeEnabled();await page.locator('#secret').fill(p);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
+ expect(await page.evaluate(()=>backupConfig())).toEqual(saved);expect(await page.evaluate(()=>v('parish'))).toBe(saved.parish);
+ }finally{page.off('dialog',handler);await context.setOffline(false)}
+});
+
+test('M2 PDOC offline: respaldo y restauración autorizados conservan registros y fotos',async({page,context})=>{
+ const p='credencial ficticia 123',backup='respaldo independiente ficticio 789';await page.goto('http://127.0.0.1:8765/');await page.locator('#secret').fill(p);await page.locator('#repeatSecret').fill(p);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
+ const original=await page.evaluate(async()=>{const row={id:'fixture-pdoc-offline',sacrament:'baptism',...Object.fromEntries(recordKeys.map(k=>[k,'fixture']))};await persistRows([row]);const photo={items:[{id:'photo-pdoc',kind:photoKinds[0],data:'data:image/png;base64,AA=='}],removed:[]};await photoWrite(row.id,photo,null);return {row,photo}});
+ await page.evaluate(()=>navigator.serviceWorker.ready);await expect.poll(()=>page.evaluate(()=>!!navigator.serviceWorker.controller)).toBe(true);await context.setOffline(true);
+ let mode='cancel',downloads=0;page.on('download',()=>downloads++);const handler=d=>{if(d.type()==='prompt'){if(d.message().includes('Confirma la contraseña de acceso'))return mode==='cancel'?d.dismiss():d.accept(mode==='wrong'?'incorrecta':p);return d.accept(backup)}return d.accept()};page.on('dialog',handler);
+ try{
+ expect(await page.evaluate(()=>navigator.onLine)).toBe(false);await page.locator('#nav button[data-view="settings"]').click();
+ const fillBackup=async()=>{await page.locator('#backupPass').fill(backup);await page.locator('#backupRepeat').fill(backup)};
+ const before=await page.evaluate(()=>storageGet());
+ await fillBackup();await page.evaluate(()=>$('blockBackup').onclick());expect(downloads).toBe(0);expect(await page.evaluate(()=>storageGet())).toBe(before);
+ mode='wrong';await fillBackup();await page.evaluate(()=>$('blockBackup').onclick());await expect(page.locator('#backupStatus')).toContainText('Contraseña incorrecta');expect(downloads).toBe(0);
+ mode='correct';await fillBackup();const dl=page.waitForEvent('download',{timeout:10000});await page.evaluate(()=>$('blockBackup').onclick());const file=await dl;expect(file.suggestedFilename()).toMatch(/\.pdoc$/);
+ await page.evaluate(async()=>{await persistRows([])});const changed=await page.evaluate(()=>storageGet());
+ await page.locator('#backupFile').setInputFiles(await file.path());await page.locator('#restorePass').fill(backup);await page.locator('#backupVerify').click();await expect(page.locator('#backupRestore')).toBeEnabled();await expect.poll(()=>page.evaluate(()=>busy)).toBe(false);
+ mode='cancel';await page.evaluate(()=>$('backupRestore').onclick());expect(await page.evaluate(()=>storageGet())).toBe(changed);expect(downloads).toBe(1);
+ mode='correct';const preventive=page.waitForEvent('download',{timeout:10000});await page.locator('#backupRestore').click();await preventive;await expect(page.locator('#gate')).toBeVisible();
+ await page.locator('#secret').fill(p);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
+ expect(await page.evaluate(async()=>{const d=await photoRead('fixture-pdoc-offline');return {row:vaultRows[0],photo:{items:d.items,removed:d.removed}}})).toEqual(original);
+ }finally{page.off('dialog',handler);await context.setOffline(false)}
+});
+
+test('M2 índices administrativos offline protegen datos reales de fixture y respetan filtro',async({page,context})=>{
+ const p='credencial ficticia 123',included='Persona ficticia seleccionada',excluded='Persona ficticia excluida';await page.goto('http://127.0.0.1:8765/');await page.locator('#secret').fill(p);await page.locator('#repeatSecret').fill(p);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
+ await page.evaluate(async({included,excluded})=>{const base=Object.fromEntries(recordKeys.map(k=>[k,'']));await persistRows([{...base,id:'fixture-admin-a',sacrament:'prebaptism',person:included,issueDate:'2026-01-01'},{...base,id:'fixture-admin-b',sacrament:'prebaptism',person:excluded,issueDate:'2026-01-02'}])},{included,excluded});
+ await context.setOffline(true);let mode='cancel',downloads=0;page.on('download',()=>downloads++);const handler=d=>d.type()==='prompt'?(mode==='cancel'?d.dismiss():d.accept(mode==='wrong'?'incorrecta':p)):d.accept();page.on('dialog',handler);
+ try{
+ expect(await page.evaluate(()=>navigator.onLine)).toBe(false);await page.locator('#nav button[data-view="admin"]').click();await page.locator('#adminQuery').fill('seleccionada');await expect(page.locator('#adminList')).toContainText(included);await expect(page.locator('#adminList')).not.toContainText(excluded);
+ const run=id=>page.evaluate(id=>$(id).onclick(),id);
+ await run('adminCSV');await run('adminPDF');expect(downloads).toBe(0);await expect(page.locator('#paper')).not.toContainText(included);
+ mode='wrong';await run('adminCSV');await run('adminPDF');expect(downloads).toBe(0);await expect(page.locator('#paper')).not.toContainText(included);
+ mode='correct';const dl=page.waitForEvent('download',{timeout:10000});await run('adminCSV');const file=await dl;const csv=require('node:fs').readFileSync(await file.path(),'utf8');expect(csv).toContain(included);expect(csv).not.toContain(excluded);
+ await run('adminPDF');await expect(page.locator('#paper')).toContainText('ÍNDICE ADMINISTRATIVO');await expect(page.locator('#paper')).toContainText(included);await expect(page.locator('#paper')).not.toContainText(excluded);
+ await page.evaluate(()=>lockVault());await expect(page.locator('#paper')).toBeEmpty();
+ }finally{page.off('dialog',handler);await context.setOffline(false)}
+});
