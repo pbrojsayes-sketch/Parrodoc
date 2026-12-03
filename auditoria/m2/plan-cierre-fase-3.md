@@ -1,0 +1,30 @@
+# Plan de cierre técnico — RC1 M2 fase 3
+
+Base funcional congelada: 9b675c000afffaad2a5ed64513ec62f6ae98d377. Base auditada CI230: d83956cc79319f9a83aeba75ddf40610ed7e3edb. [CI230](https://github.com/pbrojsayes-sketch/Parrodoc/actions/runs/47118513082): 325/325 (68+144+113). [Matriz consolidada](matriz-consolidada-051-080.md): 14 V, 15 P, 1 B. Clasificación V significa cumplimiento en alcance probado/documental, no certificación universal.
+
+## 1. Pendientes automatizables antes de validar dispositivos
+
+| Grupo | Requisitos | Acción y criterio de aceptación |
+|---|---|---|
+| C01 | 053–056,076–079 | Revisar vida de referencias y limpieza. Observación estática: el listener pagehide se registró con la referencia de lockVault anterior a los wrappers finales; probar evento real/simulado y corregir despacho a función vigente si procede. Comprobar ausencia de sesión, datos y vistas después de revocación; no prometer borrado físico de memoria JS. |
+| C02 | 064,067,068,079 | Revisar saveInstitution: usa storageExclusive y storageAuth pero no establece busy propio ni verifica una instantánea de configuración anterior/actual. Probar cambios de formulario/configuración y bloqueo durante autenticación; impedir guardado de selección distinta a la autorizada y sobrescritura concurrente obsoleta. |
+| C03 | 067,068,076,077,079 | Revisar adminCSV/adminPDF: autorizan filas capturadas, pero no verifican explícitamente filtro vigente tras autenticación. Probar cambio de filtro/estado durante derivación y revocación; no exportar datos distintos a selección autorizada. Probar expiración y consumo por ruta, con datos ficticios. |
+| C04 | 058,064,067,068,079,080 | Probar cancelaciones y revocaciones en todas rutas restantes, concurrencia y diagnósticos; registrar lo que se comprueba y lo que sigue limitado por plataforma. |
+| C05 | 069 | Nueve categorías integradas ya tienen al menos un recorrido offline. No cerrar el requisito integral hasta resolver alcance de recuperación V3 y validar dispositivos. |
+
+Observaciones C01–C03 son hallazgos de revisión estática, no fallos reproducidos en CI230. No se cambió código en la intervención de consolidación. Si se corrige código funcional, repetir regresión, actualizar candidato e identificadores del lanzador y validar Windows nuevamente.
+
+## 2. Pruebas físicas y capacidad
+
+Usar [protocolo F01–F19](protocolo-dispositivos.md) y [registro](resultados-dispositivos.md). F01–F18 pendientes en Windows y Android según aplicabilidad; F19 bloqueado por V3. Prioridad: F06–F10, F16 y F18 para 054,058,074–080; F02/F11–F15 para autenticación y concurrencia; F17 para capacidad. Utilizar solo datos ficticios, sin red pública, sin publicación. Se requiere participación del titular y dispositivos reales. Lanzador Windows 7 verifica preparación aislada y hashes; no acredita ejecución interactiva.
+
+## 3. Decisión sobre requisito 066
+
+Nueve de diez operaciones sensibles integradas, nueve con escenario offline comprobado. La recuperación V3 experimental (pruebas CI230 99–100) no equivale a integración en formato activo. Alternativas: mantener fase abierta hasta autorización explícita de integración futura, o aceptar un cierre técnico condicionado con 066 y 069 pendientes y un plan de reanudación. No activar migración principal ni cambiar criterios unilateralmente. La segunda alternativa no es aprobación integral ni publicación.
+
+## 4. Criterio de entrega
+
+- Regresión del candidato final exitosa, evidencias individualizadas y limitaciones registradas.
+- Resultado de casos físicos con identificación de versión y dispositivo, o constancia explícita de no ejecución.
+- Decisión explícita sobre requisito bloqueante y demás parciales no resueltos.
+- Informe de cierre con dictamen por requisito, sin afirmar seguridad absoluta. Sin correlativos, sin activar migración principal, sin fusionar con main y sin publicar.
