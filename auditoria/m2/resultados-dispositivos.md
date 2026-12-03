@@ -88,3 +88,6 @@ Nueva captura del operador: residuos fotográficos 0, persistencia del origen no
 
 ### C06-FOTO-01 — adjunción controlada y reapertura del registro
 Captura aportada por el operador muestra sección «Fotografías», contador 1 y miniatura visible. El operador informa que la captura corresponde a después de cerrar el registro y volverlo a abrir. Adjunción y recuperación dentro de la sesión comprobadas en este recorrido. Falta cerrar la pestaña, abrir el mismo origen en una nueva pestaña del mismo perfil, desbloquear y verificar imagen y contador de almacenamiento. No se da por resuelta la incidencia inicial ni por aprobada F02 todavía. Candidato funcional intacto.
+
+### C06-FOTO-01 — reapertura tras cerrar todo Edge
+El operador informa cierre completo del navegador; captura posterior muestra «Crear archivo protegido» y dos campos de contraseña. No se acredita pérdida de datos: el arranque manual inicial utilizó --user-data-dir en carpeta temporal ParroDoc-C06-<GUID>/browser-profile y podría haberse abierto otro perfil al reiniciar Edge. Pendiente comprobar perfil original y mismo origen 127.0.0.1:18765; no crear archivo nuevo, borrar datos ni ejecutar lanzador que genere otro perfil. Conservar carpeta site y browser-profile. F01/F02 pendientes de diagnóstico; candidato intacto.
