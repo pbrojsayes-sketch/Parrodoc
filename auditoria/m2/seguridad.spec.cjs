@@ -115,3 +115,22 @@ test('M2 bloqueo pendiente elimina buffers de impresión y vistas confidenciales
  busy=true;try{lockVault();return {pending:pendingLock,clean:ids.every(id=>!$(id).textContent),print:['rpPrinting','daPrinting','histViewing','anViewing'].every(c=>!document.body.classList.contains(c)),style:!$('daPageStyle'),hidden:['paper','rpPrint','daPrintArea','form','actions'].every(id=>$(id).hidden)}}finally{busy=false;lockVault()}
  })).toEqual({pending:true,clean:true,print:true,style:true,hidden:true});
 });
+
+test('M2 buffer de contraseña se limpia tras importar clave incluso ante error',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/');
+ expect(await page.evaluate(async()=>{
+ const original=crypto.subtle.importKey;let captured,fail=false;
+ crypto.subtle.importKey=function(format,data,...args){captured=data;if(fail)return Promise.reject(Error('fixture'));return original.call(this,format,data,...args)};
+ try{const salt=new Uint8Array(16),key=await derive('contraseña ficticia',salt);const clean=captured.every(n=>n===0);fail=true;let rejected=false;try{await derive('otra contraseña ficticia',salt)}catch{rejected=true}return {clean,rejected,cleanAfterError:captured.every(n=>n===0),nonextractable:!key.extractable}}finally{crypto.subtle.importKey=original}
+ })).toEqual({clean:true,rejected:true,cleanAfterError:true,nonextractable:true});
+});
+
+test('M2 verificación tardía de respaldo no reactiva restauración tras bloqueo',async({page})=>{
+ const p='credencial ficticia 123';await page.goto('http://127.0.0.1:8765/');await page.locator('#secret').fill(p);await page.locator('#repeatSecret').fill(p);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
+ await page.locator('#backupFile').setInputFiles({name:'fixture.json',mimeType:'application/json',buffer:Buffer.from('{}')});
+ expect(await page.evaluate(async()=>{
+ const original=readBackupFile;let release,started;const entered=new Promise(r=>started=r);
+ readBackupFile=async()=>{started();await new Promise(r=>release=r);return {rows:[],photos:[],created:'2026-01-01'}};
+ try{const task=$('backupVerify').onclick();await entered;lockVault();release();await task;return {locked:!vaultKey,verified:verified===null,disabled:$('backupRestore').disabled}}finally{readBackupFile=original}
+ })).toEqual({locked:true,verified:true,disabled:true});
+});
