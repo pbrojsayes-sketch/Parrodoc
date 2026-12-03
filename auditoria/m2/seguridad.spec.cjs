@@ -189,7 +189,7 @@ test('M2 cifrado fotográfico tardío no persiste datos tras bloqueo',async({pag
 
 test('M2 tiempo de inactividad configurable, persistente y limitado',async({page})=>{
  const p='credencial ficticia 123';await page.goto('http://127.0.0.1:8765/');await page.locator('#secret').fill(p);await page.locator('#repeatSecret').fill(p);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
- await expect(page.locator('#m2IdleMinutes')).toHaveValue('10');await page.locator('#m2SecurityPanel summary').click();await page.locator('#m2IdleMinutes').selectOption('2');
+ await expect(page.locator('#m2IdleMinutes')).toHaveValue('10');await page.locator('#m2SecurityPanel summary').click();page.once('dialog',d=>d.accept(p));await page.locator('#m2IdleMinutes').selectOption('2');await expect(page.locator('#m2SecurityStatus')).toHaveText('Tiempo de inactividad actualizado.');
  expect(await page.evaluate(()=>[m2Expired(119999,0,null),m2Expired(120000,0,null),m2Expired(60000,0,0),localStorage.getItem(m2IdlePreference)])).toEqual([false,true,true,'2']);
  await page.reload();await expect(page.locator('#m2IdleMinutes')).toHaveValue('2');
  expect(await page.evaluate(()=>{localStorage.setItem(m2IdlePreference,'999');m2SyncIdle();return [m2IdleLimit,$('m2IdleMinutes').value]})).toEqual([600000,'10']);
@@ -198,4 +198,21 @@ test('M2 tiempo de inactividad configurable, persistente y limitado',async({page
 test('M2 diagnósticos no exponen datos de errores desconocidos',async({page})=>{
  await page.goto('http://127.0.0.1:8765/');
  expect(await page.evaluate(()=>[m2Diagnostic(Error('Contraseña incorrecta')),m2Diagnostic(Error('credencial ficticia SECRETA')),m2Diagnostic(new DOMException('dato privado','QuotaExceededError')),m2Diagnostic(new DOMException('clave privada','OperationError'))])).toEqual(['Contraseña incorrecta','No se pudo completar la operación. Comprueba los datos e inténtalo nuevamente.','Espacio de almacenamiento insuficiente','No se pudo completar la operación criptográfica']);
+});
+
+test('M2 cambio de seguridad exige reautenticación y sincroniza pestañas',async({page,context})=>{
+ const p='credencial ficticia 123';await page.goto('http://127.0.0.1:8765/');await page.locator('#secret').fill(p);await page.locator('#repeatSecret').fill(p);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
+ const other=await context.newPage();try{
+ await other.goto('http://127.0.0.1:8765/');await other.locator('#secret').fill(p);await other.locator('#unlock').click();await expect(other.locator('#form')).toBeVisible();
+ const change=()=>page.evaluate(async()=>{$('m2IdleMinutes').value='5';await $('m2IdleMinutes').onchange()});
+ page.once('dialog',d=>d.dismiss());await change();await expect(page.locator('#m2IdleMinutes')).toHaveValue('10');await expect(other.locator('#m2IdleMinutes')).toHaveValue('10');
+ page.once('dialog',d=>d.accept('incorrecta'));await change();await expect(page.locator('#m2IdleMinutes')).toHaveValue('10');
+ page.once('dialog',d=>d.accept(p));await change();await expect(page.locator('#m2IdleMinutes')).toHaveValue('5');await expect(other.locator('#m2IdleMinutes')).toHaveValue('5');expect(await other.evaluate(()=>m2IdleLimit)).toBe(300000);
+ }finally{await other.close()}
+});
+
+test('M2 diagnóstico real de cambio de seguridad no muestra mensaje privado',async({page})=>{
+ const p='credencial ficticia 123';await page.goto('http://127.0.0.1:8765/');await page.locator('#secret').fill(p);await page.locator('#repeatSecret').fill(p);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
+ await page.evaluate(async()=>{const original=storageAuth;storageAuth=async()=>{throw Error('dato privado ficticio')};try{$('m2IdleMinutes').value='5';await $('m2IdleMinutes').onchange()}finally{storageAuth=original}});
+ await expect(page.locator('#m2SecurityStatus')).toHaveText('No se pudo completar la operación. Comprueba los datos e inténtalo nuevamente.');await expect(page.locator('#m2IdleMinutes')).toHaveValue('10');
 });
