@@ -567,10 +567,43 @@ test('M2 exportación documental offline: CSV y PDF exigen autorización separad
  await page.locator('#daNav').click();await expect(page.locator('#daPanel')).toBeVisible();
  for(const id of ['daIndex','daReport','daCSV']){await page.evaluate(id=>$ (id).onclick(),id);await expect(page.locator('#daDialog')).not.toBeVisible()}
  response='incorrecta';await page.evaluate(()=>$('daIndex').onclick());await expect(page.locator('#daWarning')).toContainText('Contraseña incorrecta');await expect(page.locator('#daDialog')).not.toBeVisible();
- response=p;await page.evaluate(()=>$('daIndex').onclick());await expect(page.locator('#daDialog')).toBeVisible();await page.locator('#daPrint').click();await expect.poll(()=>page.evaluate(()=>window.__m2Print)).toBe(1);
- await page.evaluate(()=>$('daReport').onclick());await expect(page.locator('#daDialog')).toBeVisible();await page.locator('#daClose').click();
+ response=p;await page.evaluate(()=>$('daIndex').onclick());await expect(page.locator('#daDialog')).toBeVisible();await page.locator('#daPrint').click();await expect.poll(()=>page.evaluate(()=>window.__m2Print)).toBe(1);await expect.poll(()=>page.evaluate(()=>busy)).toBe(false);
+ await page.evaluate(()=>$('daReport').onclick());await expect(page.locator('#daDialog')).toBeVisible();await expect(page.locator('#daPreview')).toContainText('Informe de actividad documental');await expect(page.locator('#daPreview table').first()).toBeVisible();await page.locator('#daClose').click();
  const dl=page.waitForEvent('download');await page.evaluate(()=>$('daCSV').onclick());expect((await dl).suggestedFilename()).toBe('ParroDoc-indice.csv');expect(prompts).toBe(7);
  await page.evaluate(()=>{const original=storageAuth;storageAuth=async(...args)=>{const grant=await original(...args);lockVault();return grant}});
  await page.evaluate(()=>$('daIndex').onclick());await expect(page.locator('#gate')).toBeVisible();await expect(page.locator('#daDialog')).not.toBeVisible();expect(await page.evaluate(()=>$('daPreview').childNodes.length)).toBe(0);
  }finally{page.off('dialog',auth);await context.setOffline(false)}
+});
+
+test('M2 respaldo y restauración offline conservan datos y exigen autorización',async({page,context})=>{
+ const p='credencial ficticia 123',backup='respaldo ficticio independiente 789',url='http://127.0.0.1:8765/';
+ await page.goto(url);await page.locator('#secret').fill(p);await page.locator('#repeatSecret').fill(p);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
+ const fixture=await page.evaluate(async()=>{const row={id:'fixture-offline-restore',sacrament:'baptism',...Object.fromEntries(recordKeys.map(k=>[k,'fixture']))};await persistRows([row]);return row});
+ await page.evaluate(()=>navigator.serviceWorker.ready);await expect.poll(()=>page.evaluate(()=>!!navigator.serviceWorker.controller)).toBe(true);await context.setOffline(true);
+ let answer=p,cancelRestore=false;const handler=d=>{if(d.type()==='prompt')return d.accept(d.message().includes('Confirma la contraseña de acceso')?answer:backup);return d.type()==='confirm'&&cancelRestore?d.dismiss():d.accept()};page.on('dialog',handler);
+ try{
+ await page.locator('#nav button[data-view="settings"]').click();await page.locator('#backupPass').fill(backup);await page.locator('#backupRepeat').fill(backup);
+ const dl=page.waitForEvent('download');await page.locator('#backupCreate').click();const file=await dl;await expect.poll(()=>page.evaluate(()=>busy)).toBe(false);
+ await page.evaluate(async()=>{await persistRows([])});const before=await page.evaluate(()=>storageGet());
+ await page.locator('#backupFile').setInputFiles(await file.path());await page.locator('#restorePass').fill(backup);await page.locator('#backupVerify').click();await expect(page.locator('#backupRestore')).toBeEnabled();
+ cancelRestore=true;await page.evaluate(()=>$('backupRestore').onclick());expect(await page.evaluate(()=>storageGet())).toBe(before);
+ cancelRestore=false;answer='incorrecta';await page.evaluate(()=>$('backupRestore').onclick());expect(await page.evaluate(()=>storageGet())).toBe(before);
+ answer=p;const preventive=page.waitForEvent('download');await page.locator('#backupRestore').click();await preventive;await expect(page.locator('#gate')).toBeVisible();
+ await page.locator('#secret').fill(p);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();expect(await page.evaluate(()=>vaultRows)).toEqual([fixture]);
+ }finally{page.off('dialog',handler);await context.setOffline(false)}
+});
+
+test('M2 cambio de contraseña y eliminación offline con respaldo preventivo independiente',async({page,context})=>{
+ const p='credencial ficticia 123',next='nueva credencial ficticia 456',backup='respaldo ficticio independiente 789';
+ await page.goto('http://127.0.0.1:8765/');await page.locator('#secret').fill(p);await page.locator('#repeatSecret').fill(p);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
+ const original=await page.evaluate(async()=>{const row={id:'fixture-offline-sensitive',sacrament:'baptism',...Object.fromEntries(recordKeys.map(k=>[k,'fixture']))};await persistRows([row]);return vaultRaw});
+ await context.setOffline(true);let answer='incorrecta';const handler=d=>{if(d.type()!=='prompt')return d.accept();const m=d.message();return d.accept(m.includes('Confirma la contraseña de acceso')?answer:m.includes('ELIMINAR ARCHIVO')?'ELIMINAR ARCHIVO':m.includes('respaldo preventivo')?backup:next)};page.on('dialog',handler);
+ try{
+ await page.evaluate(()=>$('m2ChangePassword').onclick());expect(await page.evaluate(()=>storageGet())).toBe(original);
+ answer=p;let dl=page.waitForEvent('download');await page.evaluate(()=>$('m2ChangePassword').onclick());await dl;await expect(page.locator('#gate')).toBeVisible();
+ await page.locator('#secret').fill(next);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();expect(await page.evaluate(()=>vaultRows[0].id)).toBe('fixture-offline-sensitive');
+ const rotated=await page.evaluate(()=>storageGet());answer=p;await page.evaluate(()=>$('m2DeleteArchive').onclick());expect(await page.evaluate(()=>storageGet())).toBe(rotated);
+ answer=next;dl=page.waitForEvent('download');await page.evaluate(()=>$('m2DeleteArchive').onclick());const file=await dl;await expect(page.locator('#gate')).toBeVisible();expect(await page.evaluate(()=>storageGet())).toBeNull();
+ const raw=require('node:fs').readFileSync(await file.path(),'utf8');expect(await page.evaluate(async({raw,backup})=>(await readBackup(raw,backup)).rows[0].id,{raw,backup})).toBe('fixture-offline-sensitive');
+ }finally{page.off('dialog',handler);await context.setOffline(false)}
 });
