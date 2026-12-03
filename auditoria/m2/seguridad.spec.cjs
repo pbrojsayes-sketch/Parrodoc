@@ -356,3 +356,28 @@ test('M2 estimación de almacenamiento limpia su buffer temporal',async({page})=
  try{const size=storageBytes({fixture:'dato privado ficticio'});return {size:size>0,clean:buffer.every(x=>x===0)}}finally{enc.encode=original}
  })).toEqual({size:true,clean:true});
 });
+
+test('M2 restauración revocada antes de commit conserva archivo vigente',async({page})=>{
+ const p='credencial ficticia 123';await page.goto('http://127.0.0.1:8765/');await page.locator('#secret').fill(p);await page.locator('#repeatSecret').fill(p);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
+ const authenticate=d=>d.type()==='prompt'?d.accept(p):d.accept();page.on('dialog',authenticate);
+ try{
+ const before=await page.evaluate(async()=>{const raw=await storageGet(),d={version:1,created:new Date().toISOString(),rows:[],photos:[],config:backupConfig()};verified={data:d,expected:raw,config:localStorage.getItem(configId)};$('backupRestore').disabled=false;const original=storagePut;storagePut=async(...args)=>{lockVault();return original(...args)};return raw});
+ const download=page.waitForEvent('download');await page.evaluate(()=>$('backupRestore').onclick());await download;
+ await expect(page.locator('#gate')).toBeVisible();expect(await page.evaluate(()=>storageGet())).toBe(before);
+ expect(await page.evaluate(async()=>({locked:!vaultKey,marker:(await storageKeys()).includes('@restore-config')}))).toEqual({locked:true,marker:false});
+ }finally{page.off('dialog',authenticate)}
+});
+
+test('M2 miniatura cifrada y marcador de restauración sin CryptoKey persistida',async({page})=>{
+ const p='credencial ficticia 123';await page.goto('http://127.0.0.1:8765/');await page.locator('#secret').fill(p);await page.locator('#repeatSecret').fill(p);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
+ expect(await page.evaluate(async()=>{
+ const row={id:'fixture-thumbnail-audit',sacrament:'baptism',...Object.fromEntries(recordKeys.map(k=>[k,'fixture']))};await persistRows([row]);
+ const canvas=document.createElement('canvas');canvas.width=2;canvas.height=2;const photo={items:[{id:'fixture-photo',kind:photoKinds[0],data:canvas.toDataURL('image/png')}],removed:[]};await photoWrite(row.id,photo,null);
+ const thumb=await miniRead(row.id),tk='thumb:'+photoKey(photoSet(),row.id),raw=await storageGet(),before=localStorage.getItem(configId);
+ await storagePut(raw,raw,await rcPhotoRevision(),{before,after:before});
+ const db=await photoDB();const read=k=>new Promise((resolve,reject)=>{const q=db.transaction('encrypted').objectStore('encrypted').get(k);q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)});
+ const t=await read(tk),m=await read('@restore-config');const decoded=await m2DecryptJSON({name:'AES-GCM',iv:bytes(t.iv),additionalData:enc.encode(tk)},vaultKey,t.ct);
+ const result={thumb:thumb.count===1&&decoded.items[0].data===thumb.items[0].data,cipher:t.ct instanceof Uint8Array&&bytes(t.iv).length===12,marker:m.raw===raw&&m.config===before&&Object.keys(m).length===2,markerNoKey:!Object.values(m).some(x=>x instanceof CryptoKey)};
+ await storageGet();return {...result,cleared:!(await storageKeys()).includes('@restore-config')};
+ })).toEqual({thumb:true,cipher:true,marker:true,markerNoKey:true,cleared:true});
+});
