@@ -388,3 +388,33 @@ CI150 y CI151 exitosas; logs CI151 (47001445491): 68+144+76=288 pruebas aprobada
 5. Revisar concurrencia, límites progresivos y sesiones entre pestañas, operaciones pendientes y regresión offline, incluyendo casos de navegador sin APIs y transacciones ya confirmadas (063,064,068,069,074–080).
 6. Validación real en navegador/escritorio y Android instalado con suspensión y retorno, pérdida de red, bloqueo y recuperación con datos ficticios; registrar limitaciones, no extrapolar simulaciones (074,075,078,080).
 7. Matriz final 051–080: evidencia individual con commit, prueba y ejecución; cerrar únicamente lo acreditado, documentar excepciones y dependencias de fases posteriores. Mantener rama aislada y solicitar aprobación antes de avanzar de fase.
+
+## Intervención siguiente: validación inicial del paso 1 y recuperación del inventario aprobado
+CI153 y CI154 exitosas; logs CI154 (47002114723): 68+144+78=290 aprobadas, Playwright 46.2s; configuración de inactividad (356ms) y diagnóstico seguro (93ms). Evidencia 073: configuración y persistencia verificadas; sincronización/autorización adicional pendiente nueva CI. 058: catálogo verificado por unidad, todavía faltaban cuatro referencias err.message; 78acfd5 sustituye esas referencias y exige reautenticación de uso único al cambiar el tiempo de bloqueo, verifica preferencia anterior y rechaza concurrencia detectada (no CAS atómico entre pestañas). e6682e8 adapta prueba existente y añade pruebas de cancelación, contraseña incorrecta, sincronización y diagnóstico en handler con fallo inyectado. 292 previstas. 051 preferencia no secreta; 066–068 autorización nueva pendiente CI; 080 sincronización pendiente CI. Resto conserva alcance anterior.
+
+### Inventario exacto aprobado recuperado de la conversación del 2 de diciembre de 2026
+Requisito 065, seis ordinarias (sesión válida; no añadir reautenticación):
+| Operación | Ruta a verificar individualmente |
+|---|---|
+| Crear registros | Archivo sacramental/administrativo |
+| Consultar registros | Archivo y recuperación |
+| Consultar fotografías | photoRead y visor |
+| Realizar búsquedas | búsquedas sacramental, administrativa y global |
+| Expedir documentos | issueCommit |
+| Reimprimir documentos vigentes | rpConfirm, vigencia e historial |
+
+Requisito 066, diez sensibles:
+| Operación | Estado de inventario |
+|---|---|
+| Corregir registros archivados | revConfirm, autorización integrada |
+| Anular documentos expedidos | anConfirm, integrada |
+| Modificar configuración institucional | storageAuth institution, integrada |
+| Generar respaldos completos | JSON/PDOC, integrada |
+| Restaurar respaldos | restore, integrada |
+| Exportar información confidencial a CSV | admin-csv/csv, integrada |
+| Cambiar contraseña maestra | Sin ruta identificada en index.html; pendiente |
+| Cambiar configuración de seguridad | security-config, nueva integración pendiente CI |
+| Regenerar clave de recuperación | Sin ruta identificada; pendiente diseño sin activar V3 |
+| Eliminar completamente el archivo local | Sin ruta identificada; pendiente diseño destructivo con salvaguardas |
+
+Siete categorías con integración en código, seis anteriores y una nueva; no equivale a siete categorías íntegramente certificadas. Limpieza de residuos y preparación PDF son controles adicionales, no sustitutos de las diez. No convertir la reimpresión vigente en sensible. Paso 1: pruebas iniciales aprobadas, ampliación pendiente CI y revisión de edición en bloqueo. Paso 2: inventario aprobado recuperado; validar seis ordinarias y diseñar las tres sensibles sin ruta; no activar migración principal. Pasos 3–7 mantienen hoja de ruta. Sin correlativos, fusión o publicación.
