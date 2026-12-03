@@ -787,3 +787,34 @@ for(const scenario of ['local-revocation','config-failure','normal'])test('M2 C0
  expect(await page.evaluate(()=>storageGet())).not.toBe(fixture.raw);
  }finally{page.off('dialog',auth);await other.close()}
 });
+
+for(const route of ['institution','security','json','pdoc','admin-csv','document-index'])test('M2 C04 autorización caducada rechazada en ruta real: '+route,async({page})=>{
+ const p='credencial ficticia 123';await page.goto('http://127.0.0.1:8765/');await page.locator('#secret').fill(p);await page.locator('#repeatSecret').fill(p);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
+ let downloads=0,dialogs=[];page.on('download',()=>downloads++);const auth=d=>{dialogs.push(d.message());return d.type()==='prompt'?d.accept(p):d.accept()};page.on('dialog',auth);
+ try{
+ if(route==='admin-csv')await page.locator('#nav button[data-view="admin"]').click();else if(route==='document-index')await page.locator('#daNav').click();else await page.locator('#nav button[data-view="settings"]').click();
+ const before=await page.evaluate(async()=>({raw:await storageGet(),config:localStorage.getItem(configId),idle:localStorage.getItem(m2IdlePreference),last:localStorage.getItem('parrodoc.lastBackup')}));
+ await page.evaluate(()=>{const original=storageAuth;storageAuth=async(...args)=>{const grant=await original(...args);m2Grants.get(grant).expires=performance.now()-1;window.__expiredReached=true;return grant}});
+ if(route==='institution'){await page.locator('#parish').fill('Parroquia ficticia no autorizada');await page.evaluate(()=>$('saveInstitution').onclick());await expect(page.locator('#configStatus')).toContainText('Autorización inválida')}
+ if(route==='security'){await page.evaluate(()=>{$('m2IdleMinutes').value='5';return $('m2IdleMinutes').onchange()});await expect(page.locator('#m2SecurityStatus')).toContainText('Autorización inválida')}
+ if(route==='json'||route==='pdoc'){await page.locator('#backupPass').fill(p);await page.locator('#backupRepeat').fill(p);await page.evaluate(id=>$(id).onclick(),route==='json'?'backupCreate':'blockBackup');await expect(page.locator('#backupStatus')).toContainText('Autorización inválida')}
+ if(route==='admin-csv'){await page.evaluate(()=>$('adminCSV').onclick());expect(dialogs).toContain('Autorización inválida')}
+ if(route==='document-index'){await page.evaluate(()=>$('daIndex').onclick());await expect(page.locator('#daWarning')).toContainText('Autorización inválida')}
+ expect(await page.evaluate(async()=>({raw:await storageGet(),config:localStorage.getItem(configId),idle:localStorage.getItem(m2IdlePreference),last:localStorage.getItem('parrodoc.lastBackup')}))).toEqual(before);
+ expect(await page.evaluate(()=>window.__expiredReached===true&&!busy&&!$('daDialog').open)).toBe(true);expect(downloads).toBe(0);
+ }finally{page.off('dialog',auth)}
+});
+
+for(const format of ['json','pdoc'])test('M2 C04 respaldo verificado no descarga tras cambio concurrente de archivo: '+format,async({page,context})=>{
+ const p='credencial ficticia 123',url='http://127.0.0.1:8765/';await page.goto(url);await page.locator('#secret').fill(p);await page.locator('#repeatSecret').fill(p);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
+ const other=await context.newPage();let downloads=0;page.on('download',()=>downloads++);const auth=d=>d.type()==='prompt'?d.accept(p):d.accept();page.on('dialog',auth);
+ try{
+ await other.goto(url);await other.locator('#secret').fill(p);await other.locator('#unlock').click();await expect(other.locator('#form')).toBeVisible();await page.locator('#nav button[data-view="settings"]').click();
+ await page.locator('#backupPass').fill(p);await page.locator('#backupRepeat').fill(p);
+ await page.evaluate(format=>{const original=format==='json'?readBackup:blockRead;const wrapped=async(...args)=>{let data=await original(...args);window.__c04BackupVerified=true;await new Promise(resolve=>window.__c04BackupRelease=resolve);return data};if(format==='json')readBackup=wrapped;else blockRead=wrapped},format);
+ const operation=page.evaluate(id=>$(id).onclick(),format==='json'?'backupCreate':'blockBackup');await expect.poll(()=>page.evaluate(()=>window.__c04BackupVerified===true)).toBe(true);
+ const raw=await other.evaluate(async()=>{await persistRows([{id:'fixture-c04-concurrent',sacrament:'baptism',...Object.fromEntries(recordKeys.map(k=>[k,'fixture']))}]);return vaultRaw});
+ await page.evaluate(()=>window.__c04BackupRelease());await operation;
+ await expect(page.locator('#backupStatus')).toContainText('cambiaron');expect(downloads).toBe(0);expect(await page.evaluate(()=>storageGet())).toBe(raw);expect(await page.evaluate(()=>localStorage.getItem('parrodoc.lastBackup'))).toBeNull();expect(await page.evaluate(()=>busy)).toBe(false);
+ }finally{page.off('dialog',auth);await other.close()}
+});
