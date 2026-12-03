@@ -28,3 +28,6 @@ Nueve de diez operaciones sensibles integradas, nueve con escenario offline comp
 - Resultado de casos físicos con identificación de versión y dispositivo, o constancia explícita de no ejecución.
 - Decisión explícita sobre requisito bloqueante y demás parciales no resueltos.
 - Informe de cierre con dictamen por requisito, sin afirmar seguridad absoluta. Sin correlativos, sin activar migración principal, sin fusionar con main y sin publicar.
+
+## 5. Estado actualizado tras CI264
+C01–C04: concluidas en su alcance automatizado (CI236/246/250/264 respectivamente). C05: consolidada para nueve operaciones integradas; requisito 069 permanece parcial por V3 y físicos. Base vigente c22bebe, CI264 353/353, lanzador fd8f3a8 y Windows 8 (47154502875) exitoso. 14 V/15 P/1 B sin cambios. C06: preparación automatizada aprobada, ejecución física F01–F18 pendiente en ambos dispositivos; F19 bloqueado. C07: decisión explícita requerida; no activar migración. C08: pendiente de resultados y decisión. Las observaciones de sección 1 son históricas; no constituyen defectos actuales sin nueva evidencia.
