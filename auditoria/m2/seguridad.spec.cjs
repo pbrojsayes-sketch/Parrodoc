@@ -535,3 +535,42 @@ test('M2 diagnósticos de acceso y seguridad no filtran secreto en interfaz ni c
  const ui=await page.locator('body').innerText();expect(ui).not.toContain(secret);expect(ui).not.toContain(marker);
  expect(events.join('\n')).not.toContain(secret);expect(events.join('\n')).not.toContain(marker);
 });
+
+test('M2 corrección y anulación offline requieren credencial y conservan historia',async({page,context})=>{
+ const p='credencial ficticia 123',original='Persona ficticia inicial',corrected='Persona ficticia corregida';
+ const auth=d=>d.type()==='prompt'?d.accept(p):d.accept();page.on('dialog',auth);
+ const fill=(id,v)=>page.locator('#'+id).fill(v),click=id=>page.locator('#'+id).click(),nav=view=>page.locator('#nav button[data-view="'+view+'"]').click();
+ const raw=()=>page.evaluate(()=>storageGet());
+ try{
+ await page.goto('http://127.0.0.1:8765/');await fill('secret',p);await fill('repeatSecret',p);await click('unlock');await expect(page.locator('#form')).toBeVisible();
+ await nav('settings');for(const [k,v] of Object.entries({parish:'Parroquia ficticia',place:'Lugar ficticio',priest:'Sacerdote ficticio'}))await fill(k,v);await click('saveInstitution');await expect.poll(()=>page.evaluate(()=>backupConfig()?.parish)).toBe('Parroquia ficticia');
+ await nav('sac');for(const [k,v] of Object.entries({person:original,volume:'VII',folio:'023',record:'0042',act:'Partida ficticia',date:'2026-01-01'}))await fill(k,v);
+ await click('archiveSave');await expect.poll(()=>page.evaluate(()=>vaultRows.length)).toBe(1);await click('preview');await click('issueCommit');await expect.poll(()=>page.evaluate(()=>vaultRows[0].expeditions?.length)).toBe(1);
+ await context.setOffline(true);expect(await page.evaluate(()=>navigator.onLine)).toBe(false);const before=await raw();
+ await nav('archive');await page.locator('#archiveList').getByRole('button',{name:'Corregir',exact:true}).click();await fill('person',corrected);await fill('date','2026-01-01');await fill('revReason','Motivo ficticio');
+ await click('archiveSave');await click('revClose');expect(await raw()).toBe(before);
+ await click('archiveSave');await fill('revPassword','incorrecta');await click('revConfirm');await expect(page.locator('#revMessage')).toContainText('Contraseña incorrecta');expect(await raw()).toBe(before);
+ await fill('revPassword',p);await click('revConfirm');await expect.poll(()=>page.evaluate(()=>vaultRows[0].person)).toBe(corrected);
+ await click('histNav');const an=()=>page.locator('#histList').getByRole('button',{name:'Anular expedición',exact:true}).click();await an();await click('anCancel');const correctedRaw=await raw();await an();
+ await page.locator('#anReason').selectOption({index:1});await fill('anWhy','Justificación ficticia');await fill('anWho','Responsable ficticio');await page.locator('#anAccept').check();
+ await fill('anPass','incorrecta');await click('anConfirm');await expect(page.locator('#anStatus')).toContainText('Contraseña incorrecta');expect(await raw()).toBe(correctedRaw);
+ await fill('anPass',p);await click('anConfirm');await expect.poll(()=>page.evaluate(()=>vaultRows[0].expeditions[0].status)).toBe('void');
+ expect(await page.evaluate(async()=>{const [row]=await unseal(await storageGet(),vaultKey);return {previous:row.revisions[0].before.person,issued:row.expeditions[0].data.person,now:row.person,why:row.expeditions[0].annulment.why}})).toEqual({previous:original,issued:original,now:corrected,why:'Justificación ficticia'});
+ }finally{page.off('dialog',auth);await context.setOffline(false)}
+});
+
+test('M2 exportación documental offline: CSV y PDF exigen autorización separada',async({page,context})=>{
+ const p='credencial ficticia 123';await page.addInitScript(()=>{window.print=()=>{window.__m2Print=(window.__m2Print||0)+1}});
+ await page.goto('http://127.0.0.1:8765/');await page.locator('#secret').fill(p);await page.locator('#repeatSecret').fill(p);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
+ await context.setOffline(true);let response=null,prompts=0;const auth=d=>{if(d.type()==='prompt'){prompts++;return response===null?d.dismiss():d.accept(response)}return d.accept()};page.on('dialog',auth);
+ try{
+ await page.locator('#daNav').click();await expect(page.locator('#daPanel')).toBeVisible();
+ for(const id of ['daIndex','daReport','daCSV']){await page.evaluate(id=>$ (id).onclick(),id);await expect(page.locator('#daDialog')).not.toBeVisible()}
+ response='incorrecta';await page.evaluate(()=>$('daIndex').onclick());await expect(page.locator('#daWarning')).toContainText('Contraseña incorrecta');await expect(page.locator('#daDialog')).not.toBeVisible();
+ response=p;await page.evaluate(()=>$('daIndex').onclick());await expect(page.locator('#daDialog')).toBeVisible();await page.locator('#daPrint').click();await expect.poll(()=>page.evaluate(()=>window.__m2Print)).toBe(1);
+ await page.evaluate(()=>$('daReport').onclick());await expect(page.locator('#daDialog')).toBeVisible();await page.locator('#daClose').click();
+ const dl=page.waitForEvent('download');await page.evaluate(()=>$('daCSV').onclick());expect((await dl).suggestedFilename()).toBe('ParroDoc-indice.csv');expect(prompts).toBe(7);
+ await page.evaluate(()=>{const original=storageAuth;storageAuth=async(...args)=>{const grant=await original(...args);lockVault();return grant}});
+ await page.evaluate(()=>$('daIndex').onclick());await expect(page.locator('#gate')).toBeVisible();await expect(page.locator('#daDialog')).not.toBeVisible();expect(await page.evaluate(()=>$('daPreview').childNodes.length)).toBe(0);
+ }finally{page.off('dialog',auth);await context.setOffline(false)}
+});
