@@ -134,3 +134,31 @@ test('M2 verificación tardía de respaldo no reactiva restauración tras bloque
  try{const task=$('backupVerify').onclick();await entered;lockVault();release();await task;return {locked:!vaultKey,verified:verified===null,disabled:$('backupRestore').disabled}}finally{readBackupFile=original}
  })).toEqual({locked:true,verified:true,disabled:true});
 });
+
+test('M2 buffer descifrado se limpia en éxito, JSON inválido y guardia revocada',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/');
+ expect(await page.evaluate(async()=>{
+ const original=crypto.subtle.decrypt;let captured;
+ crypto.subtle.decrypt=async function(){return captured=enc.encode('{"fixture":true}').buffer};
+ try{
+ const value=await m2DecryptJSON({},null,null);
+ const success=value.fixture===true&&new Uint8Array(captured).every(n=>n===0);
+ crypto.subtle.decrypt=async function(){return captured=enc.encode('JSON inválido').buffer};
+ let invalid=false;try{await m2DecryptJSON({},null,null)}catch{invalid=new Uint8Array(captured).every(n=>n===0)}
+ crypto.subtle.decrypt=async function(){return captured=enc.encode('{"fixture":true}').buffer};
+ let revoked=false;try{await m2DecryptJSON({},null,null,()=>{throw Error('Sesión cerrada')})}catch(e){revoked=e.message==='Sesión cerrada'&&new Uint8Array(captured).every(n=>n===0)}
+ return {success,invalid,revoked};
+ }finally{crypto.subtle.decrypt=original}
+ })).toEqual({success:true,invalid:true,revoked:true});
+});
+
+test('M2 descifrado fotográfico tardío no entrega datos tras revocación',async({page})=>{
+ const p='credencial ficticia 123';await page.goto('http://127.0.0.1:8765/');await page.locator('#secret').fill(p);await page.locator('#repeatSecret').fill(p);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
+ expect(await page.evaluate(async()=>{
+ await photoWrite('fixture',{items:[],removed:[]},null);
+ const original=crypto.subtle.decrypt;let release,started,captured;
+ const entered=new Promise(r=>started=r);
+ crypto.subtle.decrypt=async function(...args){captured=await original.apply(this,args);started();await new Promise(r=>release=r);return captured};
+ try{const task=photoRead('fixture').then(()=>false,e=>e.message==='Sesión cerrada');await entered;lockVault();release();return {denied:await task,clean:new Uint8Array(captured).every(n=>n===0),locked:!vaultKey}}finally{crypto.subtle.decrypt=original}
+ })).toEqual({denied:true,clean:true,locked:true});
+});
