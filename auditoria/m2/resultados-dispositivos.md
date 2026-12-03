@@ -22,7 +22,7 @@ Estados permitidos: PENDIENTE, PASS, FAIL, NO REPRODUCIDO, NO APLICA, BLOQUEADO.
 | F01 | PENDIENTE | PENDIENTE | Dos bautismos visibles en panel; titular confirma mediante lista de control creación, foto, bloqueo/desbloqueo y conservación. Titular confirma conservación al cerrar y reabrir al 100%. Pendiente inspección de estructura local prevista por protocolo. |
 | F02 | PASS | PENDIENTE | Repetición completa satisfactoria declarada por operador: rechazo de contraseñas incorrectas, retrasos progresivos, acceso correcto y conservación de registros, expedición y fotografía. Tiempos exactos no cronometrados/comunicados. Incidencia C06-FOTO-01 no reproducida en repetición. |
 | F03 | PENDIENTE | PENDIENTE | Panel muestra una expedición activa; titular informa impresión física. Faltan comprobaciones explícitas de las seis operaciones sin reauth y repetición offline. |
-| F04 | PENDIENTE | PENDIENTE | — |
+| F04 | PENDIENTE | PENDIENTE | Operador confirma funcionamiento sin internet de la PWA instalada en Windows. Pendiente confirmar servidor local detenido, creación de partida C offline y persistencia tras cierre/reapertura. |
 | F05 | PENDIENTE | PENDIENTE | — |
 | F06 | PENDIENTE | PENDIENTE | — |
 | F07 | PENDIENTE | PENDIENTE | — |
@@ -100,3 +100,6 @@ El titular declara «Hice todo de F02 y la foto sigue allí» tras la instrucci�
 
 ### C06 — instalación PWA Windows, 3 de diciembre de 2026
 Captura aportada tras instalación muestra ventana independiente titulada «ParroDoc · Secretaría parroquial», sin barra de direcciones, ficha integral de Mateo Alejandro Ficticio García con contador de una fotografía y miniatura; detrás se observan registros de Mateo y Sofía y una expedición. Evidencia de instalación/arranque en modo standalone y recuperación de datos del perfil de prueba, no de cierre/reapertura offline. Próximo: cerrar ficha, verificar recursos offline preparados, bloquear, cerrar PWA, detener únicamente servidor de pruebas Python, desconectar red y reabrir la misma PWA instalada, sin generar perfil nuevo. F04 pendiente; F02 PASS funcional; F01 pendiente de inspección técnica; F03 parcial. No se adjunta captura ni modifica código o candidato congelado.
+
+### C06 — avance F04 Windows
+El operador comunica «Ya lo probé sin internet y funciona muy bien». Funcionamiento offline reportado satisfactorio en la PWA instalada; no se detalla si el servidor Python estaba detenido ni si se creó un nuevo registro y se verificó tras cerrar y reabrir sin conexión. F04 pendiente de esas comprobaciones, sin alterar candidato c22bebe ni matriz. F02 PASS funcional.
