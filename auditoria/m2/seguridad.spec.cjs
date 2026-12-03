@@ -694,3 +694,40 @@ test('M2 C01 pagehide durante cifrado de respaldo revoca descarga y limpia inmed
  expect(downloads).toBe(0);
  }finally{page.off('dialog',auth)}
 });
+
+test('M2 C02 configuración obsoleta en otra pestaña no sobrescribe versión autorizada',async({page,context})=>{
+ const p='credencial ficticia 123',url='http://127.0.0.1:8765/';await page.goto(url);await page.locator('#secret').fill(p);await page.locator('#repeatSecret').fill(p);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
+ const other=await context.newPage();let prompts=0;const auth=d=>{if(d.type()==='prompt'){prompts++;return d.accept(p)}return d.accept()};page.on('dialog',auth);other.on('dialog',auth);
+ try{
+ await other.goto(url);await other.locator('#secret').fill(p);await other.locator('#unlock').click();await expect(other.locator('#form')).toBeVisible();
+ for(const tab of [page,other])await tab.locator('#nav button[data-view="settings"]').click();
+ await page.locator('#parish').fill('Parroquia ficticia autorizada');await other.locator('#parish').fill('Parroquia ficticia obsoleta');
+ const raw=await page.evaluate(()=>storageGet());
+ await page.evaluate(()=>$('saveInstitution').onclick());await expect(page.locator('#configStatus')).toContainText('Configuración guardada');
+ const saved=await page.evaluate(()=>localStorage.getItem(configId));expect(JSON.parse(saved).parish).toBe('Parroquia ficticia autorizada');
+ await other.evaluate(()=>$('saveInstitution').onclick());await expect(other.locator('#configStatus')).toContainText('Archivo cambiado en otra pestaña');expect(prompts).toBe(1);
+ expect(await other.evaluate(()=>localStorage.getItem(configId))).toBe(saved);
+ await other.evaluate(()=>lockVault());await other.locator('#secret').fill(p);await other.locator('#unlock').click();await expect(other.locator('#form')).toBeVisible();await other.locator('#nav button[data-view="settings"]').click();
+ await expect(other.locator('#parish')).toHaveValue('Parroquia ficticia autorizada');await other.locator('#parish').fill('Parroquia ficticia nueva');
+ await other.evaluate(()=>$('saveInstitution').onclick());await expect(other.locator('#configStatus')).toContainText('Configuración guardada');expect(prompts).toBe(2);
+ expect(await page.evaluate(()=>backupConfig().parish)).toBe('Parroquia ficticia nueva');expect(await page.evaluate(()=>storageGet())).toBe(raw);
+ }finally{page.off('dialog',auth);other.off('dialog',auth);await other.close()}
+});
+
+for(const scenario of ['selection','external-config','lock'])test('M2 C02 guardado institucional revocado durante autenticación: '+scenario,async({page})=>{
+ const p='credencial ficticia 123';await page.goto('http://127.0.0.1:8765/');await page.locator('#secret').fill(p);await page.locator('#repeatSecret').fill(p);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
+ await page.locator('#nav button[data-view="settings"]').click();await page.locator('#parish').fill('Parroquia ficticia propuesta');
+ const before=await page.evaluate(async()=>({raw:await storageGet(),config:localStorage.getItem(configId)}));
+ const auth=d=>d.type()==='prompt'?d.accept(p):d.accept();page.on('dialog',auth);
+ try{
+ await page.evaluate(()=>{const original=storageAuth;storageAuth=async(...args)=>{let token=await original(...args);window.__c02Reached=true;await new Promise(resolve=>window.__c02Release=resolve);return token}});
+ const operation=page.evaluate(()=>$('saveInstitution').onclick());await expect.poll(()=>page.evaluate(()=>window.__c02Reached===true)).toBe(true);
+ expect(await page.evaluate(()=>busy&&$('saveInstitution').disabled)).toBe(true);
+ const external=await page.evaluate(scenario=>{if(scenario==='selection')$('parish').value='Parroquia ficticia no autorizada';if(scenario==='external-config'){const cfg={...JSON.parse(m2InstitutionSelection()),parish:'Parroquia ficticia externa'};localStorage.setItem(configId,JSON.stringify(cfg));return JSON.stringify(cfg)}if(scenario==='lock')lockVault();return null},scenario);
+ await page.evaluate(()=>window.__c02Release());await operation;
+ expect(await page.evaluate(()=>storageGet())).toBe(before.raw);expect(await page.evaluate(()=>localStorage.getItem(configId))).toBe(scenario==='external-config'?external:before.config);
+ expect(await page.evaluate(()=>busy)).toBe(false);
+ if(scenario==='lock'){await expect(page.locator('#gate')).toBeVisible();expect(await page.evaluate(()=>!vaultKey&&!$('parish').value)).toBe(true)}
+ else await expect(page.locator('#configStatus')).toContainText(scenario==='selection'?'Los datos cambiaron':'Archivo cambiado en otra pestaña');
+ }finally{page.off('dialog',auth)}
+});
