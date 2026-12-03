@@ -8,9 +8,9 @@ param(
     [switch]$PrepareOnly
 )
 $ErrorActionPreference = 'Stop'
-$base = '9ba0935118d6f766cf8c6fe0aef7d4530b1b3b00'
+$base = 'a690a64fde31d2359258d265a814c4cb6f8eb778'
 $expected = [ordered]@{
-    'index.html' = 'abe454704053aac77bfb7a05063a590767a0bf16'
+    'index.html' = 'a43c71973270e1cc6e8bab33604e77b361002fde'
     'sw.js' = '877d02af265a08be00c037a1c9096d33be94bc1b'
     'manifest.webmanifest' = '1ccd9a9e9ea138071c3aeda76606fd41a6438ff1'
     'icon.svg' = 'dc2784a2c0d850f92d5bdd69b926d15ecceb70cc'
