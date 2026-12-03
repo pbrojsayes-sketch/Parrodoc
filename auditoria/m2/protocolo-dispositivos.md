@@ -1,8 +1,8 @@
 # Protocolo de validación física — RC1 M2 fase 3
-Estado: preparado, NO ejecutado en dispositivos físicos. Base congelada: 9ba0935118d6f766cf8c6fe0aef7d4530b1b3b00, rama rc1-m2-seguridad; CI188 47025055344, 68+144+100=312 aprobadas. No usar datos parroquiales reales. No publicar, fusionar, activar V3 ni correlativos.
+Estado: preparado, NO ejecutado en dispositivos físicos. Base congelada: a690a64fde31d2359258d265a814c4cb6f8eb778, rama rc1-m2-seguridad; CI206 47046427594, 68+144+106=318 aprobadas. No usar datos parroquiales reales. No publicar, fusionar, activar V3 ni correlativos.
 
 ## A. Preparar entorno aislado
-- Obtener exclusivamente el ZIP del commit congelado: https://github.com/pbrojsayes-sketch/Parrodoc/archive/9ba0935118d6f766cf8c6fe0aef7d4530b1b3b00.zip (autenticación GitHub si corresponde). Descomprimir en una carpeta nueva. Conservar ZIP original y anotar SHA; opcionalmente calcular hashes SHA256 de los cuatro archivos.
+- Obtener exclusivamente el ZIP del commit congelado: https://github.com/pbrojsayes-sketch/Parrodoc/archive/a690a64fde31d2359258d265a814c4cb6f8eb778.zip (autenticación GitHub si corresponde). Descomprimir en una carpeta nueva. Conservar ZIP original y anotar SHA; opcionalmente calcular hashes SHA256 de los cuatro archivos.
 - Copiar index.html, sw.js, manifest.webmanifest e icon.svg a una carpeta nueva de prueba. No editar archivos de esta base. No servir el repositorio completo ni archivos de respaldo.
 - Windows: abrir PowerShell en esa carpeta; comprobar que puerto 18765 no se utiliza. Ejecutar `py -3 -m http.server 18765 --bind 127.0.0.1` (alternativa `python -m http.server 18765 --bind 127.0.0.1`). Mantener consola abierta mientras se prepara acceso. Si Python no está instalado, instalarlo desde fuente oficial. No usar file:// ni exponer servidor a la red.
 - Computadora: abrir http://127.0.0.1:18765/ en un perfil nuevo de Chrome/Edge normal, nunca en perfil de trabajo con datos reales. Verificar que sea origen nuevo y almacenamiento vacío. Instalar PWA si navegador lo permite. No usar incógnito para comprobar persistencia/instalación.
@@ -40,10 +40,10 @@ Estado inicial de TODOS los casos: PENDIENTE. Realizar cada caso en computadora 
 Completar plantilla resultados-dispositivos.md: por caso/dispositivo, PASS/FAIL/NO REPRODUCIDO/NO APLICA/PENDIENTE, hora, duración, paso observado, identificador de captura y detalle de incidencia. Adjuntar capturas de interfaz con datos ficticios y tiempos; no publicar respaldos ni credenciales. Si surge fallo, preservar estado, no repetir borrados en origen real, registrar caso y detener operaciones críticas. No marcar PASS solo porque se preparó el caso.
 
 ## D. Cierre
-El protocolo no ejecuta pruebas automáticamente. Requiere acceso físico, navegador compatible y entorno aislado. CI188 es evidencia automatizada independiente. No se declara cierre de fase hasta revisar evidencias, resolver parciales y decidir explícitamente sobre 066. No publicar ni activar migración principal.
+El protocolo no ejecuta pruebas automáticamente. Requiere acceso físico, navegador compatible y entorno aislado. CI206 es evidencia automatizada independiente. No se declara cierre de fase hasta revisar evidencias, resolver parciales y decidir explícitamente sobre 066. No publicar ni activar migración principal.
 
 ## E. Arranque asistido para Windows
-El lanzador [preparar-pruebas.ps1](preparar-pruebas.ps1) prepara cuatro archivos exactos de la base congelada, verifica SHA-1 de blobs Git (control de correspondencia, no firma criptográfica), copia a carpeta temporal nueva y crea perfil de navegador separado. No descarga software ni activa V3. Para simplificar, descargar el ZIP de la rama rc1-m2-seguridad desde GitHub y extraerlo; los cuatro archivos deben coincidir exactamente con base 9ba0935 o el lanzador se niega a continuar. Desde PowerShell abierto en la raíz extraída:
+El lanzador [preparar-pruebas.ps1](preparar-pruebas.ps1) prepara cuatro archivos exactos de la base congelada, verifica SHA-1 de blobs Git (control de correspondencia, no firma criptográfica), copia a carpeta temporal nueva y crea perfil de navegador separado. No descarga software ni activa V3. Para simplificar, descargar el ZIP de la rama rc1-m2-seguridad desde GitHub y extraerlo; los cuatro archivos deben coincidir exactamente con base a690a64 o el lanzador se niega a continuar. Desde PowerShell abierto en la raíz extraída:
 
 ```powershell
 .\auditoria\m2\preparar-pruebas.ps1 -PrepareOnly
@@ -51,15 +51,15 @@ El lanzador [preparar-pruebas.ps1](preparar-pruebas.ps1) prepara cuatro archivos
 ```
 Si la política de ejecución impide iniciar, revisar el archivo y usar la opción manual de A en lugar de desactivar controles de seguridad. Se necesita Python 3 local y Edge o Chrome. La primera orden verifica/copia sin iniciar servidor; la segunda crea una carpeta independiente y arranca servidor loopback. Mantener consola abierta, no usar datos reales y pulsar Enter al finalizar. Para Android conectar el dispositivo propio por USB con ADB instalado, ejecutar en otra consola `adb devices` y `adb reverse tcp:18765 tcp:18765`; acceder con Chrome Android a http://127.0.0.1:18765/; probar instalación y offline según A. Si falla, registrar evidencia y no abrir servidor públicamente. Retirar ADB reverse y desactivar depuración al terminar.
 
-El workflow independiente rc1-m2-local-launcher.yml comprueba preparación y rechazo de archivo alterado en Windows CI; pendiente resultado. No prueba arranque interactivo, dispositivo físico ni instalación Android. Receipt PREPARED_NOT_TESTED no es evidencia PASS. El perfil nuevo PC no aísla por sí solo Android: confirmar que origen/puerto no se haya usado para datos reales y no borrar orígenes ajenos. Si ya se usó ese puerto, elegir otro con -Port y ajustar adb reverse/URL. No se publica nada.
+El workflow independiente rc1-m2-local-launcher.yml comprueba preparación y rechazo de archivo alterado en Windows CI; validación de nuevos hashes pendiente. No prueba arranque interactivo, dispositivo físico ni instalación Android. Receipt PREPARED_NOT_TESTED no es evidencia PASS. El perfil nuevo PC no aísla por sí solo Android: confirmar que origen/puerto no se haya usado para datos reales y no borrar orígenes ajenos. Si ya se usó ese puerto, elegir otro con -Port y ajustar adb reverse/URL. No se publica nada.
 
 ### Validación Windows del lanzador
-Ejecución 5 (47045974868), commit d6c7980, exitosa: extraer los cuatro blobs con git cat-file sin conversiones permitió coincidencia exacta con Git y comprobación PowerShell. Se verificó carpeta de preparación aislada, perfil vacío y rechazo de archivo alterado. No se ha validado el arranque interactivo ni ADB físico. Si el ZIP descargado no coincide, no omitir la verificación; alternativa con Git y Python en un clon aislado que contenga la base congelada, desde su raíz, extraer los cuatro archivos a una carpeta nueva usando bytes de git cat-file:
+Ejecución 5 (47045974868), commit d6c7980, exitosa para la base anterior 9ba0935; la nueva base requiere repetir validación: extraer los cuatro blobs con git cat-file sin conversiones permitió coincidencia exacta con Git y comprobación PowerShell. Se verificó carpeta de preparación aislada, perfil vacío y rechazo de archivo alterado. No se ha validado el arranque interactivo ni ADB físico. Si el ZIP descargado no coincide, no omitir la verificación; alternativa con Git y Python en un clon aislado que contenga la base congelada, desde su raíz, extraer los cuatro archivos a una carpeta nueva usando bytes de git cat-file:
 
 ```powershell
 $dest = Join-Path $env:TEMP ('ParroDoc-exact-' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $dest | Out-Null
-python -c "import pathlib,subprocess,sys; p=pathlib.Path(sys.argv[1]); names=('index.html','sw.js','manifest.webmanifest','icon.svg'); [(p/n).write_bytes(subprocess.check_output(['git','cat-file','blob','9ba0935118d6f766cf8c6fe0aef7d4530b1b3b00:'+n])) for n in names]" $dest
+python -c "import pathlib,subprocess,sys; p=pathlib.Path(sys.argv[1]); names=('index.html','sw.js','manifest.webmanifest','icon.svg'); [(p/n).write_bytes(subprocess.check_output(['git','cat-file','blob','a690a64fde31d2359258d265a814c4cb6f8eb778:'+n])) for n in names]" $dest
 .\auditoria\m2\preparar-pruebas.ps1 -Source $dest -Browser Edge
 ```
 Si Python/Git o commit no disponibles, detener y registrar incidencia. No modificar recursos auditados. Este resultado acredita preparación automatizada, no instalación física.
