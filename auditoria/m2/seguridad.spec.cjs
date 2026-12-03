@@ -586,9 +586,9 @@ test('M2 respaldo y restauración offline conservan datos y exigen autorización
  const dl=page.waitForEvent('download');await page.locator('#backupCreate').click();const file=await dl;await expect.poll(()=>page.evaluate(()=>busy)).toBe(false);
  await page.evaluate(async()=>{await persistRows([])});const before=await page.evaluate(()=>storageGet());
  await page.locator('#backupFile').setInputFiles(await file.path());await page.locator('#restorePass').fill(backup);await page.locator('#backupVerify').click();await expect(page.locator('#backupRestore')).toBeEnabled();
- cancelRestore=true;await page.evaluate(()=>$('backupRestore').onclick());expect(await page.evaluate(()=>storageGet())).toBe(before);
- cancelRestore=false;answer='incorrecta';await page.evaluate(()=>$('backupRestore').onclick());expect(await page.evaluate(()=>storageGet())).toBe(before);
- answer=p;const preventive=page.waitForEvent('download');await page.locator('#backupRestore').click();await preventive;await expect(page.locator('#gate')).toBeVisible();
+ cancelRestore=true;await page.evaluate(()=>$('backupRestore').onclick());await expect.poll(()=>page.evaluate(()=>busy)).toBe(false);expect(await page.evaluate(()=>storageGet())).toBe(before);await expect(page.locator('#backupRestore')).toBeEnabled();
+ cancelRestore=false;answer='incorrecta';await page.evaluate(()=>$('backupRestore').onclick());await expect.poll(()=>page.evaluate(()=>busy)).toBe(false);await expect(page.locator('#backupStatus')).toContainText('Contraseña incorrecta');expect(await page.evaluate(()=>storageGet())).toBe(before);await expect(page.locator('#backupRestore')).toBeEnabled();
+ answer=p;const preventive=page.waitForEvent('download',{timeout:10000});await page.locator('#backupRestore').click();const preventiveFile=await preventive;expect(preventiveFile.suggestedFilename()).toMatch(/^ParroDoc-respaldo-.*\.json$/);await expect(page.locator('#gate')).toBeVisible();
  await page.locator('#secret').fill(p);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();expect(await page.evaluate(()=>vaultRows)).toEqual([fixture]);
  }finally{page.off('dialog',handler);await context.setOffline(false)}
 });
