@@ -338,3 +338,41 @@ CI141 y CI142 exitosas; logs CI142 (46999278932): 68+144+70=282 pruebas aprobada
 
 ## Intervención siguiente: buffers descifrados y revocación fotográfica
 CI144 y CI145 exitosas; logs CI145 (47000389597): 68+144+72=284 pruebas aprobadas, Playwright 35.7s. Limpieza de contraseña (131ms) y verificación tardía de respaldo (242ms) aprobadas. Evidencias 054–057, 075–077 y 079: se acredita únicamente alcance de esas dos pruebas. 263a484 centraliza el descifrado JSON en m2DecryptJSON, limpia el buffer mutable en finally incluso ante JSON inválido o guardia revocada, integra archivo principal, respaldo JSON, bloques PDOC, fotos y miniaturas; libera referencias locales de claves de respaldo y descarta texto de lectura en finally. No modifica parámetros criptográficos ni formatos. ce6bb0b añade dos pruebas: limpieza en éxito/error/revocación y descifrado fotográfico tardío. Evidencias 053, 054, 055, 056, 057, 075, 076, 077 y 079: ampliación implementada, pendiente de CI; no acredita eliminación de cadenas JS ni objetos ya parseados ni memoria interna Web Crypto. Restantes 051–080 conservan alcance individual anterior. 286 pruebas previstas. Sin correlativos, migración principal, fusión ni publicación.
+
+## Intervención siguiente: buffers de cifrado y consolidación de evidencias
+CI147 y CI148 exitosas; logs CI148 (47000777526): 68+144+74=286 pruebas aprobadas, Playwright 39.5s. Buffer descifrado (63ms) y revocación fotográfica (217ms) aprobados. 58216b6 centraliza las cinco rutas de cifrado JSON en m2EncryptJSON; limpieza del buffer mutable en finally, guardas antes y después del cifrado cuando existe sesión activa en fotos, miniaturas y respaldos; seal conserva guardas de sus llamadores y compatibilidad. 3d7c8de añade pruebas de limpieza en éxito/error/revocación y escritura fotográfica tardía. 288 pruebas previstas, pendientes de CI. No garantiza borrado físico de memoria, cadenas u objetos JS.
+
+| Nº | Evidencia consolidada y pendiente |
+|---|---|
+| 051 | Parcial: inventario localStorage, sin clave directa observada; falta cobertura exhaustiva. |
+| 052 | Parcial: vault/fotos cifrados; falta inventario exhaustivo IDB. |
+| 053 | Parcial: limpieza contraseña CI145 y descifrado CI148; cifrado pendiente CI. |
+| 054 | Parcial: referencia principal y revocación verificadas, referencias locales auditadas parcialmente. |
+| 055 | Parcial: guardas de sesión y fotos CI148; cifrado tardío pendiente. |
+| 056 | Parcial: identidad y generación, rechazo de referencias antiguas probado; no universal. |
+| 057 | Verificado para derive: AES-GCM no exportable, CI145/148. |
+| 058 | Pendiente auditoría exhaustiva diagnósticos. |
+| 059 | Parcial: separación experimental V3 aislada, sin migración. |
+| 060 | Verificado documental: límites memoria JS. |
+| 061 | Verificado creación/desbloqueo en regresión CI148. |
+| 062 | Verificado rechazo sin modificar archivo en regresión CI148. |
+| 063 | Parcial: retardo progresivo local y reautenticación; falta cobertura integral. |
+| 064 | Parcial: busy/CAS, bloqueo institucional concurrente CI133. |
+| 065 | Pendiente inventario explícito de seis operaciones ordinarias. |
+| 066 | Parcial: rutas ya integradas incluidas CSV y preparación PDF administrativo; impresión final pendiente. |
+| 067 | Parcial: WeakMap, acción/objeto/generación; restantes rutas pendientes. |
+| 068 | Parcial: caducidad, consumo y bloqueo probados; cancelaciones restantes pendientes. |
+| 069 | Parcial: reautenticación offline probada; no todas rutas. |
+| 070 | Verificado documental: límites locales no impiden ataque offline. |
+| 071 | Verificado bloqueo manual en regresión. |
+| 072 | Verificado tiempo predeterminado en pruebas simuladas. |
+| 073 | Pendiente configuración del tiempo de inactividad. |
+| 074 | Parcial: umbral de visibilidad simulado; falta validación dispositivo real. |
+| 075 | Parcial: retorno simulado; suspensión real pendiente. |
+| 076 | Parcial: purga de vistas CI142; cobertura integral pendiente. |
+| 077 | Parcial: purga inmediata CI142 y revocación foto CI148; no borrado físico. |
+| 078 | Pendiente política integral de formularios sin guardar. |
+| 079 | Parcial: guardas, respaldo tardío CI145 y descifrado tardío CI148; cifrado pendiente. |
+| 080 | Parcial: BroadcastChannel y fallback probados; escenarios restantes pendientes. |
+
+Sin correlativos, migración principal, fusión ni publicación.
