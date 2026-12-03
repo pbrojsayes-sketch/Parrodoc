@@ -85,3 +85,6 @@ Captura aportada por el operador: informe de almacenamiento indica 2 partidas sa
 
 ### C06-FOTO-01 — contador de residuos
 Nueva captura del operador: residuos fotográficos 0, persistencia del origen no concedida, cuota 10240.79 MiB y disponible estimado 10240.00 MiB. Junto con contador activo 0, no se observa conjunto residual en el análisis mostrado. La falta de persistencia concedida no demuestra expulsión ni explica por sí sola la ausencia. Pendiente confirmar resultado de adjunción original. Procede repetir adjunción controlada de una sola imagen ficticia, verificar miniatura y mensaje de confirmación, consultar contador antes y después de bloqueo/desbloqueo; no ejecutar limpieza ni eliminar registros. F02 permanece FAIL hasta aclarar y repetir. Candidato sin cambios.
+
+### C06-FOTO-01 — adjunción controlada y reapertura del registro
+Captura aportada por el operador muestra sección «Fotografías», contador 1 y miniatura visible. El operador informa que la captura corresponde a después de cerrar el registro y volverlo a abrir. Adjunción y recuperación dentro de la sesión comprobadas en este recorrido. Falta cerrar la pestaña, abrir el mismo origen en una nueva pestaña del mismo perfil, desbloquear y verificar imagen y contador de almacenamiento. No se da por resuelta la incidencia inicial ni por aprobada F02 todavía. Candidato funcional intacto.
