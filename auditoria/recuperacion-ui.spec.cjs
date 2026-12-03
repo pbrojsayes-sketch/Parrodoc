@@ -1,7 +1,7 @@
 const {test,expect}=require('@playwright/test');
 const pass='Clave ficticia de auditoría 2026',url='http://127.0.0.1:8765/';
 async function unlock(page,create=false){await page.locator('#secret').fill(pass);if(create)await page.locator('#repeatSecret').fill(pass);await page.locator('#unlock').click();await expect(page.locator('#gate')).toBeHidden();}
-async function add(page,name,record,institution='Parroquia ficticia'){await page.locator('#nav button[data-view="settings"]').click();for(const [k,v] of Object.entries({parish:institution,place:'Lugar ficticio',priest:'Sacerdote ficticio'}))await page.locator('#'+k).fill(v);await page.locator('#saveInstitution').click();await page.locator('#nav button[data-view="sac"]').click();await page.locator('#archiveNew').click();for(const [k,v] of Object.entries({person:name,volume:'VII',folio:'023',record,act:'Partida ficticia '+name,date:'2026-01-01'}))await page.locator('#'+k).fill(v);await page.locator('#archiveSave').click();await expect.poll(()=>page.evaluate(n=>vaultRows.some(r=>r.person===n),name)).toBe(true);}
+async function add(page,name,record,institution='Parroquia ficticia'){await page.locator('#nav button[data-view="settings"]').click();for(const [k,v] of Object.entries({parish:institution,place:'Lugar ficticio',priest:'Sacerdote ficticio'}))await page.locator('#'+k).fill(v);await page.locator('#saveInstitution').click();await expect(page.locator('#configStatus')).toContainText('Configuración guardada');await expect.poll(()=>page.evaluate(()=>busy)).toBe(false);await expect.poll(()=>page.evaluate(()=>backupConfig()?.parish)).toBe(institution);await page.locator('#nav button[data-view="sac"]').click();await page.locator('#archiveNew').click();for(const [k,v] of Object.entries({person:name,volume:'VII',folio:'023',record,act:'Partida ficticia '+name,date:'2026-01-01'}))await page.locator('#'+k).fill(v);await page.locator('#archiveSave').click();await expect.poll(()=>page.evaluate(n=>vaultRows.some(r=>r.person===n),name)).toBe(true);}
 const rows=page=>page.evaluate(async()=>unseal(await storageGet(),vaultKey));
 for(const format of ['json','pdoc'])test('Restaurar contenido diferente y cancelar antes de activar '+format,async({page})=>{
  test.setTimeout(120000);let cancel=true;
@@ -19,7 +19,7 @@ for(const format of ['json','pdoc'])test('Restaurar contenido diferente y cancel
  cancel=false;await verify();preventive=page.waitForEvent('download');await page.locator('#backupRestore').click();await preventive;await expect(page.locator('#gate')).toBeVisible();await unlock(page);expect(await rows(page)).toEqual(original);
 });
 test('Reapertura y escritura sin conexión con service worker',async({page,context})=>{
- page.on('dialog',d=>d.accept());await page.goto(url);await unlock(page,true);await add(page,'Antes de desconectar','0042');
+ page.on('dialog',d=>d.type()==='prompt'?d.accept(pass):d.accept());await page.goto(url);await unlock(page,true);await add(page,'Antes de desconectar','0042');
  await page.evaluate(()=>navigator.serviceWorker.ready);await expect.poll(()=>page.evaluate(()=>!!navigator.serviceWorker.controller)).toBe(true);
  await context.setOffline(true);await page.reload();await unlock(page);expect(await rows(page)).toHaveLength(1);await add(page,'Sin conexión','0043');await page.reload();await unlock(page);expect((await rows(page)).map(r=>r.record).sort()).toEqual(['0042','0043']);await context.setOffline(false);
 });
@@ -112,7 +112,7 @@ test('Bloqueo de configuración institucional mientras otra pestaña mantiene op
 });
 
 test('Archivo cifrado legado v1 y rechazo de marcador inconsistente',async({page})=>{
- await page.goto(url);await unlock(page,true);await add(page,'Archivo legado','0042');
+ page.on('dialog',d=>d.type()==='prompt'?d.accept(pass):d.accept());await page.goto(url);await unlock(page,true);await add(page,'Archivo legado','0042');
  const result=await page.evaluate(async()=>{
   const raw=await storageGet(),original=await unseal(raw,vaultKey),o=JSON.parse(raw),iv=crypto.getRandomValues(new Uint8Array(12));
   const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:enc.encode(vaultId)},vaultKey,enc.encode(JSON.stringify(original)));
