@@ -22,7 +22,12 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $script = Join-Path $PWD 'auditoria/m2/preparar-pruebas.ps1'
           $before = @(Get-ChildItem ([IO.Path]::GetTempPath()) -Directory -Filter 'ParroDoc-RC1-M2-test-*' | Select-Object -ExpandProperty FullName)
-          & $script -Source $PWD -PrepareOnly
+          $archive = Join-Path $env:RUNNER_TEMP 'parrodoc-audited-assets.zip'
+          $exact = Join-Path $env:RUNNER_TEMP 'parrodoc-audited-assets'
+          git archive --format=zip --output=$archive HEAD index.html sw.js manifest.webmanifest icon.svg
+          if($LASTEXITCODE -ne 0) {throw 'Could not create exact asset archive'}
+          Expand-Archive -LiteralPath $archive -DestinationPath $exact
+          & $script -Source $exact -PrepareOnly
           $new = @(Get-ChildItem ([IO.Path]::GetTempPath()) -Directory -Filter 'ParroDoc-RC1-M2-test-*' | Where-Object {$before -notcontains $_.FullName})
           if($new.Count -ne 1) {throw 'Expected a new isolated folder'}
           $root = $new[0].FullName
