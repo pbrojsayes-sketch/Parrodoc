@@ -304,3 +304,27 @@ for(const offline of [false,true])test('M2 seis operaciones ordinarias sin reaut
  expect(prompts).toEqual([]);expect(await page.evaluate(async()=>{const rows=await unseal(await storageGet(),vaultKey);return {records:rows.length,issues:rows[0].expeditions.length,reprints:rows[0].expeditions[0].reprints.length}})).toEqual({records:1,issues:1,reprints:1});
  }finally{page.off('dialog',ordinary);if(offline)await context.setOffline(false)}
 });
+
+test('M2 bloqueo manual advierte borrador y propaga descarte entre pestañas',async({page,context})=>{
+ const p='credencial ficticia 123',draft='BORRADOR FICTICIO NO ARCHIVADO';await page.goto('http://127.0.0.1:8765/');await page.locator('#secret').fill(p);await page.locator('#repeatSecret').fill(p);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
+ const other=await context.newPage();try{
+ await other.goto('http://127.0.0.1:8765/');await other.locator('#secret').fill(p);await other.locator('#unlock').click();await expect(other.locator('#form')).toBeVisible();
+ for(const tab of [page,other]){await tab.locator('#nav button[data-view="sac"]').click();await tab.locator('#person').fill(draft)}
+ const before=await page.evaluate(()=>storageGet());
+ page.once('dialog',d=>d.dismiss());await page.locator('#lockNow').click();await expect(page.locator('#person')).toHaveValue(draft);await expect(other.locator('#person')).toHaveValue(draft);
+ page.once('dialog',d=>d.accept());await page.locator('#lockNow').click();
+ for(const tab of [page,other]){await expect(tab.locator('#gate')).toBeVisible();await expect(tab.locator('#person')).toHaveValue('');await expect(tab.locator('#gateStatus')).toContainText('cambios sin guardar');expect(await tab.evaluate(()=>baseline)).toBe('')}
+ expect(await page.evaluate(()=>storageGet())).toBe(before);
+ expect(await page.evaluate(d=>Object.values(localStorage).some(x=>x.includes(d)),draft)).toBe(false);
+ }finally{await other.close()}
+});
+
+test('M2 bloqueo automático durante edición o busy elimina borrador sin persistir',async({page})=>{
+ const p='credencial ficticia 123';await page.goto('http://127.0.0.1:8765/');await page.locator('#secret').fill(p);await page.locator('#repeatSecret').fill(p);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
+ const before=await page.evaluate(()=>storageGet());
+ await page.locator('#nav button[data-view="sac"]').click();await page.locator('#person').fill('BORRADOR FICTICIO');await page.evaluate(()=>{lastActivity=Date.now()-m2IdleLimit;idleCheck()});
+ await expect(page.locator('#gate')).toBeVisible();await expect(page.locator('#person')).toHaveValue('');await expect(page.locator('#gateStatus')).toContainText('cambios sin guardar');
+ await page.locator('#secret').fill(p);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
+ expect(await page.evaluate(()=>{ $('person').value='BORRADOR FICTICIO';$('act').value='TEXTO FICTICIO';$('revReason').value='MOTIVO FICTICIO';$('parish').value='INSTITUCIÓN FICTICIA';busy=true;try{lastActivity=Date.now()-m2IdleLimit;idleCheck();return {pending:pendingLock,hidden:$('form').hidden,clean:['person','act','revReason','parish'].every(k=>!$(k).value),baseline:baseline==='' }}finally{busy=false;lockVault()}})).toEqual({pending:true,hidden:true,clean:true,baseline:true});
+ await expect(page.locator('#gateStatus')).toContainText('cambios sin guardar');expect(await page.evaluate(()=>storageGet())).toBe(before);
+});
