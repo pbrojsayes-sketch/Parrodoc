@@ -661,3 +661,36 @@ test('M2 índices administrativos offline protegen datos reales de fixture y res
  await page.evaluate(()=>lockVault());await expect(page.locator('#paper')).toBeEmpty();
  }finally{page.off('dialog',handler);await context.setOffline(false)}
 });
+
+test('M2 C01 pagehide y pageshow purgan borrador, configuración, vistas y autorización anterior',async({page})=>{
+ const p='credencial ficticia 123',marker='DATO CONFIDENCIAL FICTICIO C01';
+ await page.goto('http://127.0.0.1:8765/');await page.locator('#secret').fill(p);await page.locator('#repeatSecret').fill(p);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
+ const result=await page.evaluate(async marker=>{
+ const raw=await storageGet(),key=vaultKey,object={},grant=m2Grant(key,vaultRaw,'backup',object),generation=m2Generation;
+ $('person').value=marker;$('act').value=marker;$('parish').value=marker;$('revReason').value=marker;$('backupPass').value=marker;
+ $('globalResults').textContent=marker;$('adminList').textContent=marker;$('paper').textContent=marker;$('daPreview').textContent=marker;
+ $('photoImage').src='data:image/png;base64,AA==';
+ window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true}));
+ window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));
+ let denied=false;try{m2Consume(grant,'backup',object)}catch{denied=true}
+ return {locked:!vaultKey&&vaultRows.length===0&&vaultRaw===null,gate:!$('gate').hidden,hidden:$('form').hidden,generation:m2Generation>generation,denied,raw:await storageGet()===raw,fields:['person','act','parish','revReason','backupPass'].every(id=>!$(id).value),views:['globalResults','adminList','paper','daPreview'].every(id=>!$(id).textContent),photo:!$('photoImage').hasAttribute('src'),baseline:baseline==='',notice:$('gateStatus').textContent.includes('cambios sin guardar')};
+ },marker);
+ expect(result).toEqual({locked:true,gate:true,hidden:true,generation:true,denied:true,raw:true,fields:true,views:true,photo:true,baseline:true,notice:true});
+ await page.locator('#secret').fill(p);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();expect(await page.evaluate(marker=>!$('person').value&&!$('act').value&&$('parish').value!==marker,marker)).toBe(true);
+});
+
+test('M2 C01 pagehide durante cifrado de respaldo revoca descarga y limpia inmediatamente',async({page})=>{
+ const p='credencial ficticia 123',backup='respaldo ficticio independiente 789';
+ await page.goto('http://127.0.0.1:8765/');await page.locator('#secret').fill(p);await page.locator('#repeatSecret').fill(p);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
+ let downloads=0;page.on('download',()=>downloads++);const auth=d=>d.type()==='prompt'?d.accept(p):d.accept();page.on('dialog',auth);
+ try{
+ const raw=await page.evaluate(()=>storageGet());
+ await page.evaluate(backup=>{$('backupPass').value=backup;$('backupRepeat').value=backup;const original=m2EncryptJSON;m2EncryptJSON=async(...args)=>{window.__c01Reached=true;await new Promise(resolve=>window.__c01Release=resolve);return original(...args)}},backup);
+ const operation=page.evaluate(()=>$('backupCreate').onclick());await expect.poll(()=>page.evaluate(()=>window.__c01Reached===true)).toBe(true);
+ const during=await page.evaluate(()=>{$('person').value='BORRADOR FICTICIO';$('parish').value='PARROQUIA FICTICIA';$('paper').textContent='VISTA FICTICIA';window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true}));return {pending:pendingLock,hidden:$('form').hidden,fields:['person','parish','backupPass','backupRepeat'].every(id=>!$(id).value),paper:!$('paper').textContent}});
+ expect(during).toEqual({pending:true,hidden:true,fields:true,paper:true});
+ await page.evaluate(()=>window.__c01Release());await operation;await expect(page.locator('#gate')).toBeVisible();
+ expect(await page.evaluate(async raw=>({locked:!vaultKey&&vaultRaw===null&&vaultRows.length===0,unchanged:await storageGet()===raw,busy,pending:pendingLock}),raw)).toEqual({locked:true,unchanged:true,busy:false,pending:false});
+ expect(downloads).toBe(0);
+ }finally{page.off('dialog',auth)}
+});
