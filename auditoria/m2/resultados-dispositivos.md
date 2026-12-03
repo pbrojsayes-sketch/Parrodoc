@@ -24,7 +24,7 @@ Estados permitidos: PENDIENTE, PASS, FAIL, NO REPRODUCIDO, NO APLICA, BLOQUEADO.
 | F03 | PASS | PENDIENTE | Operador confirma 12/12 comprobaciones de seis operaciones ordinarias online/offline sin reautenticación adicional, conforme a instrucciones de lista de control. Impresión física reportada previamente. |
 | F04 | PASS | PENDIENTE | Captura PowerShell confirma puerto 18765 sin escucha; titular declara 9/9 comprobaciones satisfactorias: desconexión, PWA, desbloqueo, creación C, fotografía, expedición, cierre/reapertura offline y conservación de tres partidas y fotografías. |
 | F05 | PASS | PENDIENTE | Operador confirma 9/9 comprobaciones: cancelación, contraseña incorrecta, cambio autorizado de inactividad (final 10 min), generación y verificación JSON/PDOC sin internet y conservación de registros/fotografías. |
-| F06 | PENDIENTE | PENDIENTE | — |
+| F06 | PASS | PENDIENTE | Operador confirma 8/8 comprobaciones: advertencia, cancelación conserva borrador, confirmación bloquea y descarta borrador, desbloqueo correcto, registros, fotografías y expediciones intactos. |
 | F07 | PENDIENTE | PENDIENTE | — |
 | F08 | PENDIENTE | PENDIENTE | — |
 | F09 | PENDIENTE | PENDIENTE | — |
@@ -118,3 +118,6 @@ Captura del Explorador de Windows muestra descargas ParroDoc-respaldo y ParroDoc
 
 ### C06 — F05 Windows aprobada
 El titular confirma explícitamente las nueve comprobaciones de F05, incluida la ejecución sin internet y la conservación de todos los registros y fotografías. Evidencia complementaria: captura previa de los dos archivos descargados, declaración de resultado «Válido» para ambos y confirmación de los tres escenarios de configuración. PASS funcional según declaración del operador; no se acredita restauración efectiva (F13) ni bloqueo automático cronometrado (F07). F02–F05 PASS: 4/18 Windows; F01 pendiente de inspección técnica y Android pendiente. Candidato c22bebe intacto, matriz sin reclasificación. Próximo F06: borrador y bloqueo manual con cancelación y confirmación. Sin correlativos, migración principal, fusión ni publicación.
+
+### C06 — F06 Windows aprobada
+El titular registra explícitamente 8/8 comprobaciones satisfactorias de protección de borradores y bloqueo manual: advertencia de cambios no guardados, cancelación sin bloqueo ni pérdida de borrador, confirmación con bloqueo, desbloqueo correcto y descarte de borrador, conservación de registros, fotos y expediciones previamente archivados. PASS funcional según declaración del operador; sin captura adicional. F02–F06 PASS: 5/18 Windows; F01 pendiente de inspección técnica; Android pendiente. Próximo F07: bloqueo por inactividad visible a 10, 2 y 5 minutos, cronometrado externamente, sin confundir segundo plano. Candidato c22bebe intacto; matriz sin reclasificación; sin correlativos, migración principal, fusión ni publicación.
