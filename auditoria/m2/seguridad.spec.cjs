@@ -818,3 +818,54 @@ for(const format of ['json','pdoc'])test('M2 C04 respaldo verificado no descarga
  await expect(page.locator('#backupStatus')).toContainText('cambiaron');expect(downloads).toBe(0);expect(await page.evaluate(()=>storageGet())).toBe(raw);expect(await page.evaluate(()=>localStorage.getItem('parrodoc.lastBackup'))).toBeNull();expect(await page.evaluate(()=>busy)).toBe(false);
  }finally{page.off('dialog',auth);await other.close()}
 });
+
+for(const group of ['configuration','backup','export','maintenance'])test('M2 C04 diagnóstico de rutas sensibles no revela datos privados: '+group,async({page})=>{
+ const p='credencial ficticia 123',marker='DETALLE PRIVADO FICTICIO C04 58927',generic='No se pudo completar la operación. Comprueba los datos e inténtalo nuevamente.';
+ const events=[],dialogs=[];let downloads=0;page.on('console',m=>events.push(m.text()));page.on('pageerror',e=>events.push(e.message));page.on('download',()=>downloads++);
+ await page.goto('http://127.0.0.1:8765/');await page.locator('#secret').fill(p);await page.locator('#repeatSecret').fill(p);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
+ const auth=d=>{dialogs.push(d.message());return d.type()==='prompt'?d.accept(p):d.accept()};page.on('dialog',auth);
+ try{
+ const before=await page.evaluate(async()=>({raw:await storageGet(),config:localStorage.getItem(configId),idle:localStorage.getItem(m2IdlePreference),last:localStorage.getItem('parrodoc.lastBackup')}));
+ await page.evaluate(marker=>{window.__diagActions=[];storageAuth=async action=>{window.__diagActions.push(action);throw Error(marker)}},marker);
+ const run=id=>page.evaluate(id=>$(id).onclick(),id);
+ let expected=[];
+ if(group==='configuration'){
+ await page.locator('#nav button[data-view="settings"]').click();await page.locator('#parish').fill('Institución ficticia');
+ await run('saveInstitution');await expect(page.locator('#configStatus')).toContainText(generic);
+ await page.evaluate(()=>{$('m2IdleMinutes').value='5';return $('m2IdleMinutes').onchange()});await expect(page.locator('#m2SecurityStatus')).toContainText(generic);expected=['institution','security-config'];
+ }else if(group==='backup'){
+ await page.locator('#nav button[data-view="settings"]').click();
+ for(const id of ['backupCreate','blockBackup']){await page.locator('#backupPass').fill(p);await page.locator('#backupRepeat').fill(p);await run(id);await expect(page.locator('#backupStatus')).toContainText(generic)}
+ await page.evaluate(()=>{verified={data:{version:1,created:new Date().toISOString(),rows:[],photos:[],config:backupConfig()},expected:vaultRaw,config:localStorage.getItem(configId)};$('backupRestore').disabled=false});
+ await run('backupRestore');await expect(page.locator('#backupStatus')).toContainText(generic);expected=['backup','backup','restore'];
+ }else if(group==='export'){
+ await page.locator('#nav button[data-view="admin"]').click();await run('adminCSV');await run('adminPDF');expect(dialogs.filter(x=>x===generic)).toHaveLength(2);
+ await page.locator('#daNav').click();for(const id of ['daCSV','daIndex','daReport']){await run(id);await expect(page.locator('#daWarning')).toContainText(generic)}expected=['admin-csv','admin-pdf','csv','docarchive-pdf','docarchive-pdf'];
+ }else{
+ await page.locator('#nav button[data-view="settings"]').click();await run('storageClean');await expect(page.locator('#storageReport')).toContainText(generic);
+ await run('m2ChangePassword');await expect(page.locator('#m2SecurityStatus')).toContainText(generic);
+ await run('m2DeleteArchive');await expect(page.locator('#m2SecurityStatus')).toContainText(generic);expected=['storage-clean','change-master-password','delete-local-archive'];
+ }
+ expect(await page.evaluate(()=>window.__diagActions)).toEqual(expected);
+ expect(await page.evaluate(async()=>({raw:await storageGet(),config:localStorage.getItem(configId),idle:localStorage.getItem(m2IdlePreference),last:localStorage.getItem('parrodoc.lastBackup')}))).toEqual(before);
+ expect(await page.evaluate(()=>!busy&&!!vaultKey&&!$('daDialog').open)).toBe(true);expect(downloads).toBe(0);
+ const visible=await page.locator('body').innerText();for(const output of [visible,dialogs.join('\n'),events.join('\n')]){expect(output).not.toContain(marker);expect(output).not.toContain(p)}
+ }finally{page.off('dialog',auth)}
+});
+
+test('M2 C04 diagnósticos de cuota y cifrado conservan mensajes seguros en rutas reales',async({page})=>{
+ const p='credencial ficticia 123',marker='DETALLE PRIVADO FICTICIO C04 CUOTA',events=[];page.on('console',m=>events.push(m.text()));page.on('pageerror',e=>events.push(e.message));
+ await page.goto('http://127.0.0.1:8765/');await page.locator('#secret').fill(p);await page.locator('#repeatSecret').fill(p);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();await page.locator('#nav button[data-view="settings"]').click();
+ const auth=d=>d.type()==='prompt'?d.accept(p):d.accept();page.on('dialog',auth);
+ try{
+ const before=await page.evaluate(async()=>({raw:await storageGet(),config:localStorage.getItem(configId)}));
+ await page.locator('#parish').fill('Institución ficticia');
+ await page.evaluate(async marker=>{const original=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k===configId)throw new DOMException(marker,'QuotaExceededError');return original.call(this,k,v)};try{await $('saveInstitution').onclick()}finally{Storage.prototype.setItem=original}},marker);
+ await expect(page.locator('#configStatus')).toContainText('Espacio de almacenamiento insuficiente');
+ await page.locator('#backupPass').fill(p);await page.locator('#backupRepeat').fill(p);
+ await page.evaluate(async marker=>{const original=makeBackup;makeBackup=async()=>{throw new DOMException(marker,'OperationError')};try{await $('backupCreate').onclick()}finally{makeBackup=original}},marker);
+ await expect(page.locator('#backupStatus')).toContainText('No se pudo completar la operación criptográfica');
+ expect(await page.evaluate(async()=>({raw:await storageGet(),config:localStorage.getItem(configId)}))).toEqual(before);
+ expect(await page.locator('body').innerText()).not.toContain(marker);expect(events.join('\n')).not.toContain(marker);expect(await page.evaluate(()=>!busy&&!!vaultKey)).toBe(true);
+ }finally{page.off('dialog',auth)}
+});
