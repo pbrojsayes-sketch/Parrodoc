@@ -52,3 +52,14 @@ El lanzador [preparar-pruebas.ps1](preparar-pruebas.ps1) prepara cuatro archivos
 Si la política de ejecución impide iniciar, revisar el archivo y usar la opción manual de A en lugar de desactivar controles de seguridad. Se necesita Python 3 local y Edge o Chrome. La primera orden verifica/copia sin iniciar servidor; la segunda crea una carpeta independiente y arranca servidor loopback. Mantener consola abierta, no usar datos reales y pulsar Enter al finalizar. Para Android conectar el dispositivo propio por USB con ADB instalado, ejecutar en otra consola `adb devices` y `adb reverse tcp:18765 tcp:18765`; acceder con Chrome Android a http://127.0.0.1:18765/; probar instalación y offline según A. Si falla, registrar evidencia y no abrir servidor públicamente. Retirar ADB reverse y desactivar depuración al terminar.
 
 El workflow independiente rc1-m2-local-launcher.yml comprueba preparación y rechazo de archivo alterado en Windows CI; pendiente resultado. No prueba arranque interactivo, dispositivo físico ni instalación Android. Receipt PREPARED_NOT_TESTED no es evidencia PASS. El perfil nuevo PC no aísla por sí solo Android: confirmar que origen/puerto no se haya usado para datos reales y no borrar orígenes ajenos. Si ya se usó ese puerto, elegir otro con -Port y ajustar adb reverse/URL. No se publica nada.
+
+### Validación Windows del lanzador
+Ejecución 5 (47045974868), commit d6c7980, exitosa: extraer los cuatro blobs con git cat-file sin conversiones permitió coincidencia exacta con Git y comprobación PowerShell. Se verificó carpeta de preparación aislada, perfil vacío y rechazo de archivo alterado. No se ha validado el arranque interactivo ni ADB físico. Si el ZIP descargado no coincide, no omitir la verificación; alternativa con Git y Python en un clon aislado que contenga la base congelada, desde su raíz, extraer los cuatro archivos a una carpeta nueva usando bytes de git cat-file:
+
+```powershell
+$dest = Join-Path $env:TEMP ('ParroDoc-exact-' + [Guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $dest | Out-Null
+python -c "import pathlib,subprocess,sys; p=pathlib.Path(sys.argv[1]); names=('index.html','sw.js','manifest.webmanifest','icon.svg'); [(p/n).write_bytes(subprocess.check_output(['git','cat-file','blob','9ba0935118d6f766cf8c6fe0aef7d4530b1b3b00:'+n])) for n in names]" $dest
+.\auditoria\m2\preparar-pruebas.ps1 -Source $dest -Browser Edge
+```
+Si Python/Git o commit no disponibles, detener y registrar incidencia. No modificar recursos auditados. Este resultado acredita preparación automatizada, no instalación física.
