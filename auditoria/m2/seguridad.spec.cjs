@@ -244,3 +244,32 @@ test('M2 recifrado abortado conserva archivo y fotografías anteriores',async({p
  const d=await photoRead(row.id);return {denied,raw:await storageGet()===snapshot.raw,photo:JSON.stringify(d.items)===JSON.stringify(photo.items),rows:archiveRead().length===1}
  })).toEqual({denied:true,raw:true,photo:true,rows:true});
 });
+
+test('M2 eliminación local requiere confirmación escrita y conserva respaldo externo',async({page,context})=>{
+ const p='credencial ficticia 123',backup='respaldo ficticio independiente 789';
+ await page.goto('http://127.0.0.1:8765/');await page.locator('#secret').fill(p);await page.locator('#repeatSecret').fill(p);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
+ const original=await page.evaluate(async()=>{const row={id:'fixture-delete',sacrament:'baptism',...Object.fromEntries(recordKeys.map(k=>[k,'fixture']))};await persistRows([row]);await photoWrite(row.id,{items:[{id:'photo-1',kind:photoKinds[0],data:'data:image/png;base64,AA=='}],removed:[]},null);localStorage.setItem('unrelated-fixture','keep');localStorage.setItem(m2IdlePreference,'5');localStorage.setItem('parrodoc.lastBackup','2026-01-01');return {raw:vaultRaw,keys:await storageKeys()}});
+ const other=await context.newPage();try{
+ await other.goto('http://127.0.0.1:8765/');await other.locator('#secret').fill(p);await other.locator('#unlock').click();await expect(other.locator('#form')).toBeVisible();
+ let cancel=true;const handler=async d=>{if(d.type()==='prompt'){const m=d.message();await d.accept(m.includes('Confirma la contraseña de acceso')?p:m.includes('ELIMINAR ARCHIVO')?(cancel?'CANCELAR':'ELIMINAR ARCHIVO'):backup)}else await d.accept()};page.on('dialog',handler);
+ try{
+ let dl=page.waitForEvent('download');await page.evaluate(()=>$('m2DeleteArchive').onclick());await dl;
+ expect(await page.evaluate(async()=>({raw:await storageGet(),keys:await storageKeys()}))).toEqual(original);
+ cancel=false;dl=page.waitForEvent('download');await page.evaluate(()=>$('m2DeleteArchive').onclick());const file=await dl;
+ await expect(page.locator('#gate')).toBeVisible();await expect(other.locator('#gate')).toBeVisible();
+ expect(await page.evaluate(async()=>({raw:await storageGet(),keys:await storageKeys(),cfg:localStorage.getItem(configId),idle:localStorage.getItem(m2IdlePreference),last:localStorage.getItem('parrodoc.lastBackup'),unrelated:localStorage.getItem('unrelated-fixture')}))).toEqual({raw:null,keys:[],cfg:null,idle:null,last:null,unrelated:'keep'});
+ const fs=require('node:fs');const raw=fs.readFileSync(await file.path(),'utf8');
+ expect(await page.evaluate(async({raw,backup})=>{const d=await readBackup(raw,backup);return [d.rows[0].id,d.photos[0].items[0].id]}, {raw,backup})).toEqual(['fixture-delete','photo-1']);
+ await page.reload();await expect(page.locator('#repeatBox')).toBeVisible();
+ }finally{page.off('dialog',handler)}
+ }finally{await other.close()}
+});
+
+test('M2 borrado transaccional rechaza revisión fotográfica obsoleta y conserva archivo',async({page})=>{
+ const p='credencial ficticia 123';await page.goto('http://127.0.0.1:8765/');await page.locator('#secret').fill(p);await page.locator('#repeatSecret').fill(p);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
+ expect(await page.evaluate(async()=>{
+ const snapshot=await rcSnapshot(),before=await storageKeys(),original=rcSnapshotCheck;let denied=false;
+ try{rcSnapshotCheck=async()=>{};await m2DeleteLocal({...snapshot,photo:'fixture-obsolete'})}catch{denied=true}finally{rcSnapshotCheck=original}
+ return {denied,raw:await storageGet()===snapshot.raw,keys:JSON.stringify(await storageKeys())===JSON.stringify(before)};
+ })).toEqual({denied:true,raw:true,keys:true});
+});
