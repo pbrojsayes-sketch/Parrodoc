@@ -460,3 +460,44 @@ test('M2 eliminación confirmada con fallo de limpieza conserva marcador y permi
  }finally{page.off('dialog',auth)}
  }finally{await other.close()}
 });
+
+test('M2 creación simultánea en dos pestañas conserva exclusivamente el archivo ganador',async({page,context})=>{
+ const p='credencial ficticia primera 123',q='credencial ficticia segunda 456',url='http://127.0.0.1:8765/';
+ await page.goto(url);await expect(page.locator('#unlock')).toBeEnabled();const other=await context.newPage();
+ try{
+ await other.goto(url);await expect(other.locator('#unlock')).toBeEnabled();
+ for(const [tab,password] of [[page,p],[other,q]]){await tab.locator('#secret').fill(password);await tab.locator('#repeatSecret').fill(password);await tab.evaluate(()=>{const original=storagePut;storagePut=async(...args)=>{window.__createReached=true;await new Promise(resolve=>window.__createRelease=resolve);return original(...args)}})}
+ const first=page.evaluate(()=>$('unlock').onclick()),second=other.evaluate(()=>$('unlock').onclick());
+ await expect.poll(()=>page.evaluate(()=>window.__createReached===true)).toBe(true);await expect.poll(()=>other.evaluate(()=>window.__createReached===true)).toBe(true);
+ await page.evaluate(()=>window.__createRelease());await first;await expect(page.locator('#form')).toBeVisible();const raw=await page.evaluate(()=>storageGet());
+ await other.evaluate(()=>window.__createRelease());await second;await expect(other.locator('#gate')).toBeVisible();expect(await other.evaluate(()=>vaultKey===null)).toBe(true);expect(await other.evaluate(()=>storageGet())).toBe(raw);
+ expect(await page.evaluate(async({p,q,raw})=>{const salt=bytes(JSON.parse(raw).salt);let denied=false;try{await unseal(raw,await derive(q,salt))}catch{denied=true}return {winner:(await unseal(raw,await derive(p,salt))).length===0,denied}}, {p,q,raw})).toEqual({winner:true,denied:true});
+ }finally{await other.close()}
+});
+
+test('M2 sin Web Locks rechaza operaciones críticas antes de autenticar o modificar',async({page})=>{
+ const p='credencial ficticia 123';await page.goto('http://127.0.0.1:8765/');await page.locator('#secret').fill(p);await page.locator('#repeatSecret').fill(p);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
+ const result=await page.evaluate(async()=>{
+ const before=await storageGet(),keys=await storageKeys(),cfg=localStorage.getItem(configId);
+ const descriptor=Object.getOwnPropertyDescriptor(navigator,'locks'),originalPrompt=window.prompt,originalConfirm=window.confirm;let prompts=0;
+ Object.defineProperty(navigator,'locks',{configurable:true,value:undefined});window.prompt=()=>{prompts++;return null};window.confirm=()=>true;
+ try{
+ await $('storageClean').onclick();await $('m2ChangePassword').onclick();await $('m2DeleteArchive').onclick();await $('backupRestore').onclick();await $('saveInstitution').onclick();
+ return {prompts,raw:await storageGet()===before,keys:JSON.stringify(await storageKeys())===JSON.stringify(keys),config:localStorage.getItem(configId)===cfg,blocked:$('storageReport').textContent.includes('sin Web Locks')};
+ }finally{if(descriptor)Object.defineProperty(navigator,'locks',descriptor);else delete navigator.locks;window.prompt=originalPrompt;window.confirm=originalConfirm}
+ });
+ expect(result).toEqual({prompts:0,raw:true,keys:true,config:true,blocked:true});
+});
+
+test('M2 reautenticación aplica retraso progresivo y no modifica archivo',async({page})=>{
+ const p='credencial ficticia 123';await page.goto('http://127.0.0.1:8765/');await page.locator('#secret').fill(p);await page.locator('#repeatSecret').fill(p);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
+ const result=await page.evaluate(async p=>{
+ const original=window.prompt,now=Date.now,before=await storageGet();let clock=now(),answer='incorrecta',prompts=0;const delays=[],blocked=[];Date.now=()=>clock;window.prompt=()=>{prompts++;return answer};
+ try{
+ for(let i=0;i<5;i++){try{await storageAuth('backup',{})}catch{}delays.push(revWait-clock);if(i>=2){const count=prompts;try{await storageAuth('backup',{})}catch(e){blocked.push(e.message==='Espera antes de reintentar'&&count===prompts)}clock=revWait+1}}
+ answer=p;const target={};let grant=await storageAuth('backup',target);m2Consume(grant,'backup',target);
+ return {delays,blocked,reset:revFailures===0,unchanged:await storageGet()===before,prompts};
+ }finally{Date.now=now;window.prompt=original}
+ },p);
+ expect(result).toEqual({delays:[0,0,1000,2000,4000],blocked:[true,true,true],reset:true,unchanged:true,prompts:6});
+});
