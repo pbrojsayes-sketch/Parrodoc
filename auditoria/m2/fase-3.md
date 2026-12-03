@@ -376,3 +376,15 @@ CI147 y CI148 exitosas; logs CI148 (47000777526): 68+144+74=286 pruebas aprobada
 | 080 | Parcial: BroadcastChannel y fallback probados; escenarios restantes pendientes. |
 
 Sin correlativos, migración principal, fusión ni publicación.
+
+## Intervención siguiente: requisitos 058 y 073; ruta de cierre
+CI150 y CI151 exitosas; logs CI151 (47001445491): 68+144+76=288 pruebas aprobadas, Playwright 39.3s. Pruebas de buffer de cifrado (75ms) y escritura fotográfica tardía (240ms) aprobadas. Evidencias 053, 055, 076, 077, 079: se amplía alcance verificado, no cobertura universal. 235a792 incorpora panel de seguridad con 2/5/10 minutos (10 predeterminado, máximo conservador), preferencia local no secreta, validación, sincronización por storage y segundo plano fijo en 60s. Reemplaza exposición directa de e.message por catálogo de mensajes estáticos y categorías seguras; inspección estática index.html sin console.* ni stack explícito, no cubre dependencias, consola del navegador ni todos los diagnósticos dinámicos. 079752d añade pruebas de persistencia y límites de inactividad y filtrado de errores. 290 pruebas previstas, pendientes de CI. Evidencia 058 y 073: implementadas parcialmente, no verificadas hasta CI; 051 añade preferencia no secreta; 072,074,075,080 pendientes regresión de ajuste. Sin cambios de formatos, migración, correlativos, main o publicación.
+
+### Ruta de cierre de fase 3 (orden propuesto, no certificación)
+1. Validar CI de esta intervención, corregir regresiones, probar sincronización de preferencia entre pestañas, bloqueo durante edición y diagnóstico en rutas reales (058,073,072,074,075,080).
+2. Recuperar listado original aprobado de seis operaciones ordinarias y diez sensibles; inventariar cada ruta real, cubrir las faltantes, en particular impresión final/reimpresión si corresponden, y probar acción/objeto, caducidad, cancelación, revocación y operación sin conexión (065–069).
+3. Política de modificaciones sin guardar: bloqueo manual, automático, remoto y suspensión, descarte seguro, aviso, no persistencia de texto plano; pruebas de formularios y recuperación (078,075–079).
+4. Inventario exhaustivo de persistencia localStorage/IndexedDB, diagnósticos, claves y referencias; verificar ausencia de secretos, compatibilidad y separación de claves sin activar V3 (051–059).
+5. Revisar concurrencia, límites progresivos y sesiones entre pestañas, operaciones pendientes y regresión offline, incluyendo casos de navegador sin APIs y transacciones ya confirmadas (063,064,068,069,074–080).
+6. Validación real en navegador/escritorio y Android instalado con suspensión y retorno, pérdida de red, bloqueo y recuperación con datos ficticios; registrar limitaciones, no extrapolar simulaciones (074,075,078,080).
+7. Matriz final 051–080: evidencia individual con commit, prueba y ejecución; cerrar únicamente lo acreditado, documentar excepciones y dependencias de fases posteriores. Mantener rama aislada y solicitar aprobación antes de avanzar de fase.
