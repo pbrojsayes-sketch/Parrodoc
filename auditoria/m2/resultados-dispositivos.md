@@ -8,10 +8,10 @@ Base congelada: c22bebe5f57dd716e31cfc1e964ee11e71a47faf. Protocolo: [protocolo-
 | Modelo y versión del sistema operativo | Pendiente | Pendiente |
 | Navegador y versión | Pendiente | Pendiente |
 | Fecha y hora local | Pendiente | Pendiente |
-| Origen aislado (URL local) | Pendiente | Pendiente |
-| Modo navegador/PWA standalone | Pendiente | Pendiente |
-| Service worker y funcionamiento offline | Pendiente | Pendiente |
-| SHA de la copia probada | Pendiente | Pendiente |
+| Origen aislado (URL local) | http://127.0.0.1:18765/ (captura aportada) | Pendiente |
+| Modo navegador/PWA standalone | Edge, modo navegador; instalación pendiente | Pendiente |
+| Service worker y funcionamiento offline | Interfaz indica recursos offline preparados; F04 pendiente | Pendiente |
+| SHA de la copia probada | c22bebe; cuatro blobs verificados en captura de PowerShell | Pendiente |
 | Datos ficticios confirmados | Pendiente | Pendiente |
 
 ## Resultados
@@ -64,3 +64,6 @@ Estados permitidos: PENDIENTE, PASS, FAIL, NO REPRODUCIDO, NO APLICA, BLOQUEADO.
 
 ## Dictamen
 Pendiente de pruebas reales. No modificar matriz 051–080 sin evidencia específica. Mantener bloqueante 066 y demás límites registrados. Sin datos parroquiales reales, sin correlativos, migración principal, fusión ni publicación.
+
+## Evidencia preliminar C06 — Windows, 3 de diciembre de 2026
+Capturas aportadas por el titular en conversación: los cuatro blobs del candidato coinciden (INTEGRIDAD VERIFICADA); Python 3.14.10 responde; arranque manual aislado en Edge en 127.0.0.1:18765 muestra creación de archivo protegido, recursos offline preparados y botón Instalar ParroDoc. La política de scripts PowerShell impidió ejecutar el lanzador .ps1; se utilizó preparación manual sin cambiar dicha política. No se adjuntan capturas al repositorio. Encabezado muestra Módulo 1: se verificó que el texto literal figura en index.html del candidato c22bebe (blob 9dcab42825ad59fa7fa519b482cb986fb1cffd48); incidencia visual pendiente para futura versión, no cambiar candidato durante campaña. La versión exacta del navegador y SO queda por registrar. F01 todavía pendiente de creación, registros, foto y reapertura; F04 pendiente de desconexión real. No acreditar casos completos por arranque ni cambiar clasificación de matriz. Sin publicación ni datos reales.
