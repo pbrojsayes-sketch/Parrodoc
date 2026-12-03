@@ -10,7 +10,7 @@ Base congelada: c22bebe5f57dd716e31cfc1e964ee11e71a47faf. Protocolo: [protocolo-
 | Fecha y hora local | Pendiente | Pendiente |
 | Origen aislado (URL local) | http://127.0.0.1:18765/ (captura aportada) | Pendiente |
 | Modo navegador/PWA standalone | Edge; instalación PWA en ventana independiente confirmada por captura del operador | Pendiente |
-| Service worker y funcionamiento offline | Interfaz indica recursos offline preparados; F04 pendiente | Pendiente |
+| Service worker y funcionamiento offline | Recursos offline preparados; F04 PASS funcional en PWA con servidor detenido y red desconectada según evidencias del operador | Pendiente |
 | SHA de la copia probada | c22bebe; cuatro blobs verificados en captura de PowerShell | Pendiente |
 | Datos ficticios confirmados | Campaña de prueba; titular marca completadas las tareas con partidas e imagen ficticias | Pendiente |
 
@@ -22,7 +22,7 @@ Estados permitidos: PENDIENTE, PASS, FAIL, NO REPRODUCIDO, NO APLICA, BLOQUEADO.
 | F01 | PENDIENTE | PENDIENTE | Dos bautismos visibles en panel; titular confirma mediante lista de control creación, foto, bloqueo/desbloqueo y conservación. Titular confirma conservación al cerrar y reabrir al 100%. Pendiente inspección de estructura local prevista por protocolo. |
 | F02 | PASS | PENDIENTE | Repetición completa satisfactoria declarada por operador: rechazo de contraseñas incorrectas, retrasos progresivos, acceso correcto y conservación de registros, expedición y fotografía. Tiempos exactos no cronometrados/comunicados. Incidencia C06-FOTO-01 no reproducida en repetición. |
 | F03 | PENDIENTE | PENDIENTE | Panel muestra una expedición activa; titular informa impresión física. Faltan comprobaciones explícitas de las seis operaciones sin reauth y repetición offline. |
-| F04 | PENDIENTE | PENDIENTE | Operador confirma funcionamiento sin internet de la PWA instalada en Windows. Pendiente confirmar servidor local detenido, creación de partida C offline y persistencia tras cierre/reapertura. |
+| F04 | PASS | PENDIENTE | Captura PowerShell confirma puerto 18765 sin escucha; titular declara 9/9 comprobaciones satisfactorias: desconexión, PWA, desbloqueo, creación C, fotografía, expedición, cierre/reapertura offline y conservación de tres partidas y fotografías. |
 | F05 | PENDIENTE | PENDIENTE | — |
 | F06 | PENDIENTE | PENDIENTE | — |
 | F07 | PENDIENTE | PENDIENTE | — |
@@ -103,3 +103,6 @@ Captura aportada tras instalación muestra ventana independiente titulada «Parr
 
 ### C06 — avance F04 Windows
 El operador comunica «Ya lo probé sin internet y funciona muy bien». Funcionamiento offline reportado satisfactorio en la PWA instalada; no se detalla si el servidor Python estaba detenido ni si se creó un nuevo registro y se verificó tras cerrar y reabrir sin conexión. F04 pendiente de esas comprobaciones, sin alterar candidato c22bebe ni matriz. F02 PASS funcional.
+
+### C06 — F04 Windows aprobada
+Captura del operador muestra «SERVIDOR CERRADO» después de consultar Get-NetTCPConnection -LocalPort 18765 -State Listen. Posteriormente el titular registra 9/9 comprobaciones verificadas: servidor Python cerrado, internet desconectado, apertura de PWA instalada, desbloqueo, creación de tercera partida ficticia Daniel Andrés, adjunción fotográfica, expedición de certificación, cierre/reapertura offline y conservación de tres partidas y fotografías. F04 PASS funcional según declaración del operador y captura previa de servidor; no se recibió captura final del panel ni mediciones de duración. F02 y F04 PASS en Windows (2/18 casos completos); F01 pendiente de inspección técnica; F03 parcial, nueva evidencia de creación, foto y expedición offline, faltan búsqueda, recuperación y reimpresión explícitas y constancia de ausencia de reauth en seis operaciones online/offline. Android pendiente. No modificar código, candidato c22bebe ni clasificación matriz. Sin correlativos, migración principal, fusión o publicación.
