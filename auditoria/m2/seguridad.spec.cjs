@@ -731,3 +731,35 @@ for(const scenario of ['selection','external-config','lock'])test('M2 C02 guarda
  else await expect(page.locator('#configStatus')).toContainText(scenario==='selection'?'Los datos cambiaron':'Archivo cambiado en otra pestaña');
  }finally{page.off('dialog',auth)}
 });
+
+for(const scenario of ['admin-csv','admin-pdf','document-csv','document-index','document-report'])test('M2 C03 cambio de selección durante autenticación revoca exportación: '+scenario,async({page})=>{
+ const p='credencial ficticia 123';await page.goto('http://127.0.0.1:8765/');await page.locator('#secret').fill(p);await page.locator('#repeatSecret').fill(p);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
+ let downloads=0;page.on('download',()=>downloads++);const auth=d=>d.type()==='prompt'?d.accept(p):d.accept();page.on('dialog',auth);
+ try{
+ const admin=scenario.startsWith('admin'),id=({'admin-csv':'adminCSV','admin-pdf':'adminPDF','document-csv':'daCSV','document-index':'daIndex','document-report':'daReport'})[scenario];
+ if(admin){await page.locator('#nav button[data-view="admin"]').click();await page.locator('#adminQuery').fill('selección ficticia inicial')}
+ else{await page.locator('#daNav').click();await expect(page.locator('#daPanel')).toBeVisible();await page.locator('#daQuery').fill('selección ficticia inicial')}
+ const raw=await page.evaluate(()=>storageGet());
+ await page.evaluate(()=>{const original=storageAuth;storageAuth=async(...args)=>{let grant=await original(...args);window.__c03Reached=true;await new Promise(resolve=>window.__c03Release=resolve);return grant}});
+ const operation=page.evaluate(id=>$(id).onclick(),id);await expect.poll(()=>page.evaluate(()=>window.__c03Reached===true)).toBe(true);
+ await page.evaluate(({admin,scenario})=>{if(admin)$('adminQuery').value='selección ficticia modificada';else if(scenario==='document-report')$('daReportType').value=$('daReportType').value==='issue'?'all':'issue';else $('daQuery').value='selección ficticia modificada'},{admin,scenario});
+ await page.evaluate(()=>window.__c03Release());await operation;
+ expect(downloads).toBe(0);expect(await page.evaluate(()=>storageGet())).toBe(raw);
+ expect(await page.evaluate(()=>!busy&&!$('daDialog').open&&!$('daPreview').textContent&&!$('paper').textContent)).toBe(true);
+ if(!admin)await expect(page.locator('#daWarning')).toContainText('Los datos cambiaron');
+ }finally{page.off('dialog',auth)}
+});
+
+test('M2 C03 vista PDF documental no imprime tras modificación de filtros',async({page})=>{
+ const p='credencial ficticia 123';await page.addInitScript(()=>{window.print=()=>{window.__c03Print=(window.__c03Print||0)+1}});await page.goto('http://127.0.0.1:8765/');await page.locator('#secret').fill(p);await page.locator('#repeatSecret').fill(p);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
+ const auth=d=>d.type()==='prompt'?d.accept(p):d.accept();page.on('dialog',auth);
+ try{
+ await page.locator('#daNav').click();await expect(page.locator('#daPanel')).toBeVisible();
+ await page.evaluate(()=>$('daIndex').onclick());await expect(page.locator('#daDialog')).toBeVisible();
+ await page.evaluate(()=>{$('daQuery').value='filtro modificado';return $('daPrint').onclick()});
+ await expect(page.locator('#daDialog')).not.toBeVisible();await expect(page.locator('#daWarning')).toContainText('Los datos cambiaron');expect(await page.evaluate(()=>window.__c03Print||0)).toBe(0);
+ expect(await page.evaluate(()=>daAuthorizedPreview===null&&!$('daPreview').textContent&&!$('daPrintArea').textContent)).toBe(true);
+ await page.evaluate(()=>$('daIndex').onclick());await expect(page.locator('#daDialog')).toBeVisible();await page.locator('#daPrint').click();await expect.poll(()=>page.evaluate(()=>window.__c03Print)).toBe(1);await expect.poll(()=>page.evaluate(()=>busy)).toBe(false);
+ expect(await page.evaluate(()=>daAuthorizedPreview===null&&!$('daPreview').textContent&&!$('daPrintArea').textContent)).toBe(true);
+ }finally{page.off('dialog',auth)}
+});
