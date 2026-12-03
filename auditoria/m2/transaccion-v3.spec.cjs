@@ -89,3 +89,31 @@ test('V3 migración experimental cifrada entre pestañas',async({page,context})=
  await second.reload();const active=await op(second,'read');expect(await node.recover(active,p)).toEqual(data);expect(active).toEqual(race[0]?a:b);
  }finally{await second.close();await page.evaluate(name=>new Promise((res,rej)=>{let q=indexedDB.deleteDatabase(name);q.onsuccess=res;q.onerror=()=>rej(q.error)}),name)}
 });
+
+test('V3 recuperación aislada: regeneración, rechazo de secreto antiguo y conservación',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/');
+ expect(await page.evaluate(()=>typeof globalThis.experimentalV3)).toBe('undefined');
+ await page.addScriptTag({content:fs.readFileSync(path.join(__dirname,'prototipo-browser.js'),'utf8')});
+ const result=await page.evaluate(async()=>{
+ const v=globalThis.experimentalV3,p='credencial ficticia de recuperación',data={records:[{name:'Ficticio'}],photos:['AAEC'],institution:{name:'Prueba'},'security-history':[]};
+ const original=await v.create(p,data),first=await v.regenerateRecovery(original,p),second=await v.regenerateRecovery(first.candidate,p);
+ const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b),denied=async fn=>{try{await fn();return false}catch{return true}};
+ return {first:equal(await v.recoverWithSecret(first.candidate,first.secret),data),next:equal(await v.recoverWithSecret(second.candidate,second.secret),data),oldDenied:await denied(()=>v.recoverWithSecret(second.candidate,first.secret)),oldCopy:equal(await v.recoverWithSecret(first.candidate,first.secret),data),password:equal(await v.recover(second.candidate,p),data),wrongPassword:await denied(()=>v.regenerateRecovery(first.candidate,'incorrecta')),unchanged:equal(original.blocks,second.candidate.blocks)&&equal(original.envelope,second.candidate.envelope),noPlain:!JSON.stringify(second.candidate).includes(second.secret),different:first.secret!==second.secret,productionUntouched:!vaultKey&&await storageGet()===null};
+ });
+ expect(result).toEqual({first:true,next:true,oldDenied:true,oldCopy:true,password:true,wrongPassword:true,unchanged:true,noPlain:true,different:true,productionUntouched:true});
+});
+
+test('V3 envoltura de recuperación rechaza alteración y sustitución entre archivos',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/');
+ await page.addScriptTag({content:fs.readFileSync(path.join(__dirname,'prototipo-browser.js'),'utf8')});
+ expect(await page.evaluate(async()=>{
+ const v=globalThis.experimentalV3,p='credencial ficticia de recuperación',data={records:[],photos:[],institution:null,'security-history':[]};
+ const a=await v.regenerateRecovery(await v.create(p,data),p),b=await v.regenerateRecovery(await v.create(p,data),p);
+ const denied=async fn=>{try{await fn();return false}catch{return true}};
+ const o=a.candidate.recovery,ct=Uint8Array.from(atob(o.ct),c=>c.charCodeAt(0));ct[0]^=1;
+ const patches=[{v:2},{type:'password'},{id:b.candidate.envelope.id},{iv:v.b(v.rand(12))},{ct:v.b(ct)},{ct:o.ct.slice(0,-4)}];
+ const result=[];for(const patch of patches)result.push(await denied(()=>v.recoverWithSecret({...a.candidate,recovery:{...o,...patch}},a.secret)));
+ result.push(await denied(()=>v.recoverWithSecret({...b.candidate,recovery:o},a.secret)),await denied(()=>v.recoverWithSecret(a.candidate,'malformado')));
+ return result;
+ })).toEqual(Array(8).fill(true));
+});
