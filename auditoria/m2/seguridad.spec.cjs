@@ -434,3 +434,29 @@ test('M2 reautenticación rechaza archivo canónico cambiado durante la comproba
  expect(await page.evaluate(async()=>{try{await storageAuth('backup',{});return 'granted'}catch(e){return e.message}})).toBe('Archivo cambiado');
  }finally{await other.close()}
 });
+
+test('M2 eliminación interrumpida después del commit se completa al recargar',async({page})=>{
+ const p='credencial ficticia 123';await page.goto('http://127.0.0.1:8765/');await page.locator('#secret').fill(p);await page.locator('#repeatSecret').fill(p);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
+ await page.evaluate(async()=>{const row={id:'fixture-delete-interrupt',sacrament:'baptism',...Object.fromEntries(recordKeys.map(k=>[k,'fixture']))};await persistRows([row]);await photoWrite(row.id,{items:[],removed:[]},null);localStorage.setItem(configId,JSON.stringify({parish:'Institución ficticia'}));localStorage.setItem(m2IdlePreference,'5');localStorage.setItem('parrodoc.lastBackup','2026-01-01');localStorage.setItem('unrelated-fixture','keep');const original=m2DeleteLocal;m2DeleteLocal=async(...args)=>{await original(...args);window.__deleteCommitted=true;await new Promise(()=>{})}});
+ const auth=d=>d.type()==='prompt'?d.accept(d.message().includes('ELIMINAR ARCHIVO')?'ELIMINAR ARCHIVO':p):d.accept();page.on('dialog',auth);
+ try{
+ const download=page.waitForEvent('download');const operation=page.evaluate(()=>$('m2DeleteArchive').onclick()).catch(()=>{});await download;await expect.poll(()=>page.evaluate(()=>window.__deleteCommitted===true)).toBe(true);
+ expect(await page.evaluate(async()=>({keys:await storageKeys(),config:localStorage.getItem(configId)!==null}))).toEqual({keys:['@restore-config'],config:true});
+ await page.reload();await operation;await expect(page.locator('#unlock')).toBeEnabled();await expect(page.locator('#repeatBox')).toBeVisible();
+ expect(await page.evaluate(async()=>({keys:await storageKeys(),raw:await storageGet(),config:localStorage.getItem(configId),idle:m2IdleLimit,last:localStorage.getItem('parrodoc.lastBackup'),unrelated:localStorage.getItem('unrelated-fixture')}))).toEqual({keys:[],raw:null,config:null,idle:600000,last:null,unrelated:'keep'});
+ }finally{page.off('dialog',auth)}
+});
+
+test('M2 eliminación confirmada con fallo de limpieza conserva marcador y permite reintento',async({page,context})=>{
+ const p='credencial ficticia 123';await page.goto('http://127.0.0.1:8765/');await page.locator('#secret').fill(p);await page.locator('#repeatSecret').fill(p);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
+ await page.evaluate(()=>{localStorage.setItem(configId,JSON.stringify({parish:'Institución ficticia'}));localStorage.setItem(m2IdlePreference,'5');localStorage.setItem('parrodoc.lastBackup','2026-01-01')});
+ const other=await context.newPage();try{
+ await other.goto('http://127.0.0.1:8765/');await other.locator('#secret').fill(p);await other.locator('#unlock').click();await expect(other.locator('#form')).toBeVisible();
+ await page.evaluate(()=>{const original=m2DeleteLocal;m2DeleteLocal=async(...args)=>{await original(...args);const remove=Storage.prototype.removeItem;Storage.prototype.removeItem=function(k){if(k===m2IdlePreference)throw new DOMException('fallo ficticio','QuotaExceededError');return remove.call(this,k)}}});
+ const auth=d=>d.type()==='prompt'?d.accept(d.message().includes('ELIMINAR ARCHIVO')?'ELIMINAR ARCHIVO':p):d.accept();page.on('dialog',auth);
+ try{const dl=page.waitForEvent('download');await page.evaluate(()=>$('m2DeleteArchive').onclick());await dl;await expect(page.locator('#unlock')).toBeDisabled();await expect(page.locator('#gateStatus')).toContainText('limpieza pendiente');expect(await page.evaluate(()=>storageKeys())).toEqual(['@restore-config']);
+ await expect(other.locator('#gate')).toBeVisible();await other.locator('#secret').fill(p);await other.locator('#unlock').click();await expect(other.locator('#repeatBox')).toBeVisible();await expect(other.locator('#gateStatus')).toContainText('archivo anterior ya no existe');expect(await other.evaluate(async()=>({raw:await storageGet(),keys:await storageKeys(),idle:localStorage.getItem(m2IdlePreference)}))).toEqual({raw:null,keys:[],idle:null});
+ await page.reload();await expect(page.locator('#unlock')).toBeEnabled();await expect(page.locator('#repeatBox')).toBeVisible();
+ }finally{page.off('dialog',auth)}
+ }finally{await other.close()}
+});
