@@ -23,7 +23,7 @@ Estados permitidos: PENDIENTE, PASS, FAIL, NO REPRODUCIDO, NO APLICA, BLOQUEADO.
 | F02 | PASS | PENDIENTE | Repetición completa satisfactoria declarada por operador: rechazo de contraseñas incorrectas, retrasos progresivos, acceso correcto y conservación de registros, expedición y fotografía. Tiempos exactos no cronometrados/comunicados. Incidencia C06-FOTO-01 no reproducida en repetición. |
 | F03 | PASS | PENDIENTE | Operador confirma 12/12 comprobaciones de seis operaciones ordinarias online/offline sin reautenticación adicional, conforme a instrucciones de lista de control. Impresión física reportada previamente. |
 | F04 | PASS | PENDIENTE | Captura PowerShell confirma puerto 18765 sin escucha; titular declara 9/9 comprobaciones satisfactorias: desconexión, PWA, desbloqueo, creación C, fotografía, expedición, cierre/reapertura offline y conservación de tres partidas y fotografías. |
-| F05 | PENDIENTE | PENDIENTE | Operador confirma comprobaciones de cancelación, contraseña incorrecta y autorización correcta del cambio de inactividad; deja preferencia en 10 minutos. Pendientes generación y verificación offline de respaldos JSON y PDOC y conservación de datos. |
+| F05 | PENDIENTE | PENDIENTE | Operador confirma cancelación, contraseña incorrecta y cambio autorizado de inactividad (final 10 min). Captura muestra ambos archivos JSON/PDOC descargados; operador informa verificación «Válido» en ambos. Pendiente confirmación explícita de desconexión durante generación/verificación y conservación de registros y fotos. |
 | F06 | PENDIENTE | PENDIENTE | — |
 | F07 | PENDIENTE | PENDIENTE | — |
 | F08 | PENDIENTE | PENDIENTE | — |
@@ -112,3 +112,6 @@ El titular registra explícitamente las seis operaciones ordinarias (crear parti
 
 ### C06 — avance F05 Windows: configuración de seguridad
 Tras instrucciones de probar cambio desde 2 a 5 minutos con cancelación, contraseña incorrecta y contraseña correcta, el titular confirma «Eso ya está y lo dejé en 10 min». Se registra resultado funcional de los tres escenarios según declaración del operador, con preferencia final de 10 minutos. No se recibió captura final ni medición temporal; F07 (bloqueo automático real) no acreditada. F05 pendiente de respaldos JSON/PDOC sin conexión, verificación y conservación de registros/fotografías. Candidato intacto.
+
+### C06 — avance F05 Windows: respaldos verificados
+Captura del Explorador de Windows muestra descargas ParroDoc-respaldo y ParroDoc-bloques del 3 de diciembre de 2026 a las 16:40. Tras instrucciones de verificar cada archivo desde ParroDoc sin restaurarlo, operador confirma «De ambos dice Válido». Generación y verificación funcional de JSON y PDOC acreditadas por captura y declaración, respectivamente. No se recibió captura de los mensajes ni confirmación explícita de red desconectada durante este procedimiento o de los conteos finales. F05 permanece pendiente de estas dos confirmaciones; no se ha probado restauración (F13). Candidato intacto. No se adjuntan respaldos ni credenciales.
