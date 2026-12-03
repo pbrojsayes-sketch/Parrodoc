@@ -20,7 +20,7 @@ Estados permitidos: PENDIENTE, PASS, FAIL, NO REPRODUCIDO, NO APLICA, BLOQUEADO.
 | Caso | Computadora | Android | Evidencias / incidencia |
 |---|---|---|---|
 | F01 | PENDIENTE | PENDIENTE | Dos bautismos visibles en panel; titular confirma mediante lista de control creación, foto, bloqueo/desbloqueo y conservación. Titular confirma conservación al cerrar y reabrir al 100%. Pendiente inspección de estructura local prevista por protocolo. |
-| F02 | PENDIENTE | PENDIENTE | Operador confirma desbloqueo correcto, conservación de dos partidas y expedición. Pendientes rechazo de contraseñas erróneas, retrasos progresivos y conservación de foto en este escenario. |
+| F02 | FAIL | PENDIENTE | Titular confirma rechazo de contraseñas incorrectas, retrasos progresivos, acceso correcto, dos partidas y expedición conservadas. Fotografía no conservada según operador; pendiente determinar si es pérdida persistente o fallo de visualización/adjunción. |
 | F03 | PENDIENTE | PENDIENTE | Panel muestra una expedición activa; titular informa impresión física. Faltan comprobaciones explícitas de las seis operaciones sin reauth y repetición offline. |
 | F04 | PENDIENTE | PENDIENTE | — |
 | F05 | PENDIENTE | PENDIENTE | — |
@@ -76,3 +76,6 @@ El titular confirma en conversación «conservación al cerrar la aplicación al
 
 ## Avance F02 — Windows
 Resultados declarados por el titular mediante lista de control: 3/6 comprobaciones verificadas (desbloqueo con contraseña correcta, conservación de dos partidas, conservación de expedición). 3/6 pendientes (rechazo de contraseñas incorrectas, aparición de retrasos progresivos, conservación de fotografía). No se han comunicado tiempos observados ni fallo reproducido. Mantener F02 PENDIENTE hasta completar las comprobaciones; no inferir que los intentos incorrectos se realizaron. Sin modificación de código, candidato congelado ni matriz.
+
+## Incidencia física C06-FOTO-01 — F02 Windows
+El titular confirma: «Rechaza contraseñas incorrectas. Los retrasos son progresivos. La fotografía no la conserva». Con el informe anterior, cinco de seis comprobaciones declaradas satisfactorias; conservación de foto fallida. No se conocen tiempos exactos ni se ha observado la estructura persistente. F02 FAIL en alcance funcional reportado; F01 sigue pendiente y se debe volver a comprobar su componente fotográfico, que se había declarado satisfactorio previamente. No inferir borrado de bytes ni causa de la incidencia. Preservar perfil, origen y candidato c22bebe, no borrar almacenamiento ni reinstalar. Diagnóstico no destructivo antes de modificar código. Sin correlativos, migración, fusión ni publicación.
