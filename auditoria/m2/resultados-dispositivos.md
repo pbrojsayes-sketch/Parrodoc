@@ -26,7 +26,7 @@ Estados permitidos: PENDIENTE, PASS, FAIL, NO REPRODUCIDO, NO APLICA, BLOQUEADO.
 | F05 | PASS | PENDIENTE | Operador confirma 9/9 comprobaciones: cancelación, contraseña incorrecta, cambio autorizado de inactividad (final 10 min), generación y verificación JSON/PDOC sin internet y conservación de registros/fotografías. |
 | F06 | PASS | PENDIENTE | Operador confirma 8/8 comprobaciones: advertencia, cancelación conserva borrador, confirmación bloquea y descarta borrador, desbloqueo correcto, registros, fotografías y expediciones intactos. |
 | F07 | PENDIENTE | PENDIENTE | Operador confirma bloqueo automático con opciones 2, 5 y 10 minutos y conservación de datos. Sin medición de tiempos; falta cuantificar margen temporal conforme al protocolo. Validación funcional satisfactoria. |
-| F08 | PENDIENTE | PENDIENTE | — |
+| F08 | PASS | PENDIENTE | Operador confirma 5/5: sesión abierta tras 45 s minimizada, bloqueo tras 70 s minimizada y al regresar de suspensión, desbloqueo correcto y conservación de registros, fotos y expediciones. |
 | F09 | PENDIENTE | PENDIENTE | — |
 | F10 | PENDIENTE | PENDIENTE | — |
 | F11 | PENDIENTE | PENDIENTE | — |
@@ -124,3 +124,6 @@ El titular registra explícitamente 8/8 comprobaciones satisfactorias de protecc
 
 ### C06 — F07 Windows: validación funcional satisfactoria
 El titular registra bloqueo automático verificado con las tres opciones (2, 5 y 10 minutos), tiempo observado «No medido» en cada caso y conservación de datos verificada. Se acreditan las cuatro comprobaciones funcionales según declaración del operador, no la precisión temporal. F07 permanece PENDIENTE de medición externa del tiempo y margen de temporización exigidos por el protocolo. No se considera fallo. F02–F06 PASS: 5/18 Windows; F01 pendiente de inspección técnica. Se puede avanzar F08 sin repetir ahora las tres esperas; completar mediciones antes del cierre. Android pendiente. Candidato c22bebe intacto, matriz sin reclasificación. Sin correlativos, migración principal, fusión ni publicación.
+
+### C06 — F08 Windows aprobada
+El titular declara satisfactorias las cinco comprobaciones de F08: permanece desbloqueado tras 45 segundos minimizado, se bloquea tras 70 segundos minimizado, exige desbloqueo al regresar de suspensión del equipo según procedimiento indicado, admite contraseña correcta y conserva registros, fotografías y expediciones. PASS funcional según declaración del operador; no se aporta medición independiente ni captura adicional. No implica ejecución de JavaScript durante suspensión. F02–F06 y F08 PASS: 6/18 Windows; F01 pendiente de inspección técnica, F07 funcional satisfactorio con medición temporal pendiente; Android pendiente. Próximo F09: limpieza de vistas confidenciales en rondas separadas. Candidato c22bebe intacto, matriz sin reclasificación. Sin correlativos, migración principal, fusión ni publicación.
