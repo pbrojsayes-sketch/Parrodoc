@@ -28,10 +28,10 @@ Estados permitidos: PENDIENTE, PASS, FAIL, NO REPRODUCIDO, NO APLICA, BLOQUEADO.
 | F07 | PENDIENTE | PENDIENTE | Operador confirma bloqueo automático con opciones 2, 5 y 10 minutos y conservación de datos. Sin medición de tiempos; falta cuantificar margen temporal conforme al protocolo. Validación funcional satisfactoria. |
 | F08 | PASS | PENDIENTE | Operador confirma 5/5: sesión abierta tras 45 s minimizada, bloqueo tras 70 s minimizada y al regresar de suspensión, desbloqueo correcto y conservación de registros, fotos y expediciones. |
 | F09 | PASS | PENDIENTE | Operador confirma 7/7: limpieza de fotos, historial/ficha integral, vistas previas, búsquedas y corrección no guardada; nuevo acceso exige contraseña y datos archivados intactos. |
-| F10 | PENDIENTE | PENDIENTE | Incidencia de entorno: Edge Profile 1 temporal y Default habitual muestran creación de archivo protegido. Carpetas IndexedDB del origen encontradas, contenido no confirmado. Se propone continuar en Chrome con respaldo F05 en archivo de pruebas nuevo, conservando Edge intacto. |
+| F10 | PENDIENTE | PENDIENTE | Incidencia Edge: archivo anterior no reconocido en Profile 1 ni Default; causa no confirmada. Operador confirma 6/6 comprobaciones de recuperación del respaldo JSON F05 en archivo de pruebas nuevo en Chrome. Continuar F10 en dos pestañas del mismo perfil Chrome; pendiente ejecución. |
 | F11 | PENDIENTE | PENDIENTE | — |
 | F12 | PENDIENTE | PENDIENTE | — |
-| F13 | PENDIENTE | PENDIENTE | — |
+| F13 | PENDIENTE | PENDIENTE | Evidencia parcial: operador confirma restauración JSON F05 en Chrome, recuperación de partidas, fotos, expediciones, institución y desbloqueo. No acredita aún protocolo completo F13; falta verificar escenarios restantes. |
 | F14 | PENDIENTE | PENDIENTE | — |
 | F15 | PENDIENTE | PENDIENTE | — |
 | F16 | PENDIENTE | PENDIENTE | — |
@@ -136,3 +136,6 @@ Capturas del operador muestran ERR_CONNECTION_REFUSED con servidor detenido, pos
 
 ### C06 — F10: segundo perfil localizado, recuperación alternativa
 Búsqueda de solo lectura del operador identifica IndexedDB del origen localhost:18765 en perfil temporal Profile 1 y Edge habitual Default (ruta http_127.0.0.1_18765.indexeddb.leveldb). Captura posterior confirma que Default también muestra creación de archivo protegido. No se acredita pérdida ni causa. Se indica conservar ambos perfiles intactos y preparar Chrome como entorno separado; restaurar respaldo F05 únicamente sobre un archivo ficticio nuevo, con verificación previa y respaldo preventivo. Restauración aún no ejecutada ni acreditada como F13. Registrar continuidad y recuentos antes de retomar F10. Sin cambios de código.
+
+### C06 — Recuperación de continuidad Windows en Chrome
+El operador confirma explícitamente 6/6 comprobaciones: restauración completada, partidas sacramentales, fotografías, expediciones y datos institucionales recuperados, y desbloqueo con contraseña correcta. Se sigue el procedimiento indicado de crear un archivo de pruebas nuevo en Chrome y restaurar JSON F05, preservando los perfiles Edge. Evidencia por declaración del operador; no se aportan recuentos exactos, captura de restauración ni versión de Chrome. Se recupera el estado del respaldo, no necesariamente cambios posteriores. Esta restauración funcional constituye evidencia parcial de F13, no aprobación del caso completo. F10 pendiente de ejecutar en dos pestañas del mismo perfil Chrome. Incidencia de Edge sin causa confirmada; no se acredita pérdida ni recuperación del almacenamiento original. F02–F06, F08 y F09 conservan resultados históricos en Windows (7/18); F01 y F07 parciales. Candidato intacto, sin correlativos, migración principal, fusión ni publicación.
