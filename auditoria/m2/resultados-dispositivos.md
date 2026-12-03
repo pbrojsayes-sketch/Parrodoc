@@ -27,7 +27,7 @@ Estados permitidos: PENDIENTE, PASS, FAIL, NO REPRODUCIDO, NO APLICA, BLOQUEADO.
 | F06 | PASS | PENDIENTE | Operador confirma 8/8 comprobaciones: advertencia, cancelación conserva borrador, confirmación bloquea y descarta borrador, desbloqueo correcto, registros, fotografías y expediciones intactos. |
 | F07 | PENDIENTE | PENDIENTE | Operador confirma bloqueo automático con opciones 2, 5 y 10 minutos y conservación de datos. Sin medición de tiempos; falta cuantificar margen temporal conforme al protocolo. Validación funcional satisfactoria. |
 | F08 | PASS | PENDIENTE | Operador confirma 5/5: sesión abierta tras 45 s minimizada, bloqueo tras 70 s minimizada y al regresar de suspensión, desbloqueo correcto y conservación de registros, fotos y expediciones. |
-| F09 | PENDIENTE | PENDIENTE | — |
+| F09 | PASS | PENDIENTE | Operador confirma 7/7: limpieza de fotos, historial/ficha integral, vistas previas, búsquedas y corrección no guardada; nuevo acceso exige contraseña y datos archivados intactos. |
 | F10 | PENDIENTE | PENDIENTE | — |
 | F11 | PENDIENTE | PENDIENTE | — |
 | F12 | PENDIENTE | PENDIENTE | — |
@@ -127,3 +127,6 @@ El titular registra bloqueo automático verificado con las tres opciones (2, 5 y
 
 ### C06 — F08 Windows aprobada
 El titular declara satisfactorias las cinco comprobaciones de F08: permanece desbloqueado tras 45 segundos minimizado, se bloquea tras 70 segundos minimizado, exige desbloqueo al regresar de suspensión del equipo según procedimiento indicado, admite contraseña correcta y conserva registros, fotografías y expediciones. PASS funcional según declaración del operador; no se aporta medición independiente ni captura adicional. No implica ejecución de JavaScript durante suspensión. F02–F06 y F08 PASS: 6/18 Windows; F01 pendiente de inspección técnica, F07 funcional satisfactorio con medición temporal pendiente; Android pendiente. Próximo F09: limpieza de vistas confidenciales en rondas separadas. Candidato c22bebe intacto, matriz sin reclasificación. Sin correlativos, migración principal, fusión ni publicación.
+
+### C06 — F09 Windows aprobada
+El titular declara verificadas las siete comprobaciones de F09: limpieza de fotografías abiertas, historial y ficha integral, vistas previas, resultados de búsqueda y corrección no guardada; solicitud de contraseña al recuperar acceso y conservación de todos los datos archivados. PASS funcional según declaración del operador; sin captura adicional ni comprobación de borrado físico de memoria. F02–F06, F08 y F09 PASS: 7/18 Windows; F01 pendiente de inspección técnica, F07 pendiente de mediciones temporales; Android pendiente. Próximo F10: bloqueo coordinado entre dos pestañas del mismo perfil/origen. Candidato c22bebe intacto; matriz sin reclasificación. Sin correlativos, migración principal, fusión ni publicación.
