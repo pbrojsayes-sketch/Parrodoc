@@ -1,6 +1,6 @@
 # Matriz consolidada de seguridad — RC1 M2 fase 3
 
-Base auditada: commit 9b675c000afffaad2a5ed64513ec62f6ae98d377. [CI222](https://github.com/pbrojsayes-sketch/Parrodoc/actions/runs/47115096371): 68 auditoría + 144 formularios + 110 Playwright = 322 aprobadas. CI221 y CI222 exitosas; CI215/216 y CI218/219 históricamente fallidas, corregidas y verificadas en CI222. Los números de pruebas 34–90 corresponden al orden de salida de CI222 salvo indicación histórica explícita; verificar por nombre en log. V = verificado en alcance probado/documental; P = parcial; B = bloqueante. No constituye certificación universal ni cierre de fase.
+Base funcional congelada: commit 9b675c000afffaad2a5ed64513ec62f6ae98d377. Base de auditoría: d83956cc79319f9a83aeba75ddf40610ed7e3edb. [CI230](https://github.com/pbrojsayes-sketch/Parrodoc/actions/runs/47118513082): 68 auditoría + 144 formularios + 113 Playwright = 325 aprobadas. CI229 y CI230 exitosas; CI215/216 y CI218/219 históricamente fallidas, corregidas en CI222. Los números de pruebas 34–93 y 99–100 corresponden al orden de salida de CI230 salvo indicación histórica explícita; verificar por nombre en log. V = verificado en alcance probado/documental; P = parcial; B = bloqueante. No constituye certificación universal ni cierre de fase.
 
 | Nº | Requisito literal | Estado | Evidencia | Alcance y pendiente |
 |---|---|---|---|---|
@@ -15,14 +15,14 @@ Base auditada: commit 9b675c000afffaad2a5ed64513ec62f6ae98d377. [CI222](https://
 | 059 | Evaluar la separación de claves según su finalidad criptográfica. | V | V3 pruebas 30–33 y recuperación experimental CI163; diseño criptográfico | Evaluación exigida, realizada; V2 comparte clave, V3 HKDF experimental. Integración no acreditada ni autorizada. |
 | 060 | Documentar las limitaciones del borrado seguro de memoria en JavaScript. | V | fase-3.md y diseno-criptografico.md | Documental: no garantía de borrado físico/GC. |
 | 061 | Verificar la creación y el desbloqueo del archivo protegido. | V | 34,36,39 | Creación y desbloqueo Unicode, límites, persistencia probados. |
-| 062 | Rechazar contraseñas incorrectas sin modificar los datos. | V | 42,49,87,89,90 | Clave errónea rechazada sin modificar archivo en acceso, corrección, anulación, restauración, recifrado y eliminación en casos probados. |
-| 063 | Incorporar retrasos progresivos ante intentos fallidos, sin eliminar registros. | P | 42,49,61,77,83 | Retardos de acceso y reauth probados; 1/2/4s y reset contador en reauth. Contadores separados, no persistentes; restantes rutas/reinicio no cubiertos. |
+| 062 | Rechazar contraseñas incorrectas sin modificar los datos. | V | 42,49,87,89–93 | Clave errónea rechazada sin modificar archivo en acceso, corrección, anulación, restauración, recifrado y eliminación en casos probados. |
+| 063 | Incorporar retrasos progresivos ante intentos fallidos, sin eliminar registros. | V | 42,49,61,77,83; CI230 | Cumplimiento literal comprobado: acceso con tres errores y archivo intacto; reauth con 0/0/1/2/4s, rechazo durante espera y reset tras éxito; función limitada a 60s. Contadores locales separados y no persistentes, sin protección absoluta offline (070). No se acredita cada variante UI ni persistencia de contador, que no exige este requisito. |
 | 064 | Impedir autenticaciones simultáneas incompatibles. | P | 47,73,76,78,81,82,84,85; recuperación-ui | busy, Web Locks, CAS; creación simultánea y revocación probadas, cinco operaciones bloqueadas sin Web Locks. Otras carreras y navegadores pendientes. |
 | 065 | Permitir las seis operaciones ordinarias aprobadas durante una sesión válida. | V | 67,68 | Seis ordinarias en recorrido sacramental online/offline con cero prompts; modelos administrativos y físico no acreditados. |
-| 066 | Exigir autenticación adicional para las diez operaciones sensibles aprobadas. | B | 50,51,61,63–66,77,79,80,87–90; ciclo-ui y restauracion; V3 96 | 9/10 integradas; cobertura por operación en tabla inferior. Regeneración de recuperación V3 experimental, no integrada. No cerrar hasta integración autorizada o aplazamiento explícito. |
-| 067 | Vincular cada autorización adicional a la operación concreta que la solicita. | P | 44,48,50,61,78,87–90; b01f116 | Autorización de uso único ligada a acción/objeto; exportación documental ligada a formato/filas/filtros y anulación a motivo/justificación/responsable. Falta verificar vigencia y cambio de objeto en todas rutas. |
-| 068 | Invalidar autorizaciones adicionales al cancelar, bloquear o cambiar de sesión. | P | 44,48,50,54,73,75,87–90 | Consumo, caducidad, cancelación y revocación probados; exportación documental revocada tras concesión, restauración cancelada y rechazada. Cobertura de cada ruta incompleta. |
-| 069 | Verificar la autenticación y las operaciones sensibles sin conexión. | P | 49,68,77,87–90 | Offline comprobado en ocho categorías integradas: corrección, anulación, respaldo JSON, restauración JSON, exportación documental, recifrado, seguridad y eliminación. Falta configuración institucional offline, variantes (PDOC, exportación administrativa) y recuperación V3; prueba física pendiente. |
+| 066 | Exigir autenticación adicional para las diez operaciones sensibles aprobadas. | B | 50,51,61,63–66,77,79,80,87–93; ciclo-ui y restauracion; V3 99–100 | 9/10 integradas; cobertura por operación en tabla inferior. Regeneración de recuperación V3 experimental, no integrada. No cerrar hasta integración autorizada o aplazamiento explícito. |
+| 067 | Vincular cada autorización adicional a la operación concreta que la solicita. | P | 44,48,50,61,78,87–93; b01f116 | Autorización de uso único ligada a acción/objeto; exportación documental ligada a formato/filas/filtros y anulación a motivo/justificación/responsable. Falta verificar vigencia y cambio de objeto en todas rutas. |
+| 068 | Invalidar autorizaciones adicionales al cancelar, bloquear o cambiar de sesión. | P | 44,48,50,54,73,75,87–93 | Consumo, caducidad, cancelación y revocación probados; exportación documental revocada tras concesión, restauración cancelada y rechazada. Cobertura de cada ruta incompleta. |
+| 069 | Verificar la autenticación y las operaciones sensibles sin conexión. | P | 49,68,77,87–93 | Offline comprobado en las nueve categorías integradas, incluyendo institución, JSON/PDOC y exportaciones administrativas/documentales. Falta décima operación (recuperación V3) y validación en dispositivos reales. |
 | 070 | Documentar que los límites locales de intentos no impiden ataques offline contra copias del archivo. | V | fase-3.md y diseno-criptografico.md | Documental: límites locales no impiden diccionario offline. |
 | 071 | Mantener disponible el bloqueo manual. | V | 43,69 | Bloqueo manual y cancelación de descarte probados. |
 | 072 | Establecer el bloqueo predeterminado tras 10 minutos de inactividad. | V | 40,59,70 | 600000 ms por defecto; límite simulado, bloqueo automático. |
@@ -30,37 +30,37 @@ Base auditada: commit 9b675c000afffaad2a5ed64513ec62f6ae98d377. [CI222](https://
 | 074 | Establecer el bloqueo después de un minuto al abandonar o minimizar la aplicación. | P | 40 | 60000 ms en segundo plano simulado; minimizar realmente en escritorio/Android. |
 | 075 | Comprobar el tiempo transcurrido al regresar desde una suspensión del sistema. | P | 40,70 | Comparación temporal y guardas; suspensión física y retorno pendientes. |
 | 076 | Ocultar registros, búsquedas e historiales al bloquear. | P | 41,52,69,70,88 | Limpieza de listas y formularios en casos probados; auditar todas vistas reales. |
-| 077 | Eliminar de la interfaz las vistas previas y fotografías confidenciales. | P | 52,56,58,70,74,88 | Vistas y fotos purgadas y revocación tardía; pruebas físicas/impresión pendientes. |
+| 077 | Eliminar de la interfaz las vistas previas y fotografías confidenciales. | P | 52,56,58,70,74,88,93 | Vistas y fotos purgadas y revocación tardía; pruebas físicas/impresión pendientes. |
 | 078 | Gestionar de manera segura los formularios con modificaciones no guardadas. | V | 69,70 | Descarte manual, automático y remoto; sin persistencia de borrador probado. No recuperación de borrador. |
 | 079 | Cancelar o invalidar operaciones pendientes de sesiones anteriores. | P | 45,47,54,56,58,73,75,79,80,84,85,88,89 | Invalidación de tareas y recuperación de borrado; no reversión de commits confirmados. Cobertura no universal. |
 | 080 | Coordinar el bloqueo y la invalidación de sesiones entre pestañas cuando corresponda. | P | 43,46,61,63,65,69,76,78,80,85 | BroadcastChannel, fallback y concurrencia; suspensión/retorno y navegadores reales pendientes. |
 
 ## Balance
-13 verificados en alcance probado/documental, 16 parciales, 1 bloqueante. Total 30. Los requisitos verificados no excluyen limitaciones generales de plataforma. Requisito 059 es una evaluación, no autorización de migrar; 066 no cumplido integralmente. La configuración institucional/marker en claro, legado, capacidad, pérdida física y suspensión real se documentan como riesgos/pendientes. Ningún dato real utilizado para pruebas destructivas.
+14 verificados en alcance probado/documental, 15 parciales, 1 bloqueante. Total 30. Los requisitos verificados no excluyen limitaciones generales de plataforma. Requisito 059 es una evaluación, no autorización de migrar; 066 no cumplido integralmente. La configuración institucional/marker en claro, legado, capacidad, pérdida física y suspensión real se documentan como riesgos/pendientes. Ningún dato real utilizado para pruebas destructivas.
 
 ## Condiciones para cierre
 1. Resolver el bloqueante 066 mediante integración autorizada o decisión expresa de aplazamiento, sin habilitar V3 por iniciativa propia.
-2. Completar verificaciones parciales prioritarias 055–056, 058, 063–064, 067–069 y 074–080; no afirmar cobertura universal por CI.
+2. Completar verificaciones parciales prioritarias 055–056, 058, 064, 067–069 y 074–080; no afirmar cobertura universal por CI.
 3. Protocolo de pruebas reales: computadora y Android instalado, versión aislada de prueba, perfiles independientes, datos ficticios, evidencias por caso; no publicar ni fusionar. Pruebas de capacidad y respaldo/restauración.
 4. Regresión final del commit candidato; presentar matriz revisada y solicitar decisión de cierre. Sin correlativos, activación de migración principal, fusión ni publicación.
 
-Actualización de candidato físico: 9b675c0 sustituye a a690a64. No se trasladan resultados físicos (ninguno obtenido). El estado de 16 parciales y bloqueante 066 permanece hasta cubrir los alcances pendientes; las nuevas evidencias se incorporan individualmente sin inflar la clasificación.
+Actualización de candidato físico: 9b675c0 sustituye a a690a64. No se trasladan resultados físicos (ninguno obtenido). El requisito 063 pasa a V por revisión de su alcance literal y evidencia CI230 (42 y 83); permanecen 15 parciales y el bloqueante 066. No se acredita protección frente a ataques offline ni se extiende el alcance a requisitos no probados.
 
 ## Anexo: cobertura de las diez operaciones sensibles (066–069)
 
-Resultados CI222; números de pruebas por orden del log. «Offline probado» significa que el escenario Playwright desconecta la red, no certificación en PWA física. Las autorizaciones se consumen antes de ejecutar; una transacción confirmada no se revierte por bloqueo posterior.
+Resultados CI230; números de pruebas por orden del log. «Offline probado» significa que el escenario Playwright desconecta la red, no certificación en PWA física. Las autorizaciones se consumen antes de ejecutar; una transacción confirmada no se revierte por bloqueo posterior.
 
 | Operación aprobada | Evidencia de autenticación y resultado | Offline | Pendiente específico |
 |---|---|---|---|
 | 1. Corrección de registro archivado | 87: cancelar/error/correcta; historial y expedición preservados | Probado | Variantes administrativas y revocación durante persistencia |
 | 2. Anulación de expedición | 87: cancelar/error/correcta; motivo e historial preservados | Probado | Cambio de motivo durante autenticación y revocación de todas rutas |
-| 3. Configuración institucional | ciclo-ui y recuperación-ui; autenticación y cancelación en escenarios previos | Pendiente | Escenario offline explícito y concurrencia de configuración |
-| 4. Respaldo completo | 77,89: JSON autorizado y descargado | JSON probado | PDOC offline y cancelación de todas variantes |
-| 5. Restauración | 73,89: revocación antes de commit, cancelación/error/correcta; contenido restaurado | JSON probado | PDOC offline, interrupción tras commit |
-| 6. Exportación confidencial | 50,51,88: CSV/PDF administrativo, CSV/índice/informe documental con autorización separada, revocación | Documental probado | Administrativo offline, datos no vacíos y filtros cambiados durante autenticación; impresión física no acreditada |
+| 3. Configuración institucional | 91: cancelar/error/correcta, persistencia tras recarga offline, archivo intacto | Probado | Concurrencia y revocación en todas las rutas |
+| 4. Respaldo completo | 77,89,92: JSON y PDOC autorizados y descargados; PDOC cancelación/error | JSON y PDOC probados | Revocación durante cada variante y capacidad |
+| 5. Restauración | 73,89,92: JSON y PDOC; PDOC cancelación/correcta, registro y foto restaurados | JSON y PDOC probados | Contraseña errónea específica PDOC, interrupción tras commit |
+| 6. Exportación confidencial | 50,51,88,93: CSV/PDF administrativo y documental; selección no vacía y exclusión según filtro administrativo; revocación documental | Ambas probadas | Filtros cambiados durante autenticación; impresión física no acreditada |
 | 7. Cambio de contraseña maestra | 63,64,90: conservación, rechazo anterior, backup preventivo | Probado | Cancelación/revocación dentro de transacción; capacidad |
 | 8. Configuración de seguridad | 59,61,77: persistencia, error/cancelación/correcta y sincronización | Probado | Suspensión física y concurrencia adicional |
-| 9. Regeneración de clave de recuperación | 96 y prueba de alteración de envoltura V3; prototipo aislado | No integrada | BLOQUEANTE 066: decisión expresa sobre futura integración V3 o aplazamiento |
+| 9. Regeneración de clave de recuperación | 99–100: recuperación y alteración de envoltura V3; prototipo aislado | No integrada | BLOQUEANTE 066: decisión expresa sobre futura integración V3 o aplazamiento |
 | 10. Eliminación del archivo local | 65,66,79,80,90: confirmación, rechazo de credencial, respaldo externo y recuperación | Probado | Dispositivo físico; no se garantiza borrado físico |
 
-Balance de operaciones: 9 integradas, 8 con al menos un escenario sensible offline, 1 integrada con escenario offline específico pendiente, 1 experimental. No sumar estas cifras a los 30 requisitos. No se modifica clasificación 13 V/16 P/1 B.
+Balance de operaciones: 9 integradas y 9 con al menos un escenario sensible offline aprobado; 1 experimental. No sumar estas cifras a los 30 requisitos. Clasificación revisada: 14 V/15 P/1 B.
