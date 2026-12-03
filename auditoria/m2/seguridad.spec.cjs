@@ -763,3 +763,27 @@ test('M2 C03 vista PDF documental no imprime tras modificación de filtros',asyn
  expect(await page.evaluate(()=>daAuthorizedPreview===null&&!$('daPreview').textContent&&!$('daPrintArea').textContent)).toBe(true);
  }finally{page.off('dialog',auth)}
 });
+
+for(const scenario of ['local-revocation','config-failure','normal'])test('M2 C04 restauración confirmada invalida todas las pestañas: '+scenario,async({page,context})=>{
+ const p='credencial ficticia 123',url='http://127.0.0.1:8765/';
+ await page.goto(url);await page.locator('#secret').fill(p);await page.locator('#repeatSecret').fill(p);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
+ const fixture=await page.evaluate(async()=>{let old={id:'fixture-before-c04',sacrament:'baptism',...Object.fromEntries(recordKeys.map(k=>[k,'fixture anterior']))};await persistRows([old]);let row={...old,id:'fixture-restored-c04',person:'Persona ficticia restaurada'};let config={...JSON.parse(m2InstitutionSelection()),parish:'Institución ficticia restaurada'};return {row,config,raw:vaultRaw}});
+ const other=await context.newPage();const auth=d=>d.type()==='prompt'?d.accept(p):d.accept();page.on('dialog',auth);
+ try{
+ await other.goto(url);await other.locator('#secret').fill(p);await other.locator('#unlock').click();await expect(other.locator('#form')).toBeVisible();
+ await other.evaluate(()=>{window.__c04Object={};window.__c04Grant=m2Grant(vaultKey,vaultRaw,'backup',window.__c04Object);$('person').value='BORRADOR FICTICIO';$('paper').textContent='VISTA FICTICIA'});
+ await page.evaluate(({fixture,scenario})=>{
+ verified={data:{version:1,created:new Date().toISOString(),rows:[fixture.row],photos:[],config:fixture.config},expected:vaultRaw,config:localStorage.getItem(configId)};$('backupRestore').disabled=false;
+ const put=storagePut;storagePut=async(...args)=>{await put(...args);window.__c04Committed=true;if(scenario==='local-revocation')lockVault();if(scenario==='config-failure'){const original=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k===configId)throw new DOMException('Cuota ficticia','QuotaExceededError');return original.call(this,k,v)};window.__c04Recover=()=>{Storage.prototype.setItem=original}}};
+ },{fixture,scenario});
+ const download=page.waitForEvent('download',{timeout:10000});await page.evaluate(()=>$('backupRestore').onclick());await download;
+ await expect(page.locator('#gate')).toBeVisible();await expect(other.locator('#gate')).toBeVisible();
+ expect(await page.evaluate(()=>window.__c04Committed===true&&!vaultKey&&!busy)).toBe(true);
+ expect(await other.evaluate(()=>{let denied=false;try{m2Consume(window.__c04Grant,'backup',window.__c04Object)}catch{denied=true}return denied&&!vaultKey&&!$('person').value&&!$('paper').textContent})).toBe(true);
+ if(scenario==='config-failure'){await expect(page.locator('#gateStatus')).toContainText('configuración pendiente');expect(await page.evaluate(async()=> (await storageKeys()).includes('@restore-config'))).toBe(true);await page.evaluate(()=>window.__c04Recover())}
+ else await expect(page.locator('#gateStatus')).toContainText('Restauración completada');
+ await page.locator('#secret').fill(p);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
+ expect(await page.evaluate(async()=>({rows:vaultRows,config:backupConfig(),marker:(await storageKeys()).includes('@restore-config')}))).toEqual({rows:[fixture.row],config:fixture.config,marker:false});
+ expect(await page.evaluate(()=>storageGet())).not.toBe(fixture.raw);
+ }finally{page.off('dialog',auth);await other.close()}
+});
