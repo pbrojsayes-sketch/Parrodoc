@@ -12,16 +12,16 @@ Base congelada: c22bebe5f57dd716e31cfc1e964ee11e71a47faf. Protocolo: [protocolo-
 | Modo navegador/PWA standalone | Edge, modo navegador; instalación pendiente | Pendiente |
 | Service worker y funcionamiento offline | Interfaz indica recursos offline preparados; F04 pendiente | Pendiente |
 | SHA de la copia probada | c22bebe; cuatro blobs verificados en captura de PowerShell | Pendiente |
-| Datos ficticios confirmados | Pendiente | Pendiente |
+| Datos ficticios confirmados | Campaña de prueba; titular marca completadas las tareas con partidas e imagen ficticias | Pendiente |
 
 ## Resultados
 Estados permitidos: PENDIENTE, PASS, FAIL, NO REPRODUCIDO, NO APLICA, BLOQUEADO. Cada resultado debe tener evidencia identificable. F19 no es ejecutable en V2 y no se considera aprobado.
 
 | Caso | Computadora | Android | Evidencias / incidencia |
 |---|---|---|---|
-| F01 | PENDIENTE | PENDIENTE | — |
+| F01 | PENDIENTE | PENDIENTE | Dos bautismos visibles en panel; titular confirma mediante lista de control creación, foto, bloqueo/desbloqueo y conservación. Falta constancia de cierre/reapertura de pestaña e inspección de estructura local. |
 | F02 | PENDIENTE | PENDIENTE | — |
-| F03 | PENDIENTE | PENDIENTE | — |
+| F03 | PENDIENTE | PENDIENTE | Panel muestra una expedición activa; titular informa impresión física. Faltan comprobaciones explícitas de las seis operaciones sin reauth y repetición offline. |
 | F04 | PENDIENTE | PENDIENTE | — |
 | F05 | PENDIENTE | PENDIENTE | — |
 | F06 | PENDIENTE | PENDIENTE | — |
@@ -67,3 +67,6 @@ Pendiente de pruebas reales. No modificar matriz 051–080 sin evidencia especí
 
 ## Evidencia preliminar C06 — Windows, 3 de diciembre de 2026
 Capturas aportadas por el titular en conversación: los cuatro blobs del candidato coinciden (INTEGRIDAD VERIFICADA); Python 3.14.10 responde; arranque manual aislado en Edge en 127.0.0.1:18765 muestra creación de archivo protegido, recursos offline preparados y botón Instalar ParroDoc. La política de scripts PowerShell impidió ejecutar el lanzador .ps1; se utilizó preparación manual sin cambiar dicha política. No se adjuntan capturas al repositorio. Encabezado muestra Módulo 1: se verificó que el texto literal figura en index.html del candidato c22bebe (blob 9dcab42825ad59fa7fa519b482cb986fb1cffd48); incidencia visual pendiente para futura versión, no cambiar candidato durante campaña. La versión exacta del navegador y SO queda por registrar. F01 todavía pendiente de creación, registros, foto y reapertura; F04 pendiente de desconexión real. No acreditar casos completos por arranque ni cambiar clasificación de matriz. Sin publicación ni datos reales.
+
+## Evidencia de avance F01/F03 — Windows, 3 de diciembre de 2026
+Captura del panel principal en conversación: 2 registros totales, 2 sacramentales, 2 bautismos, 0 administrativos, 1 expedición, 1 activa, 0 anuladas y 0 solicitudes de reimpresión. El titular informa «Incluso imprimí una»; impresión física reportada por operador, no imagen de salida impresa. Lista de control F01 marcada 8/8 por titular: creación, configuración, dos partidas, imagen de prueba, bloqueo manual, desbloqueo, conservación de partidas/foto. Captura acredita conteos, no muestra foto ni ciclo de reapertura. F01 queda pendiente de completar cierre/reapertura de pestaña en mismo perfil e inspección local de metadatos/estructura sin secretos; F03 pendiente de seis operaciones ordinarias y repetición offline. No se modificaron recursos congelados ni se adjuntaron capturas al repositorio. Sin datos reales, migración, correlativos, fusión ni publicación.
