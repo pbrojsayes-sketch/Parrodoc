@@ -186,3 +186,16 @@ test('M2 cifrado fotográfico tardío no persiste datos tras bloqueo',async({pag
  try{const task=photoWrite('fixture-late',{items:[],removed:[]},null).then(()=>false,e=>e.message==='Sesión cerrada');await entered;lockVault();release();const denied=await task;return {denied,clean:captured.every(n=>n===0),absent:!(await storageKeys()).includes(pk),locked:!vaultKey}}finally{crypto.subtle.encrypt=original}
  })).toEqual({denied:true,clean:true,absent:true,locked:true});
 });
+
+test('M2 tiempo de inactividad configurable, persistente y limitado',async({page})=>{
+ const p='credencial ficticia 123';await page.goto('http://127.0.0.1:8765/');await page.locator('#secret').fill(p);await page.locator('#repeatSecret').fill(p);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
+ await expect(page.locator('#m2IdleMinutes')).toHaveValue('10');await page.locator('#m2SecurityPanel summary').click();await page.locator('#m2IdleMinutes').selectOption('2');
+ expect(await page.evaluate(()=>[m2Expired(119999,0,null),m2Expired(120000,0,null),m2Expired(60000,0,0),localStorage.getItem(m2IdlePreference)])).toEqual([false,true,true,'2']);
+ await page.reload();await expect(page.locator('#m2IdleMinutes')).toHaveValue('2');
+ expect(await page.evaluate(()=>{localStorage.setItem(m2IdlePreference,'999');m2SyncIdle();return [m2IdleLimit,$('m2IdleMinutes').value]})).toEqual([600000,'10']);
+});
+
+test('M2 diagnósticos no exponen datos de errores desconocidos',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/');
+ expect(await page.evaluate(()=>[m2Diagnostic(Error('Contraseña incorrecta')),m2Diagnostic(Error('credencial ficticia SECRETA')),m2Diagnostic(new DOMException('dato privado','QuotaExceededError')),m2Diagnostic(new DOMException('clave privada','OperationError'))])).toEqual(['Contraseña incorrecta','No se pudo completar la operación. Comprueba los datos e inténtalo nuevamente.','Espacio de almacenamiento insuficiente','No se pudo completar la operación criptográfica']);
+});
