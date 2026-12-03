@@ -80,7 +80,7 @@ const oldUnlock=$('unlock').onclick;$('unlock').onclick=async()=>{await oldUnloc
 const integratedLock=lockVault;lockVault=function(){if(!busy){resetAll();$('dashCounts').replaceChildren();showView('home');$('dashCounts').replaceChildren()}integratedLock();markClean()};$('lockNow').onclick=()=>{if(!busy&&allowDiscard())lockVault()};
 window.addEventListener('beforeunload',e=>{if(dirty()){e.preventDefault();e.returnValue=''}});
 const oldValidateBackup=validateBackup;validateBackup=function(d){oldValidateBackup(d);for(let r of d.rows){let t=r.sacrament||'baptism';if(!Object.hasOwn(sacramentNames,t)&&!adminMeta(r))throw Error('Tipo documental no compatible');for(let k of [...docFields,'issueDate'])if(r[k]!==undefined&&typeof r[k]!=='string')throw Error('Campo documental inválido: '+k)}return d};
-const oldBackupRestore=$('backupRestore').onclick;$('backupRestore').onclick=()=>{if(allowDiscard())oldBackupRestore()};
+const oldBackupRestore=$('backupRestore').onclick;$('backupRestore').onclick=()=>{if(allowDiscard())return oldBackupRestore()};
 markClean();showView('home');
 const photoKinds=['Partida original','Anotación marginal','Continuación de la partida','Evidencia complementaria'];
 let photoDBPromise=null,photoEpoch=0,thumbEpoch=0,zoom=1,rotation=0;
