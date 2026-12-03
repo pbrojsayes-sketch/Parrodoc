@@ -421,3 +421,16 @@ test('M2 operaciones sensibles offline: configuración y respaldo requieren cont
  const raw=require('node:fs').readFileSync(await file.path(),'utf8');expect(await page.evaluate(async({raw,backup})=>(await readBackup(raw,backup)).version,{raw,backup})).toBe(1);expect(count).toBe(4);
  }finally{page.off('dialog',auth);await context.setOffline(false)}
 });
+
+test('M2 reautenticación rechaza archivo canónico cambiado durante la comprobación',async({page,context})=>{
+ const p='credencial ficticia 123';await page.goto('http://127.0.0.1:8765/');await page.locator('#secret').fill(p);await page.locator('#repeatSecret').fill(p);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
+ const other=await context.newPage();try{
+ await other.goto('http://127.0.0.1:8765/');await other.locator('#secret').fill(p);await other.locator('#unlock').click();await expect(other.locator('#form')).toBeVisible();
+ await page.evaluate(()=>{const original=unseal;unseal=async(...args)=>{const rows=await original(...args);window.__m2AuthReached=true;await new Promise(resolve=>window.__m2AuthRelease=resolve);return rows}});
+ page.once('dialog',d=>d.accept(p));const operation=page.evaluate(async()=>{try{await storageAuth('backup',{});return 'granted'}catch(e){return e.message}});
+ await expect.poll(()=>page.evaluate(()=>window.__m2AuthReached===true)).toBe(true);
+ await other.evaluate(async()=>{const row={id:'fixture-auth-race',sacrament:'baptism',...Object.fromEntries(recordKeys.map(k=>[k,'fixture']))};await persistRows([row])});
+ await page.evaluate(()=>window.__m2AuthRelease());expect(await operation).toBe('Archivo cambiado');
+ expect(await page.evaluate(async()=>{try{await storageAuth('backup',{});return 'granted'}catch(e){return e.message}})).toBe('Archivo cambiado');
+ }finally{await other.close()}
+});
