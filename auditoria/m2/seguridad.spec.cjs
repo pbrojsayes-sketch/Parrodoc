@@ -501,3 +501,37 @@ test('M2 reautenticación aplica retraso progresivo y no modifica archivo',async
  },p);
  expect(result).toEqual({delays:[0,0,1000,2000,4000],blocked:[true,true,true],reset:true,unchanged:true,prompts:6});
 });
+
+test('M2 creación revocada dentro de transacción no deja archivo ni sesión',async({page})=>{
+ const p='credencial ficticia 123';await page.goto('http://127.0.0.1:8765/');await expect(page.locator('#unlock')).toBeEnabled();
+ await page.locator('#secret').fill(p);await page.locator('#repeatSecret').fill(p);
+ await page.evaluate(()=>{const original=storagePut;storagePut=async(...args)=>{const get=IDBObjectStore.prototype.get;IDBObjectStore.prototype.get=function(k){const request=get.call(this,k);if(k==='@restore-config'){IDBObjectStore.prototype.get=get;window.__creationRevoked=true;lockVault()}return request};try{return await original(...args)}finally{IDBObjectStore.prototype.get=get}}});
+ await page.evaluate(()=>$('unlock').onclick());await expect(page.locator('#gate')).toBeVisible();
+ expect(await page.evaluate(async()=>({reached:window.__creationRevoked===true,raw:await storageGet(),keys:await storageKeys(),locked:!vaultKey,secret:$('secret').value,repeat:$('repeatSecret').value}))).toEqual({reached:true,raw:null,keys:[],locked:true,secret:'',repeat:''});
+});
+
+test('M2 desbloqueo revocado por segunda pestaña no reactiva sesión ni altera archivo',async({page,context})=>{
+ const p='credencial ficticia 123',url='http://127.0.0.1:8765/';await page.goto(url);await page.locator('#secret').fill(p);await page.locator('#repeatSecret').fill(p);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
+ const raw=await page.evaluate(()=>storageGet());const other=await context.newPage();
+ try{
+ await other.goto(url);await other.locator('#secret').fill(p);await other.locator('#unlock').click();await expect(other.locator('#form')).toBeVisible();
+ await page.evaluate(()=>lockVault());await page.locator('#secret').fill(p);
+ await page.evaluate(()=>{const original=unseal;unseal=async(...args)=>{const rows=await original(...args);window.__openReached=true;await new Promise(resolve=>window.__openRelease=resolve);return rows}});
+ const operation=page.evaluate(()=>$('unlock').onclick());await expect.poll(()=>page.evaluate(()=>window.__openReached===true)).toBe(true);
+ await other.evaluate(()=>m2ManualLock());await expect.poll(()=>page.evaluate(()=>pendingLock)).toBe(true);
+ await page.evaluate(()=>window.__openRelease());await operation;await expect(page.locator('#gate')).toBeVisible();
+ expect(await page.evaluate(async()=>({raw:await storageGet(),locked:!vaultKey,failures,secret:$('secret').value}))).toEqual({raw,locked:true,failures:0,secret:''});
+ }finally{await other.close()}
+});
+
+test('M2 diagnósticos de acceso y seguridad no filtran secreto en interfaz ni consola',async({page})=>{
+ const secret='credencial ficticia confidencial 92651',marker='ERROR PRIVADO FICTICIO 71942',events=[];
+ page.on('console',m=>events.push(m.text()));page.on('pageerror',e=>events.push(e.message));
+ await page.goto('http://127.0.0.1:8765/');await page.locator('#secret').fill(secret);await page.locator('#repeatSecret').fill(secret);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
+ await page.evaluate(()=>lockVault());await page.locator('#secret').fill('incorrecta');await page.locator('#unlock').click();await expect(page.locator('#secret')).toHaveValue('');
+ await page.locator('#secret').fill(secret);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
+ await page.evaluate(async marker=>{const original=storageAuth;storageAuth=async()=>{throw Error(marker)};try{$('m2IdleMinutes').value='5';await $('m2IdleMinutes').onchange()}finally{storageAuth=original}},marker);
+ await expect(page.locator('#m2SecurityStatus')).toContainText('No se pudo completar');
+ const ui=await page.locator('body').innerText();expect(ui).not.toContain(secret);expect(ui).not.toContain(marker);
+ expect(events.join('\n')).not.toContain(secret);expect(events.join('\n')).not.toContain(marker);
+});
