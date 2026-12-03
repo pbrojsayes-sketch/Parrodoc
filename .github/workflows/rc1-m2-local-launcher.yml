@@ -22,11 +22,11 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $script = Join-Path $PWD 'auditoria/m2/preparar-pruebas.ps1'
           $before = @(Get-ChildItem ([IO.Path]::GetTempPath()) -Directory -Filter 'ParroDoc-RC1-M2-test-*' | Select-Object -ExpandProperty FullName)
-          $archive = Join-Path $env:RUNNER_TEMP 'parrodoc-audited-assets.zip'
           $exact = Join-Path $env:RUNNER_TEMP 'parrodoc-audited-assets'
-          git archive --format=zip --output=$archive HEAD index.html sw.js manifest.webmanifest icon.svg
-          if($LASTEXITCODE -ne 0) {throw 'Could not create exact asset archive'}
-          Expand-Archive -LiteralPath $archive -DestinationPath $exact
+          New-Item -ItemType Directory -Path $exact | Out-Null
+          # Read Git object bytes without checkout/archive transformations.
+          python -c "import pathlib,subprocess,sys; p=pathlib.Path(sys.argv[1]); names=('index.html','sw.js','manifest.webmanifest','icon.svg'); [(p/n).write_bytes(subprocess.check_output(['git','cat-file','blob','HEAD:'+n])) for n in names]" $exact
+          if($LASTEXITCODE -ne 0) {throw 'Could not extract exact Git blobs'}
           foreach($name in @('index.html','sw.js','manifest.webmanifest','icon.svg')) {
             $treeHash = git rev-parse "HEAD:$name"
             $archiveHash = git hash-object --no-filters (Join-Path $exact $name)
