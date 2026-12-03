@@ -842,9 +842,12 @@ for(const group of ['configuration','backup','export','maintenance'])test('M2 C0
  await page.locator('#nav button[data-view="admin"]').click();await run('adminCSV');await run('adminPDF');expect(dialogs.filter(x=>x===generic)).toHaveLength(2);
  await page.locator('#daNav').click();for(const id of ['daCSV','daIndex','daReport']){await run(id);await expect(page.locator('#daWarning')).toContainText(generic)}expected=['admin-csv','admin-pdf','csv','docarchive-pdf','docarchive-pdf'];
  }else{
- await page.locator('#nav button[data-view="settings"]').click();await run('storageClean');await expect(page.locator('#storageReport')).toContainText(generic);
- await run('m2ChangePassword');await expect(page.locator('#m2SecurityStatus')).toContainText(generic);
- await run('m2DeleteArchive');await expect(page.locator('#m2SecurityStatus')).toContainText(generic);expected=['storage-clean','change-master-password','delete-local-archive'];
+ await page.evaluate(()=>{const analyze=storageAnalyze,refresh=storageRefresh;storageAnalyze=async(...args)=>{const result=await analyze(...args);window.__diagScanReady=true;await new Promise(resolve=>window.__diagScanRelease=resolve);return result};storageRefresh=(...args)=>{const operation=refresh(...args);window.__diagScanOperation=operation;return operation}});
+ await page.locator('#nav button[data-view="settings"]').click();await expect.poll(()=>page.evaluate(()=>window.__diagScanReady===true)).toBe(true);
+ await run('storageClean');await expect(page.locator('#storageReport')).toContainText(generic);
+ await page.evaluate(async()=>{window.__diagScanRelease();await window.__diagScanOperation});await expect(page.locator('#storageReport')).toHaveText(generic);
+ await page.evaluate(()=>$('m2SecurityStatus').textContent='');await run('m2ChangePassword');await expect(page.locator('#m2SecurityStatus')).toContainText(generic);
+ await page.evaluate(()=>$('m2SecurityStatus').textContent='');await run('m2DeleteArchive');await expect(page.locator('#m2SecurityStatus')).toContainText(generic);expected=['storage-clean','change-master-password','delete-local-archive'];
  }
  expect(await page.evaluate(()=>window.__diagActions)).toEqual(expected);
  expect(await page.evaluate(async()=>({raw:await storageGet(),config:localStorage.getItem(configId),idle:localStorage.getItem(m2IdlePreference),last:localStorage.getItem('parrodoc.lastBackup')}))).toEqual(before);
