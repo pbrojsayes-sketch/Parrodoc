@@ -381,3 +381,43 @@ test('M2 miniatura cifrada y marcador de restauración sin CryptoKey persistida'
  await storageGet();return {...result,cleared:!(await storageKeys()).includes('@restore-config')};
  })).toEqual({thumb:true,cipher:true,marker:true,markerNoKey:true,cleared:true});
 });
+
+for(const scenario of ['revocation','concurrent-photo'])test('M2 limpieza de residuos aborta de forma segura: '+scenario,async({page,context})=>{
+ const p='credencial ficticia 123';await page.goto('http://127.0.0.1:8765/');await page.locator('#secret').fill(p);await page.locator('#repeatSecret').fill(p);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
+ const before=await page.evaluate(async()=>{const row={id:'fixture-active-clean',sacrament:'baptism',...Object.fromEntries(recordKeys.map(k=>[k,'fixture']))};await persistRows([row]);await photoWrite(row.id,{items:[],removed:[]},null);const set='fixture-orphan-set';await photoWrite('fixture-orphan',{items:[],removed:[]},null,set);return {raw:await storageGet(),orphan:photoKey(set,'fixture-orphan'),active:photoKey(photoSet(),row.id)}});
+ const other=await context.newPage();try{
+ await other.goto('http://127.0.0.1:8765/');await other.locator('#secret').fill(p);await other.locator('#unlock').click();await expect(other.locator('#form')).toBeVisible();
+ const auth=d=>d.type()==='prompt'?d.accept(p):d.accept();page.on('dialog',auth);
+ try{
+ await page.evaluate(scenario=>{
+ const confirmOriginal=window.confirm,checkOriginal=rcSnapshotCheck;let armed=false;
+ window.confirm=function(message){const answer=confirmOriginal(message);if(answer&&message.includes('Los residuos de restauraciones anteriores'))armed=true;return answer};
+ rcSnapshotCheck=async function(...args){await checkOriginal(...args);if(!armed)return;armed=false;
+ if(scenario==='revocation'){const get=IDBObjectStore.prototype.get;IDBObjectStore.prototype.get=function(k){const req=get.call(this,k);if(this.name==='encrypted'&&k==='@restore-config'){IDBObjectStore.prototype.get=get;window.__m2CleanReached=true;lockVault()}return req}}
+ else{window.__m2CleanReached=true;await new Promise(resolve=>window.__m2CleanRelease=resolve)}
+ };
+ },scenario);
+ const dl=page.waitForEvent('download');const operation=page.evaluate(()=>$('storageClean').onclick());await dl;await expect.poll(()=>page.evaluate(()=>window.__m2CleanReached===true)).toBe(true);
+ if(scenario==='concurrent-photo'){await other.evaluate(async()=>{const d=await photoRead('fixture-active-clean');await photoWrite('fixture-active-clean',{items:[],removed:[{reason:'Retiro ficticio concurrente'}]},d.stored)});await page.evaluate(()=>window.__m2CleanRelease())}
+ await operation;const after=await page.evaluate(async()=>({raw:await storageGet(),keys:await storageKeys(),locked:!vaultKey}));
+ expect(after.raw).toBe(before.raw);expect(after.keys).toContain(before.orphan);expect(after.keys).toContain(before.active);
+ if(scenario==='revocation'){expect(after.locked).toBe(true);await expect(page.locator('#gate')).toBeVisible()}else{expect(after.locked).toBe(false);expect(await other.evaluate(async()=> (await photoRead('fixture-active-clean')).removed[0].reason)).toBe('Retiro ficticio concurrente');await expect(page.locator('#storageReport')).toContainText('Archivo cambiado')}
+ }finally{page.off('dialog',auth)}
+ }finally{await other.close()}
+});
+
+test('M2 operaciones sensibles offline: configuración y respaldo requieren contraseña vigente',async({page,context})=>{
+ const p='credencial ficticia 123',backup='respaldo independiente 456';await page.goto('http://127.0.0.1:8765/');await page.locator('#secret').fill(p);await page.locator('#repeatSecret').fill(p);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
+ await page.evaluate(()=>navigator.serviceWorker.ready);await expect.poll(()=>page.evaluate(()=>!!navigator.serviceWorker.controller)).toBe(true);await context.setOffline(true);
+ let answer=null,count=0;const auth=d=>{if(d.type()==='prompt'){count++;return answer===null?d.dismiss():d.accept(answer)}return d.accept()};page.on('dialog',auth);
+ try{
+ expect(await page.evaluate(()=>navigator.onLine)).toBe(false);
+ const change=()=>page.evaluate(async()=>{$('m2IdleMinutes').value='5';await $('m2IdleMinutes').onchange()});
+ await change();await expect(page.locator('#m2IdleMinutes')).toHaveValue('10');
+ answer='incorrecta';await change();await expect(page.locator('#m2IdleMinutes')).toHaveValue('10');
+ answer=p;await change();await expect(page.locator('#m2IdleMinutes')).toHaveValue('5');
+ await page.locator('#nav button[data-view="settings"]').click();await page.locator('#backupPass').fill(backup);await page.locator('#backupRepeat').fill(backup);
+ const dl=page.waitForEvent('download');await page.locator('#backupCreate').click();const file=await dl;await expect.poll(()=>page.evaluate(()=>busy)).toBe(false);
+ const raw=require('node:fs').readFileSync(await file.path(),'utf8');expect(await page.evaluate(async({raw,backup})=>(await readBackup(raw,backup)).version,{raw,backup})).toBe(1);expect(count).toBe(4);
+ }finally{page.off('dialog',auth);await context.setOffline(false)}
+});
