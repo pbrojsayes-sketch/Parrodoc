@@ -4,6 +4,7 @@ on:
     branches: [rc1-m2-seguridad]
     paths:
       - 'auditoria/m2/preparar-pruebas.ps1'
+      - 'auditoria/m2/guia-inicio-C06.md'
       - '.github/workflows/rc1-m2-local-launcher.yml'
 permissions:
   contents: read
@@ -49,3 +50,22 @@ jobs:
           try { & $script -Source $fixture -PrepareOnly } catch { if($_.Exception.Message -like 'Integrity mismatch:*') {$rejected=$true} else {throw} }
           if(-not $rejected) {throw 'Altered file was accepted'}
           Write-Host 'Preparation and altered-file rejection verified. No physical device or interactive browser tested.'
+
+      - name: Assemble minimal offline test package from exact audited blobs
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $bundle = Join-Path $env:RUNNER_TEMP 'parrodoc-c06-package'
+          New-Item -ItemType Directory -Path (Join-Path $bundle 'auditoria/m2') -Force | Out-Null
+          python -c "import pathlib,subprocess,sys; p=pathlib.Path(sys.argv[1]); names=('index.html','sw.js','manifest.webmanifest','icon.svg','auditoria/m2/preparar-pruebas.ps1','auditoria/m2/guia-inicio-C06.md'); [(p/n).write_bytes(subprocess.check_output(['git','cat-file','blob','HEAD:'+n])) for n in names]" $bundle
+          if($LASTEXITCODE -ne 0) {throw 'Could not assemble exact package'}
+          if(@(Get-ChildItem -LiteralPath $bundle -Recurse -File).Count -ne 6) {throw 'Unexpected package files'}
+          & (Join-Path $bundle 'auditoria/m2/preparar-pruebas.ps1') -PrepareOnly
+          Write-Host 'Minimal package verified. No production data, credentials, deployment or release.'
+      - name: Retain local validation package
+        uses: actions/upload-artifact@v4
+        with:
+          name: ParroDoc-C06-c22bebe
+          path: ${{ runner.temp }}/parrodoc-c06-package/
+          if-no-files-found: error
+          retention-days: 7
