@@ -1,8 +1,8 @@
 # Protocolo de validación física — RC1 M2 fase 3
-Estado: preparado, NO ejecutado en dispositivos físicos. Base congelada: 9b675c000afffaad2a5ed64513ec62f6ae98d377, rama rc1-m2-seguridad; CI222 47115096371, 68+144+110=322 aprobadas. No usar datos parroquiales reales. No publicar, fusionar, activar V3 ni correlativos.
+Estado: preparado, NO ejecutado en dispositivos físicos. Base congelada: c22bebe5f57dd716e31cfc1e964ee11e71a47faf, rama rc1-m2-seguridad; CI264 47152532738, 68+144+141=353 aprobadas. No usar datos parroquiales reales. No publicar, fusionar, activar V3 ni correlativos.
 
 ## A. Preparar entorno aislado
-- Obtener exclusivamente el ZIP del commit congelado: https://github.com/pbrojsayes-sketch/Parrodoc/archive/9b675c000afffaad2a5ed64513ec62f6ae98d377.zip (autenticación GitHub si corresponde). Descomprimir en una carpeta nueva. Conservar ZIP original y anotar SHA; opcionalmente calcular hashes SHA256 de los cuatro archivos.
+- Obtener exclusivamente el ZIP del commit congelado: https://github.com/pbrojsayes-sketch/Parrodoc/archive/c22bebe5f57dd716e31cfc1e964ee11e71a47faf.zip (autenticación GitHub si corresponde). Descomprimir en una carpeta nueva. Conservar ZIP original y anotar SHA; opcionalmente calcular hashes SHA256 de los cuatro archivos.
 - Copiar index.html, sw.js, manifest.webmanifest e icon.svg a una carpeta nueva de prueba. No editar archivos de esta base. No servir el repositorio completo ni archivos de respaldo.
 - Windows: abrir PowerShell en esa carpeta; comprobar que puerto 18765 no se utiliza. Ejecutar `py -3 -m http.server 18765 --bind 127.0.0.1` (alternativa `python -m http.server 18765 --bind 127.0.0.1`). Mantener consola abierta mientras se prepara acceso. Si Python no está instalado, instalarlo desde fuente oficial. No usar file:// ni exponer servidor a la red.
 - Computadora: abrir http://127.0.0.1:18765/ en un perfil nuevo de Chrome/Edge normal, nunca en perfil de trabajo con datos reales. Verificar que sea origen nuevo y almacenamiento vacío. Instalar PWA si navegador lo permite. No usar incógnito para comprobar persistencia/instalación.
@@ -51,7 +51,7 @@ El lanzador [preparar-pruebas.ps1](preparar-pruebas.ps1) prepara cuatro archivos
 ```
 Si la política de ejecución impide iniciar, revisar el archivo y usar la opción manual de A en lugar de desactivar controles de seguridad. Se necesita Python 3 local y Edge o Chrome. La primera orden verifica/copia sin iniciar servidor; la segunda crea una carpeta independiente y arranca servidor loopback. Mantener consola abierta, no usar datos reales y pulsar Enter al finalizar. Para Android conectar el dispositivo propio por USB con ADB instalado, ejecutar en otra consola `adb devices` y `adb reverse tcp:18765 tcp:18765`; acceder con Chrome Android a http://127.0.0.1:18765/; probar instalación y offline según A. Si falla, registrar evidencia y no abrir servidor públicamente. Retirar ADB reverse y desactivar depuración al terminar.
 
-El workflow independiente rc1-m2-local-launcher.yml comprueba preparación y rechazo de archivo alterado en Windows CI; validación del candidato 9b675c0 aprobada en ejecución Windows 7 (47117773118); ejecución 6 corresponde a la base anterior. No prueba arranque interactivo, dispositivo físico ni instalación Android. Receipt PREPARED_NOT_TESTED no es evidencia PASS. El perfil nuevo PC no aísla por sí solo Android: confirmar que origen/puerto no se haya usado para datos reales y no borrar orígenes ajenos. Si ya se usó ese puerto, elegir otro con -Port y ajustar adb reverse/URL. No se publica nada.
+El workflow independiente rc1-m2-local-launcher.yml comprueba preparación y rechazo de archivo alterado en Windows CI; validación del nuevo candidato c22bebe pendiente; ejecución Windows 7 (47117773118) corresponde a 9b675c0; ejecución 6 corresponde a la base anterior. No prueba arranque interactivo, dispositivo físico ni instalación Android. Receipt PREPARED_NOT_TESTED no es evidencia PASS. El perfil nuevo PC no aísla por sí solo Android: confirmar que origen/puerto no se haya usado para datos reales y no borrar orígenes ajenos. Si ya se usó ese puerto, elegir otro con -Port y ajustar adb reverse/URL. No se publica nada.
 
 ### Validación Windows del lanzador
 Ejecución 5 (47045974868), commit d6c7980, exitosa para la base anterior 9ba0935; la nueva base requiere repetir validación: extraer los cuatro blobs con git cat-file sin conversiones permitió coincidencia exacta con Git y comprobación PowerShell. Se verificó carpeta de preparación aislada, perfil vacío y rechazo de archivo alterado. No se ha validado el arranque interactivo ni ADB físico. Si el ZIP descargado no coincide, no omitir la verificación; alternativa con Git y Python en un clon aislado que contenga la base congelada, desde su raíz, extraer los cuatro archivos a una carpeta nueva usando bytes de git cat-file:
@@ -59,7 +59,7 @@ Ejecución 5 (47045974868), commit d6c7980, exitosa para la base anterior 9ba093
 ```powershell
 $dest = Join-Path $env:TEMP ('ParroDoc-exact-' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $dest | Out-Null
-python -c "import pathlib,subprocess,sys; p=pathlib.Path(sys.argv[1]); names=('index.html','sw.js','manifest.webmanifest','icon.svg'); [(p/n).write_bytes(subprocess.check_output(['git','cat-file','blob','9b675c000afffaad2a5ed64513ec62f6ae98d377:'+n])) for n in names]" $dest
+python -c "import pathlib,subprocess,sys; p=pathlib.Path(sys.argv[1]); names=('index.html','sw.js','manifest.webmanifest','icon.svg'); [(p/n).write_bytes(subprocess.check_output(['git','cat-file','blob','c22bebe5f57dd716e31cfc1e964ee11e71a47faf:'+n])) for n in names]" $dest
 .\auditoria\m2\preparar-pruebas.ps1 -Source $dest -Browser Edge
 ```
 Si Python/Git o commit no disponibles, detener y registrar incidencia. No modificar recursos auditados. Este resultado acredita preparación automatizada, no instalación física.
@@ -67,5 +67,8 @@ Si Python/Git o commit no disponibles, detener y registrar incidencia. No modifi
 ### Evidencia histórica de preparación Windows del candidato anterior a690a64
 Ejecución 6 del workflow de lanzador ([47046937795](https://github.com/pbrojsayes-sketch/Parrodoc/actions/runs/47046937795)) exitosa. Logs: cuatro blobs coinciden con el árbol Git, perfil aislado vacío, preparación correcta y rechazo de archivo alterado. No acredita arranque interactivo, instalación PWA ni dispositivos físicos. Esta evidencia histórica no acredita el nuevo candidato. Usar ZIP de la rama con lanzador actualizado y verificar hashes; el ZIP del commit base contiene los recursos correctos pero el lanzador anterior. No mezclar versiones. Las pruebas físicas siguen pendientes.
 
-### Preparación Windows del candidato 9b675c0
+### Evidencia histórica Windows del candidato anterior 9b675c0
 [Ejecución 7](https://github.com/pbrojsayes-sketch/Parrodoc/actions/runs/47117773118) exitosa: cuatro hashes exactos, carpeta aislada, perfil vacío y rechazo de archivo alterado. No acredita arranque interactivo ni instalación física. Usar los recursos congelados 9b675c0 con lanzador actualizado; no mezclar versiones.
+
+### Candidato vigente CI264
+Base c22bebe; 353 pruebas aprobadas. Las evidencias Windows 6/7 corresponden a bases anteriores; esperar validación del lanzador actualizado antes de ejecutar. No usar el lanzador antiguo contenido en el ZIP del commit congelado; usar el lanzador de la rama actualizado y los cuatro recursos exactos del candidato. Ninguna prueba física acreditada.
