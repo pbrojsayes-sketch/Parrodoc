@@ -1,0 +1,40 @@
+name: RC1 M2 local launcher audit
+on:
+  push:
+    branches: [rc1-m2-seguridad]
+    paths:
+      - 'auditoria/m2/preparar-pruebas.ps1'
+      - '.github/workflows/rc1-m2-local-launcher.yml'
+permissions:
+  contents: read
+jobs:
+  prepare-windows:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - name: Validate isolated preparation and rejection of altered file
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $script = Join-Path $PWD 'auditoria/m2/preparar-pruebas.ps1'
+          $before = @(Get-ChildItem ([IO.Path]::GetTempPath()) -Directory -Filter 'ParroDoc-RC1-M2-test-*' | Select-Object -ExpandProperty FullName)
+          & $script -Source $PWD -PrepareOnly
+          $new = @(Get-ChildItem ([IO.Path]::GetTempPath()) -Directory -Filter 'ParroDoc-RC1-M2-test-*' | Where-Object {$before -notcontains $_.FullName})
+          if($new.Count -ne 1) {throw 'Expected a new isolated folder'}
+          $root = $new[0].FullName
+          $receipt = Get-Content (Join-Path $root 'preparation.json') -Raw | ConvertFrom-Json
+          if($receipt.status -ne 'PREPARED_NOT_TESTED') {throw 'Incorrect preparation status'}
+          if(@(Get-ChildItem (Join-Path $root 'site') -File).Count -ne 4) {throw 'Unexpected served assets'}
+          if(@(Get-ChildItem (Join-Path $root 'browser-profile') -Force).Count -ne 0) {throw 'Profile not empty'}
+          $fixture = Join-Path $root 'altered'
+          New-Item -ItemType Directory -Path $fixture | Out-Null
+          Copy-Item (Join-Path $root 'site/*') $fixture
+          Add-Content (Join-Path $fixture 'index.html') 'altered fixture'
+          $rejected = $false
+          try { & $script -Source $fixture -PrepareOnly } catch { if($_.Exception.Message -like 'Integrity mismatch:*') {$rejected=$true} else {throw} }
+          if(-not $rejected) {throw 'Altered file was accepted'}
+          Write-Host 'Preparation and altered-file rejection verified. No physical device or interactive browser tested.'
