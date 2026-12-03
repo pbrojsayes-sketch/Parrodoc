@@ -28,7 +28,7 @@ Estados permitidos: PENDIENTE, PASS, FAIL, NO REPRODUCIDO, NO APLICA, BLOQUEADO.
 | F07 | PENDIENTE | PENDIENTE | Operador confirma bloqueo automático con opciones 2, 5 y 10 minutos y conservación de datos. Sin medición de tiempos; falta cuantificar margen temporal conforme al protocolo. Validación funcional satisfactoria. |
 | F08 | PASS | PENDIENTE | Operador confirma 5/5: sesión abierta tras 45 s minimizada, bloqueo tras 70 s minimizada y al regresar de suspensión, desbloqueo correcto y conservación de registros, fotos y expediciones. |
 | F09 | PASS | PENDIENTE | Operador confirma 7/7: limpieza de fotos, historial/ficha integral, vistas previas, búsquedas y corrección no guardada; nuevo acceso exige contraseña y datos archivados intactos. |
-| F10 | PENDIENTE | PENDIENTE | Incidencia de entorno: tras reiniciar servidor local, Edge muestra creación de archivo protegido; ruta temporal existe con Profile 1/IndexedDB, pero no se confirma acceso al archivo previo. Pendiente localizar perfil/origen correcto; no crear archivo ni restaurar todavía. |
+| F10 | PENDIENTE | PENDIENTE | Incidencia de entorno: Edge Profile 1 temporal y Default habitual muestran creación de archivo protegido. Carpetas IndexedDB del origen encontradas, contenido no confirmado. Se propone continuar en Chrome con respaldo F05 en archivo de pruebas nuevo, conservando Edge intacto. |
 | F11 | PENDIENTE | PENDIENTE | — |
 | F12 | PENDIENTE | PENDIENTE | — |
 | F13 | PENDIENTE | PENDIENTE | — |
@@ -133,3 +133,6 @@ El titular declara verificadas las siete comprobaciones de F09: limpieza de foto
 
 ### C06 — F10: incidencia de acceso al entorno Windows
 Capturas del operador muestran ERR_CONNECTION_REFUSED con servidor detenido, posteriormente pantalla de creación de archivo protegido tras reiniciar servidor. La comprobación de Default no encuentra esa carpeta; búsqueda de solo lectura encuentra Profile 1/IndexedDB en el directorio temporal original. Al intentar abrir Profile 1 persiste pantalla de creación. Existencia de IndexedDB no prueba presencia del archivo protegido. Pendiente identificar perfil y origen, sin afirmar pérdida ni defecto de aplicación. No se autoriza crear archivo nuevo ni restaurar sobre almacenamiento original. F10 no ejecutada; F02–F06/F08/F09 conservan resultados históricos, F01/F07 pendientes. Candidato intacto.
+
+### C06 — F10: segundo perfil localizado, recuperación alternativa
+Búsqueda de solo lectura del operador identifica IndexedDB del origen localhost:18765 en perfil temporal Profile 1 y Edge habitual Default (ruta http_127.0.0.1_18765.indexeddb.leveldb). Captura posterior confirma que Default también muestra creación de archivo protegido. No se acredita pérdida ni causa. Se indica conservar ambos perfiles intactos y preparar Chrome como entorno separado; restaurar respaldo F05 únicamente sobre un archivo ficticio nuevo, con verificación previa y respaldo preventivo. Restauración aún no ejecutada ni acreditada como F13. Registrar continuidad y recuentos antes de retomar F10. Sin cambios de código.
