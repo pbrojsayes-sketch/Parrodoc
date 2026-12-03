@@ -328,3 +328,31 @@ test('M2 bloqueo automático durante edición o busy elimina borrador sin persis
  expect(await page.evaluate(()=>{ $('person').value='BORRADOR FICTICIO';$('act').value='TEXTO FICTICIO';$('revReason').value='MOTIVO FICTICIO';$('parish').value='INSTITUCIÓN FICTICIA';busy=true;try{lastActivity=Date.now()-m2IdleLimit;idleCheck();return {pending:pendingLock,hidden:$('form').hidden,clean:['person','act','revReason','parish'].every(k=>!$(k).value),baseline:baseline==='' }}finally{busy=false;lockVault()}})).toEqual({pending:true,hidden:true,clean:true,baseline:true});
  await expect(page.locator('#gateStatus')).toContainText('cambios sin guardar');expect(await page.evaluate(()=>storageGet())).toBe(before);
 });
+
+test('M2 inventario real de persistencia: ningún CryptoKey ni credencial o partida en claro',async({page})=>{
+ const p='credencial ficticia exclusiva 123',marker='PARTIDA FICTICIA CONFIDENCIAL 78261';
+ await page.goto('http://127.0.0.1:8765/');await page.locator('#secret').fill(p);await page.locator('#repeatSecret').fill(p);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
+ const result=await page.evaluate(async({p,marker})=>{
+ const row={id:'fixture-inventory',sacrament:'baptism',...Object.fromEntries(recordKeys.map(k=>[k,marker]))};
+ await persistRows([row]);await photoWrite(row.id,{items:[{id:'fixture-photo',kind:photoKinds[0],data:'data:image/png;base64,AA=='}],removed:[]},null);
+ const key=vaultKey,raw=await storageGet(),json=await makeBackup('respaldo ficticio independiente'),pdoc=await (await blockEncode('respaldo ficticio independiente')).text();
+ let exportDenied=false;try{await crypto.subtle.exportKey('raw',key)}catch{exportDenied=true}
+ const db=await photoDB();const entries=await new Promise((resolve,reject)=>{const tx=db.transaction('encrypted'),store=tx.objectStore('encrypted'),q=store.openCursor(),items=[];q.onsuccess=()=>{const c=q.result;if(c){items.push([c.key,c.value]);c.continue()}else resolve(items)};q.onerror=()=>reject(q.error)});
+ const containsKey=x=>x instanceof CryptoKey||(x&&typeof x==='object'&&!ArrayBuffer.isView(x)&&!(x instanceof ArrayBuffer)&&Object.values(x).some(containsKey));
+ const ls=Object.entries(localStorage),ss=Object.entries(sessionStorage);
+ const serialized=JSON.stringify({ls,ss,entries,json,pdoc});
+ const cacheNames=await caches.keys(),cachePaths=[];for(const name of cacheNames){for(const req of await (await caches.open(name)).keys())cachePaths.push(new URL(req.url).pathname)}
+ const vault=JSON.parse(raw),photo=entries.find(([k])=>k===photoKey(photoSet(),row.id))?.[1];
+ const result={nonextractable:!key.extractable,exportDenied,noCryptoKey:!entries.some(([,v])=>containsKey(v)),noPlain:!serialized.includes(marker)&&!serialized.includes(p)&&!serialized.includes('data:image/png;base64,AA=='),vaultCipher:typeof vault.ciphertext==='string'&&bytes(vault.iv).length===12,photoCipher:photo?.ct instanceof Uint8Array&&bytes(photo.iv).length===12,knownKeys:entries.every(([k])=>k===storageKey||k==='@photo-revision'||k===photoKey(photoSet(),row.id)),staticCache:cachePaths.every(k=>['/','/index.html','/manifest.webmanifest','/icon.svg'].includes(k)),noSessionStorage:ss.length===0};
+ lockVault();return {...result,locked:!vaultKey&&vaultRaw===null&&vaultRows.length===0}
+ },{p,marker});
+ expect(result).toEqual({nonextractable:true,exportDenied:true,noCryptoKey:true,noPlain:true,vaultCipher:true,photoCipher:true,knownKeys:true,staticCache:true,noSessionStorage:true,locked:true});
+});
+
+test('M2 estimación de almacenamiento limpia su buffer temporal',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/');
+ expect(await page.evaluate(()=>{
+ const original=enc.encode;let buffer;enc.encode=function(...args){buffer=original.apply(this,args);return buffer};
+ try{const size=storageBytes({fixture:'dato privado ficticio'});return {size:size>0,clean:buffer.every(x=>x===0)}}finally{enc.encode=original}
+ })).toEqual({size:true,clean:true});
+});
