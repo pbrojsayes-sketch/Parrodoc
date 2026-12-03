@@ -20,7 +20,7 @@ Estados permitidos: PENDIENTE, PASS, FAIL, NO REPRODUCIDO, NO APLICA, BLOQUEADO.
 | Caso | Computadora | Android | Evidencias / incidencia |
 |---|---|---|---|
 | F01 | PENDIENTE | PENDIENTE | Dos bautismos visibles en panel; titular confirma mediante lista de control creación, foto, bloqueo/desbloqueo y conservación. Titular confirma conservación al cerrar y reabrir al 100%. Pendiente inspección de estructura local prevista por protocolo. |
-| F02 | PENDIENTE | PENDIENTE | — |
+| F02 | PENDIENTE | PENDIENTE | Operador confirma desbloqueo correcto, conservación de dos partidas y expedición. Pendientes rechazo de contraseñas erróneas, retrasos progresivos y conservación de foto en este escenario. |
 | F03 | PENDIENTE | PENDIENTE | Panel muestra una expedición activa; titular informa impresión física. Faltan comprobaciones explícitas de las seis operaciones sin reauth y repetición offline. |
 | F04 | PENDIENTE | PENDIENTE | — |
 | F05 | PENDIENTE | PENDIENTE | — |
@@ -73,3 +73,6 @@ Captura del panel principal en conversación: 2 registros totales, 2 sacramental
 
 ## Confirmación de persistencia tras cierre — Windows
 El titular confirma en conversación «conservación al cerrar la aplicación al 100», en respuesta al procedimiento de cierre y reapertura en el mismo perfil, desbloqueo y comprobación de dos partidas, fotografía y expedición. Resultado funcional reportado satisfactorio; no se recibió captura adicional de reapertura. F01 conserva estado PENDIENTE únicamente por inspección de metadatos/estructura local del protocolo y datos exactos de entorno. No se modifica código ni clasificación de matriz. Próximo caso F02: retrasos progresivos y conservación ante contraseña errónea.
+
+## Avance F02 — Windows
+Resultados declarados por el titular mediante lista de control: 3/6 comprobaciones verificadas (desbloqueo con contraseña correcta, conservación de dos partidas, conservación de expedición). 3/6 pendientes (rechazo de contraseñas incorrectas, aparición de retrasos progresivos, conservación de fotografía). No se han comunicado tiempos observados ni fallo reproducido. Mantener F02 PENDIENTE hasta completar las comprobaciones; no inferir que los intentos incorrectos se realizaron. Sin modificación de código, candidato congelado ni matriz.
