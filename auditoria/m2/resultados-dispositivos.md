@@ -35,7 +35,7 @@ Estados permitidos: PENDIENTE, PASS, FAIL, NO REPRODUCIDO, NO APLICA, BLOQUEADO.
 | F14 | PASS | PENDIENTE | Windows Chrome: operador confirma 13/13 controles de cambio de contraseña maestra, respaldo previo y preventivo independiente, bloqueo de ambas pestañas, rechazo de clave anterior, acceso con nueva, conservación de datos y validez de respaldo histórico con su clave original. |
 | F15 | PASS | PENDIENTE | Windows Chrome: operador confirma 11/11 controles en copia desechable independiente, cancelación intacta, autenticación y respaldo preventivo, confirmación escrita, eliminación lógica persistente, respaldo externo válido y archivo habitual conservado. |
 | F16 | PENDIENTE | PENDIENTE | PASS histórico f9077da no ratificado: falta declaración original del operador; no acreditado hasta confirmación explícita. |
-| F17 | PENDIENTE | PENDIENTE | — |
+| F17 | PENDIENTE | PENDIENTE | Procedimiento externo preparado: f17-capacidad.py y guia-F17-Windows.md. Ningún lote ni restauración física acreditados. |
 | F18 | PENDIENTE | PENDIENTE | — |
 | F19 | BLOQUEADO | BLOQUEADO | V3 no activada; requisito 066 incompleto. |
 
@@ -172,3 +172,6 @@ El titular confirma las nueve comprobaciones de F16: entorno desechable, dos pes
 
 ### C06 — revisión de procedencia F16 (2026-12-04)
 Se conserva el registro histórico y commit f9077da, que atribuían nueve controles al operador. La revisión del contexto conversacional disponible no recuperó la declaración original del titular para F16; sí consta F15, que es una prueba distinta. Por instrucción expresa del titular, no basta una afirmación anterior del asistente. F16 pasa a PENDIENTE de ratificación, no FAIL. No se presume que la interrupción ocurriera antes del commit ni se exige repetir si el operador confirma los resultados originales. Windows: 13 PASS funcionales (F02–F06 y F08–F15), F01/F07 parciales, F16–F18 pendientes y F19 bloqueado. Se mantiene matriz 14 V/15 P/1 B. F17 puede prepararse y ejecutarse en perfil independiente sin afectar F15 ni el archivo habitual. No se acredita ninguna prueba nueva.
+
+### C06 — preparación automatizada F17 (2026-12-04)
+Verificación inicial: candidato c22bebe intacto; CI309 (47358004785), commit f9077da, logs directos 68 auditoría + 144 formularios + 141 Playwright = 353/353. F16 ratificación pendiente (ad6a42f). Generador externo bdfbff1, guardas 3938280, guía cd60447; solo auditoría, sin código funcional. Perfil nuevo F17 distinto de habitual/F15, verificación de cuatro blobs, lotes acumulados 10/50/100 con una foto sintética cada uno; búsqueda, desbloqueo, respaldo, verificación, tamaño, cuota y digest. Restauraciones reales manuales con sentinela, conservación del preventivo, tiempos del operador y comprobación posterior del digest por formato. Preparación revisada estáticamente, ejecución del generador y mediciones físicas pendientes; no se suma ninguna prueba a 353. No se cambia matriz 14 V/15 P/1 B. Próximo: primera ejecución de 10 partidas, ratificar F16 y revisar informes; no saltar a 50 hasta comprobar ambos formatos. F18/F01/F07 y Android continúan pendientes. Sin correlativos, V3, migración, fusión ni despliegue.
