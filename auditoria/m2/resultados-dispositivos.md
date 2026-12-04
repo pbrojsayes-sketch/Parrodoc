@@ -29,7 +29,7 @@ Estados permitidos: PENDIENTE, PASS, FAIL, NO REPRODUCIDO, NO APLICA, BLOQUEADO.
 | F08 | PASS | PENDIENTE | Operador confirma 5/5: sesión abierta tras 45 s minimizada, bloqueo tras 70 s minimizada y al regresar de suspensión, desbloqueo correcto y conservación de registros, fotos y expediciones. |
 | F09 | PASS | PENDIENTE | Operador confirma 7/7: limpieza de fotos, historial/ficha integral, vistas previas, búsquedas y corrección no guardada; nuevo acceso exige contraseña y datos archivados intactos. |
 | F10 | PASS | PENDIENTE | Windows Chrome, tras restauración JSON F05: operador confirma 7/7 comprobaciones de archivo compartido, bloqueo bidireccional y en segundo plano, descarte remoto de borrador, nueva autenticación y conservación de datos. Incidencia Edge sigue sin causa confirmada. |
-| F11 | PENDIENTE | PENDIENTE | — |
+| F11 | PENDIENTE | PENDIENTE | Operador informa cierre/bloqueo al intentar agregar partida con dos pestañas Chrome, aviso de cambios sin archivar y rechazo de edición directa de documento archivado. Pendiente distinguir guardado, bloqueo y recarga; comprobar conteos y usar flujo específico de corrección. |
 | F12 | PENDIENTE | PENDIENTE | — |
 | F13 | PENDIENTE | PENDIENTE | Evidencia parcial: operador confirma restauración JSON F05 en Chrome, recuperación de partidas, fotos, expediciones, institución y desbloqueo. No acredita aún protocolo completo F13; falta verificar escenarios restantes. |
 | F14 | PENDIENTE | PENDIENTE | — |
@@ -142,3 +142,6 @@ El operador confirma explícitamente 6/6 comprobaciones: restauración completad
 
 ### C06 — F10 Windows (Chrome) aprobada
 El titular confirma las siete comprobaciones de F10 en dos pestañas Chrome: mismo archivo, bloqueo A→B y B→A, coordinación con pestaña en segundo plano, descarte de borrador remoto, contraseña exigida en ambas y conservación de registros, fotografías y expediciones. PASS funcional según declaración del operador, sin captura o medición independiente. La recuperación JSON previa permite continuidad de las pruebas; no acredita recuperación del almacenamiento Edge original. F02–F06, F08–F10 PASS: 8/18 Windows; F01, F07 y F13 parciales. Android pendiente. Próximo F11: conflicto de estado obsoleto y cancelación de operaciones sensibles. Candidato intacto; matriz sin reclasificación. Sin correlativos, migración principal, fusión ni publicación.
+
+### C06 — F11 Windows Chrome: incidencia durante prueba
+Operador informa que al intentar agregar una partida con dos pestañas abiertas se cerraba y no permitía abrir; en B observa cambios sin archivar y al intentar guardar modificación recibe mensaje de que la edición se incorporará en etapa posterior. Captura muestra diálogo nativo Chrome de confirmación de recarga por cambios no guardados. Código congelado contiene guardia beforeunload/dirty y rechazo de edición directa de documentos archivados; no prueba por sí solo el flujo de corrección formal ni conflicto de concurrencia. Pendiente confirmar si nueva partida se archivó, reproducir con pasos controlados y distinguir recarga de bloqueo. No se acredita F11 ni se modifica candidato.
