@@ -9,7 +9,6 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import re
 import struct
 import subprocess
 import sys
@@ -91,15 +90,16 @@ def save_report(path, data):
 def stamp():
     return dt.datetime.now().strftime("%Y%m%d-%H%M%S-%f")
 
-def main():
+def main(argv=None, *, headless=False):
     parser = argparse.ArgumentParser()
     parser.add_argument("target", nargs="?", type=int, choices=(10, 50, 100))
     parser.add_argument("--verify", choices=("json", "pdoc"))
     parser.add_argument("--open", action="store_true")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     require(args.open or args.target, "Choose 10, 50, 100 or --open")
     require(not (args.open and (args.target or args.verify)), "--open is separate")
     require(os.name == "nt", "Windows only")
+    require(not headless or os.environ.get("GITHUB_ACTIONS") == "true", "Headless mode reserved for CI")
     verify_server()
     root, chrome = workspace(), chrome_path()
     profile, out = root / "perfil-chrome", root / "evidencias"
@@ -151,7 +151,7 @@ def main():
               "date": dt.datetime.now().isoformat(), "physical_status": "MEASURED_NOT_CERTIFIED"}
     with sync_playwright() as pw:
         context = pw.chromium.launch_persistent_context(
-            str(profile), executable_path=str(chrome), headless=False,
+            str(profile), executable_path=str(chrome), headless=headless,
             accept_downloads=True, args=["--no-first-run"])
         try:
             page = context.pages[0] if context.pages else context.new_page()
@@ -208,6 +208,7 @@ def main():
             phase = "initial guard"
             initial = snapshot()
             require(initial["all_fictitious"], "Unexpected archive content; no writes allowed")
+            require(not unexpected, "Unexpected dialog before writes")
             if create:
                 require(initial["rows"] == 0 and initial["photos"] == 0, "New archive not empty")
                 page.locator('[data-view="settings"]').click()
@@ -231,6 +232,7 @@ def main():
                 require(result["match"], "Restored content differs from baseline")
                 print("Content digest and counts match baseline.")
                 return
+            require(not unexpected, "Unexpected dialog before generation")
             require(initial["rows"] == previous and initial["photos"] == previous,
                     "Unexpected starting count; stop without adding records")
             if previous:
