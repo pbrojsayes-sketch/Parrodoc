@@ -131,6 +131,13 @@ def main():
             "Cancelled")
     secret = getpass.getpass("Fictitious F17 master password (12-128 chars): ")
     require(12 <= len(secret) <= 128, "Invalid password length")
+    restoration_seconds = None
+    if args.verify:
+        require(input("Confirm that you created a sentinel record AFTER the backup, restored the selected format, and saved the preventive backup externally. Type RESTORED: ").strip() == "RESTORED", "Restoration not declared")
+        elapsed = input("Observed restoration seconds (from final confirmation to lock; blank if not measured): ").strip()
+        if elapsed:
+            restoration_seconds = float(elapsed.replace(",", "."))
+            require(0 < restoration_seconds < 86400, "Invalid duration")
     backup_secret = None
     if not args.verify:
         backup_secret = getpass.getpass("Fictitious backup password (12-128 chars): ")
@@ -161,6 +168,7 @@ def main():
             require(response is not None and blob_hash(response.body()) == BLOBS["index.html"],
                     "Browser response is not the frozen index")
             expect(page.locator("#gate")).to_be_visible()
+            expect(page.locator("#unlock")).to_be_enabled()
             page.wait_for_function("!busy")
             create = "Crear archivo" in page.locator("#unlock").inner_text()
             require(not create or (target == 10 and not args.verify),
@@ -215,6 +223,8 @@ def main():
             if args.verify:
                 baseline = json.loads(baseline_file.read_text(encoding="utf-8"))
                 result.update({"format": args.verify, "observed": initial,
+                               "operator_declared_restoration": True,
+                               "operator_restoration_s": restoration_seconds,
                                "match": initial == baseline["snapshot"]})
                 save_report(out / ("F17-%d-verify-%s-%s.json" %
                                   (target,args.verify,stamp())), result)
@@ -248,6 +258,10 @@ def main():
                 expect(page.locator("#photoList .photoTile")).to_have_count(1)
                 page.wait_for_function("!busy")
                 require(not unexpected,"Unexpected dialog; stopped")
+                if n%10==0:
+                    usage = page.evaluate("navigator.storage.estimate()")
+                    require(not usage.get("quota") or usage.get("usage",0)/usage["quota"] < 0.8,
+                            "Storage quota warning; stop")
                 if n%10==0:
                     print("Archived",n,"of",target,flush=True)
             result["generation_s"] = round(time.perf_counter()-t,3)
