@@ -1,5 +1,5 @@
 # C07 — Dictamen previo a decisión sobre recuperación V3
-Fecha: 2026-12-06. Candidato funcional congelado c22bebe5f57dd716e31cfc1e964ee11e71a47faf. Estado: revisión técnica realizada, decisión del titular pendiente. No habilita V3 ni migración.
+Fecha: 2026-12-06. Candidato funcional congelado c22bebe5f57dd716e31cfc1e964ee11e71a47faf. Estado: decisión expresa del titular registrada; C07 concluida por aplazamiento, no por cumplimiento integral. No habilita V3 ni migración.
 
 ## Evidencia comprobada
 - CI331, ejecución 47711969603, job 146279523075: 68 auditoría + 144 formularios + 141 Playwright = 353/353. Los logs contienen pruebas 127 y 128 de transaccion-v3.spec.cjs aprobadas (424 y 379 ms), correspondientes a las pruebas históricas 99–100.
@@ -16,3 +16,6 @@ B. Aplazar explícitamente a fase 4 (081–100, cambio y recuperación de contra
 
 ## Puerta de decisión
 Se requiere aprobación expresa A o B por el titular. No se presupone autorización de integrar ni aceptar aplazamiento por cierre C06 o exclusión Android. Si B, incorporar 066/069 y F19 a criterios de reanudación de fase 4, revisar individualmente la matriz 051–080 con evidencia Windows y efectuar C08 (regresión final y dictamen). Si A, preparar intervención separada y nuevas pruebas antes de sustituir candidato. Por ahora 14 V/15 P/1 B sin reclasificar. Sin correlativos, migración principal, fusión ni publicación.
+
+## Decisión expresa del titular — 2026-12-06
+El titular aprueba: «Apruebo trasladar la integración de V3 y la resolución del requisito 066 a la fase 4. Continuemos con C08, la regresión final y el cierre condicionado de la fase 3.» Se adopta alternativa B. C07 concluida como decisión de alcance, no como resolución técnica de 066: 066=B, 069=P, F19 bloqueada. Trasladar a fase 4 (081–100) y comprobar también autenticación adicional, invalidación y funcionamiento offline de la recuperación. Mantener candidato c22bebe y restricciones. No activar migración principal ni V3, fusionar o publicar. Se autoriza C08 y el cierre condicionado, sujeto a regresión y dictamen individual; no cierre integral del módulo ni autorización de producción.
