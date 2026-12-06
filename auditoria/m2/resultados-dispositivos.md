@@ -5,9 +5,9 @@ Base congelada: c22bebe5f57dd716e31cfc1e964ee11e71a47faf. Protocolo: [protocolo-
 ## Entorno
 | Dato | Computadora | Android |
 |---|---|---|
-| Modelo y versión del sistema operativo | Pendiente | Pendiente |
-| Navegador y versión | Pendiente | Pendiente |
-| Fecha y hora local | Pendiente | Pendiente |
+| Modelo y versión del sistema operativo | Windows 11 (declarado por operador); compilación exacta no registrada | No ejecutado |
+| Navegador y versión | Edge inicial (versión no registrada); Chrome 158.0.0.0 según baseline F17 | No ejecutado |
+| Fecha y hora local | Campaña 3–4 diciembre 2026; consolidación 6 diciembre | No ejecutado |
 | Origen aislado (URL local) | http://127.0.0.1:18765/ (captura aportada) | Pendiente |
 | Modo navegador/PWA standalone | Edge; instalación PWA en ventana independiente confirmada por captura del operador | Pendiente |
 | Service worker y funcionamiento offline | Recursos offline preparados; F04 PASS funcional en PWA con servidor detenido y red desconectada según evidencias del operador | Pendiente |
@@ -55,9 +55,9 @@ Estados permitidos: PENDIENTE, PASS, FAIL, NO REPRODUCIDO, NO APLICA, BLOQUEADO;
 ## Medición de capacidad F17
 | Dispositivo | Registros | Fotos | Tamaño respaldo JSON/PDOC | Desbloqueo | Respaldo | Restauración | Resultado |
 |---|---:|---:|---|---|---|---|---|
-| PC | 10 | — | — | — | — | — | PENDIENTE |
-| PC | 50 | — | — | — | — | — | PENDIENTE |
-| PC | 100 | — | — | — | — | — | PENDIENTE |
+| PC | 10 | 10 | 186067 / 187910 bytes | 0.176 s | 0.639 / 0.532 s | JSON ≈2 s (estimado; null en verify); PDOC 2 s medido | Baseline y ambos verify cotejados |
+| PC | 50 | 50 | 928423 / 937154 bytes | 0.177 s | 0.779 / 0.610 s | Tiempos no recuperados | Baseline cotejado; restauraciones declaradas, verify no localizados; 23 residuos |
+| PC | 100 | 100 (declaradas) | No disponible | No disponible | No disponible | 2 / 2 s declarados | Funcional según operador; baseline y verify no localizados |
 | Android | 10 | — | — | — | — | — | NO EJECUTADO (FUERA DE ALCANCE) |
 | Android | 50 | — | — | — | — | — | NO EJECUTADO (FUERA DE ALCANCE) |
 | Android | 100 | — | — | — | — | — | NO EJECUTADO (FUERA DE ALCANCE) |
@@ -211,3 +211,6 @@ Capturas aportadas por operador: búsqueda recursiva en ParroDoc-Pruebas-F17 sol
 
 ### C06 — decisión del titular: cierre funcional Windows y exclusión Android (2026-12-06)
 El titular dispone explícitamente terminar las pruebas funcionales de Windows y no ejecutar la campaña física Android, pues el uso ordinario será en PC y el teléfono solo ante emergencia. Se acepta F17 como aprobación funcional por declaración del operador, evidencia documental parcial: no se recuperaron baseline 100 y cuatro verify 50/100, no se resuelve discrepancia entre declaraciones y guardas del generador; conservar hallazgo de 23 residuos fotográficos, persistencia no concedida, tiempo JSON 10 estimado e incidencia Edge previa sin causa confirmada. No repetir pruebas por defecto, no eliminar datos ni fabricar informes. 18/18 etapas de prueba funcional ejecutable comunicadas (17 PASS plenamente acreditadas en su alcance, F17 PASS funcional con documentación parcial); F19 bloqueada por 066, excluida del denominador. Android F01–F19 no ejecutadas por cambio de alcance; no FAIL, no PASS, no NO APLICA técnico. No afirmar funcionamiento, seguridad ni compatibilidad en móvil, incluso para emergencias. Antes de usar datos reales en Android, se recomienda validación mínima de acceso, consulta, bloqueo y respaldo/restauración con datos ficticios y verificar que no se presupone sincronización automática PC-móvil. C06 cerrada funcionalmente con limitaciones documentales; matriz 14 V/15 P/1 B permanece hasta revisión individual. C07 requiere decisión explícita sobre 066; C08 posterior. Sin cambios funcionales, correlativos, V3, migración principal, fusión ni publicación.
+
+### C08 — consolidación de ficha F17 (2026-12-06)
+Se completan campos de tabla con medidas de baseline y declaraciones existentes, sin recrear informes faltantes. Cierre funcional autorizado conserva limitaciones. Android no ejecutado. F19/066 se aplazan a fase 4 por decisión expresa C07. Revisiones individuales en matriz-consolidada-051-080.md: 20 V/9 P/1 B. No implica uso productivo ni modificación de candidato.
