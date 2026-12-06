@@ -1,5 +1,5 @@
 # Protocolo de validación física — RC1 M2 fase 3
-Estado: preparado, NO ejecutado en dispositivos físicos. Base congelada: c22bebe5f57dd716e31cfc1e964ee11e71a47faf, rama rc1-m2-seguridad; CI264 47152532738, 68+144+141=353 aprobadas. No usar datos parroquiales reales. No publicar, fusionar, activar V3 ni correlativos.
+Estado vigente (2026-12-06): campaña funcional Windows concluida con limitaciones; Android no ejecutado, fuera del alcance obligatorio por decisión del titular. Base congelada: c22bebe5f57dd716e31cfc1e964ee11e71a47faf, rama rc1-m2-seguridad; CI264 47152532738, 68+144+141=353 aprobadas. No usar datos parroquiales reales. No publicar, fusionar, activar V3 ni correlativos.
 
 ## A. Preparar entorno aislado
 - Obtener exclusivamente el ZIP del commit congelado: https://github.com/pbrojsayes-sketch/Parrodoc/archive/c22bebe5f57dd716e31cfc1e964ee11e71a47faf.zip (autenticación GitHub si corresponde). Descomprimir en una carpeta nueva. Conservar ZIP original y anotar SHA; opcionalmente calcular hashes SHA256 de los cuatro archivos.
@@ -12,7 +12,7 @@ Estado: preparado, NO ejecutado en dispositivos físicos. Base congelada: c22beb
 - En cada dispositivo usar credenciales ficticias diferentes y no incluirlas en capturas, logs ni informe. Sustituir valores institucionales precargados por datos ficticios antes de generar documentos. Crear 2 partidas de bautismo con nombres FICTICIO A y B, referencias distintas, imagen propia no personal (p. ej. PNG generado en Paint con la palabra PRUEBA), y un documento administrativo ficticio. Registrar conteos iniciales y resultados.
 
 ## B. Matriz de ejecución
-Estado inicial de TODOS los casos: PENDIENTE. Realizar cada caso en computadora y Android cuando aplique. Evidencia: capturas antes/después, cronómetro externo para tiempos, versión de navegador/SO, resumen observado. No fotografiar contraseñas o datos reales. No considerar una simulación de CI como prueba física.
+Estado inicial histórico de TODOS los casos: PENDIENTE. Alcance vigente: Windows como plataforma principal; Android no ejecutado por decisión del titular, procedimiento móvil conservado como referencia opcional. Consultar resultados-dispositivos.md para estados actuales. Evidencia: capturas antes/después, cronómetro externo para tiempos, versión de navegador/SO, resumen observado. No fotografiar contraseñas o datos reales. No considerar una simulación de CI como prueba física.
 
 | ID | Requisitos | Procedimiento | Resultado esperado |
 |---|---|---|---|
@@ -75,3 +75,6 @@ Base c22bebe; 353 pruebas aprobadas. Las evidencias Windows 6/7 corresponden a b
 
 ### Evidencia vigente Windows 8
 [Ejecución 8](https://github.com/pbrojsayes-sketch/Parrodoc/actions/runs/47154502875) exitosa: index.html 9dcab42825ad59fa7fa519b482cb986fb1cffd48, sw.js 877d02af265a08be00c037a1c9096d33be94bc1b, manifest.webmanifest 1ccd9a9e9ea138071c3aeda76606fd41a6438ff1, icon.svg dc2784a2c0d850f92d5bdd69b926d15ecceb70cc. Cuatro blobs exactos, preparación aislada y rechazo de archivo alterado. No acredita arranque interactivo ni instalación física.
+
+### Cambio de alcance autorizado — 2026-12-06
+El titular decide cerrar campaña funcional Windows y excluir pruebas físicas Android obligatorias. Se conserva el protocolo móvil para eventual validación futura, no como requisito de C06. F17 aprobado funcionalmente según operador con documentación parcial e incidencias abiertas; F19 bloqueada. No declarar compatibilidad móvil ni sincronización automática de datos; antes de un eventual uso real en móvil se recomienda comprobar mínimamente con datos ficticios. No alterar criterios históricos ni promover requisitos sin revisión individual.
