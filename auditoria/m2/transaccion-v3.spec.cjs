@@ -195,3 +195,71 @@ test('V3 D02 preparación de cambio valida credenciales independientes y conserv
  expect(result).toEqual({checks:Array(10).fill(true),short:true,maximum:true,oldDenied:true,backupDenied:true,damagedDenied:true,unchanged:true,recovery:true,noPlain:true,productionUntouched:true});
  }finally{await context.setOffline(false)}
 });
+
+const d03Scripts=['prototipo-browser.js','migracion-experimental-d03.js'].map(x=>fs.readFileSync(path.join(__dirname,x),'utf8'));
+async function d03Load(page){for(const content of d03Scripts)await page.addScriptTag({content})}
+for(const format of ['json','pdoc'])test('V3 D03 importación '+format+' verificada, reapertura y reversión sin tocar V2',async({page,context})=>{
+ const p='credencial ficticia vigente',backup='respaldo ficticio separado',next='nueva clave ficticia V3';
+ await page.goto('http://127.0.0.1:8765/');
+ expect(await page.evaluate(()=>typeof globalThis.experimentalMigrationD03)).toBe('undefined');
+ await page.locator('#secret').fill(p);await page.locator('#repeatSecret').fill(p);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
+ await d03Load(page);
+ const input=await page.evaluate(async({format,backup})=>{
+ const base=Object.fromEntries(recordKeys.map(k=>[k,'Ficticio '+k])),cfg={parish:'Institución ficticia D03',logo:'',letterhead:true};
+ const sac={...base,id:'d03-sac',sacrament:'baptism'},admin={...base,id:'d03-admin',sacrament:'prebaptism'},at='2026-01-01T12:00:00.000Z';
+ for(const r of [sac,admin]){const prior={...r};r.revisions=[{kind:r===sac?sacRevKinds[0]:adminRevKinds[0],reason:'Prueba',at,before:prior}];r.expeditions=[{id:r.id+'-issue',recordId:r.id,model:r.sacrament,version:1,date:'2026-01-01',at,status:'issued',data:prior,institution:cfg,format:'letter-v1',tree:['Documento ficticio']}]}
+ await persistRows([sac,admin]);localStorage.setItem(configId,JSON.stringify(cfg));
+ await photoWrite(sac.id,{items:[{id:'d03-p1',kind:photoKinds[0],data:'data:image/png;base64,AA=='},{id:'d03-p2',kind:photoKinds[1],data:'data:image/png;base64,AQ=='}],removed:[{reason:'Prueba'}]},null);
+ const encrypted=format==='json'?await makeBackup(backup):await (await blockEncode(backup)).text();
+ return {encrypted,data:{records:archiveRead(),photos:await photoExport(),institution:backupConfig(),'security-history':[]},raw:await storageGet(),keys:await storageKeys(),photo:await rcPhotoRevision(),cfg:localStorage.getItem(configId),name:'parrodoc-d03-'+crypto.randomUUID()};
+ },{format,backup});
+ await page.locator('#lockNow').click();await expect(page.locator('#gate')).toBeVisible();
+ await context.setOffline(true);
+ try{
+ const migrated=await page.evaluate(async({input,format,backup,next})=>{
+ const lab=await experimentalMigrationD03.openLab(input.name);
+ try{const blob=new Blob([input.encrypted]),initial=await lab.seed(format,blob,backup),stage=await lab.prepare(backup,next,next);
+ const cancelled=await lab.commit(stage,backup,next,true,true),preserved=JSON.stringify(await lab.read())===JSON.stringify(initial);
+ const committed=await lab.commit(stage,backup,next,true),state=await lab.read();
+ return {cancelled,preserved,committed,mode:state.mode,source:state.source.encrypted===input.encrypted,recovered:await experimentalV3.recover(state.candidate,next),noPlain:![backup,next,'Institución ficticia D03'].some(x=>JSON.stringify(state).includes(x)),unchanged:await storageGet()===input.raw&&JSON.stringify(await storageKeys())===JSON.stringify(input.keys)&&await rcPhotoRevision()===input.photo&&localStorage.getItem(configId)===input.cfg};
+ }finally{lab.close()}
+ },{input,format,backup,next});
+ expect(migrated).toEqual({cancelled:false,preserved:true,committed:true,mode:'v3',source:true,recovered:input.data,noPlain:true,unchanged:true});
+ // Reopen the same isolated DB without relying on the previous JS object.
+ const restored=await page.evaluate(async({input,backup,next})=>{
+ const lab=await experimentalMigrationD03.openLab(input.name);
+ try{const state=await lab.read(),aborted=await lab.rollback(state.revision,backup,next,true,true),preserved=JSON.stringify(await lab.read())===JSON.stringify(state);
+ const done=await lab.rollback(state.revision,backup,next,true),after=await lab.read();
+ return {aborted,preserved,done,mode:after.mode,source:after.source.encrypted===input.encrypted,candidate:JSON.stringify(after.candidate)===JSON.stringify(state.candidate),stale:await lab.rollback(state.revision,backup,next,true),unchanged:await storageGet()===input.raw&&JSON.stringify(await storageKeys())===JSON.stringify(input.keys)&&localStorage.getItem(configId)===input.cfg};
+ }finally{lab.close()}
+ },{input,backup,next});
+ expect(restored).toEqual({aborted:false,preserved:true,done:true,mode:'legacy-restored',source:true,candidate:true,stale:false,unchanged:true});
+ }finally{await context.setOffline(false)}
+});
+
+test('V3 D03 rechaza importación alterada, credenciales y confirmación; CAS de dos pestañas',async({page,context})=>{
+ const backup='respaldo ficticio separado',next='nueva clave ficticia V3',other='otra clave ficticia V3';
+ await page.goto('http://127.0.0.1:8765/');await page.locator('#secret').fill(backup);await page.locator('#repeatSecret').fill(backup);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();await d03Load(page);
+ const input=await page.evaluate(async backup=>({encrypted:await makeBackup(backup),name:'parrodoc-d03-'+crypto.randomUUID(),raw:await storageGet()}),backup);
+ await page.locator('#lockNow').click();
+ const setup=await page.evaluate(async({input,backup,next,other})=>{
+ const lab=await experimentalMigrationD03.openLab(input.name),denied=async fn=>{try{await fn();return false}catch{return true}};
+ try{
+ const obj=JSON.parse(input.encrypted),ct=Uint8Array.from(atob(obj.ciphertext),x=>x.charCodeAt(0));ct[0]^=1;obj.ciphertext=btoa(String.fromCharCode(...ct));
+ const rejects=[await denied(()=>lab.seed('json',new Blob([JSON.stringify(obj)]),backup)),await denied(()=>lab.seed('json',new Blob([input.encrypted]),'incorrecta')),await denied(()=>lab.seed('pdoc',new Blob([input.encrypted]),backup))],empty=await lab.read()===null;
+ await lab.seed('json',new Blob([input.encrypted]),backup);
+ const a=await lab.prepare(backup,next,next),b=await lab.prepare(backup,other,other);
+ rejects.push(await denied(()=>lab.prepare(backup,backup,backup)),await denied(()=>lab.prepare(backup,next,other)),await denied(()=>lab.commit(a,backup,next,false)),await denied(()=>lab.commit({...a,candidate:b.candidate},backup,next,true)));
+ return {rejects,empty,a,b,legacy:(await lab.read()).mode==='legacy',production:await storageGet()===input.raw};
+ }finally{lab.close()}
+ },{input,backup,next,other});
+ expect(setup.rejects).toEqual(Array(7).fill(true));expect(setup.empty&&setup.legacy&&setup.production).toBe(true);
+ const second=await context.newPage();
+ try{await second.goto('http://127.0.0.1:8765/');await d03Load(second);
+ const run=(tab,stage,password)=>tab.evaluate(async({name,stage,password,backup})=>{const lab=await experimentalMigrationD03.openLab(name);try{return await lab.commit(stage,backup,password,true)}finally{lab.close()}},{name:input.name,stage,password,backup});
+ const race=await Promise.all([run(page,setup.a,next),run(second,setup.b,other)]);
+ expect(race.filter(Boolean)).toHaveLength(1);
+ const result=await second.evaluate(async({name,backup,password,raw})=>{const lab=await experimentalMigrationD03.openLab(name);try{const state=await lab.read();return {mode:state.mode,data:await experimentalV3.recover(state.candidate,password),source:state.source.encrypted.length>0,production:await storageGet()===raw}}finally{lab.close()}},{name:input.name,backup,password:race[0]?next:other,raw:input.raw});
+ expect(result).toEqual({mode:'v3',data:{records:[],photos:[],institution:null,'security-history':[]},source:true,production:true});
+ }finally{await second.close()}
+});
