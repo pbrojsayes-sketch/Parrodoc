@@ -198,6 +198,12 @@ test('V3 D02 preparación de cambio valida credenciales independientes y conserv
 
 const d03Scripts=['prototipo-browser.js','migracion-experimental-d03.js'].map(x=>fs.readFileSync(path.join(__dirname,x),'utf8'));
 async function d03Load(page){for(const content of d03Scripts)await page.addScriptTag({content})}
+async function d03Lock(page){
+ const handler=d=>d.type()==='confirm'&&d.message().includes('Si bloqueas el archivo, se descartarán')?d.accept():d.dismiss();
+ page.on('dialog',handler);
+ try{await page.locator('#lockNow').click();await expect(page.locator('#gate')).toBeVisible();expect(await page.evaluate(()=>vaultKey===null&&!pendingLock)).toBe(true)}
+ finally{page.off('dialog',handler)}
+}
 for(const format of ['json','pdoc'])test('V3 D03 importación '+format+' verificada, reapertura y reversión sin tocar V2',async({page,context})=>{
  const p='credencial ficticia vigente',backup='respaldo ficticio separado',next='nueva clave ficticia V3';
  await page.goto('http://127.0.0.1:8765/');
@@ -213,7 +219,7 @@ for(const format of ['json','pdoc'])test('V3 D03 importación '+format+' verific
  const encrypted=format==='json'?await makeBackup(backup):await (await blockEncode(backup)).text();
  return {encrypted,data:{records:archiveRead(),photos:await photoExport(),institution:backupConfig(),'security-history':[]},raw:await storageGet(),keys:await storageKeys(),photo:await rcPhotoRevision(),cfg:localStorage.getItem(configId),name:'parrodoc-d03-'+crypto.randomUUID()};
  },{format,backup});
- await page.locator('#lockNow').click();await expect(page.locator('#gate')).toBeVisible();
+ await d03Lock(page);
  await context.setOffline(true);
  try{
  const migrated=await page.evaluate(async({input,format,backup,next})=>{
@@ -241,7 +247,7 @@ test('V3 D03 rechaza importación alterada, credenciales y confirmación; CAS de
  const backup='respaldo ficticio separado',next='nueva clave ficticia V3',other='otra clave ficticia V3';
  await page.goto('http://127.0.0.1:8765/');await page.locator('#secret').fill(backup);await page.locator('#repeatSecret').fill(backup);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();await d03Load(page);
  const input=await page.evaluate(async backup=>({encrypted:await makeBackup(backup),name:'parrodoc-d03-'+crypto.randomUUID(),raw:await storageGet()}),backup);
- await page.locator('#lockNow').click();
+ await d03Lock(page);
  const setup=await page.evaluate(async({input,backup,next,other})=>{
  const lab=await experimentalMigrationD03.openLab(input.name),denied=async fn=>{try{await fn();return false}catch{return true}};
  try{
@@ -274,7 +280,7 @@ async function d04Fixture(page){
  const raw=await makeBackup(backup),name='parrodoc-d03-'+crypto.randomUUID(),lab=await experimentalMigrationD03.openLab(name);
  try{await lab.seed('json',new Blob([raw]),backup);const stage=await lab.prepare(backup,password,password);if(!await lab.commit(stage,backup,password,true))throw Error('fixture');return name}finally{lab.close()}
  },{backup,password});
- await page.locator('#lockNow').click();await expect(page.locator('#gate')).toBeVisible();
+ await d03Lock(page);
  await page.evaluate(async name=>{window.d04Lab=await experimentalMigrationD03.openLab(name)},name);
  return {name,password};
 }
