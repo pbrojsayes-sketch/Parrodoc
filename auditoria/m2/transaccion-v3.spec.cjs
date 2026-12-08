@@ -117,3 +117,51 @@ test('V3 envoltura de recuperación rechaza alteración y sustitución entre arc
  return result;
  })).toEqual(Array(8).fill(true));
 });
+
+test('V3 D01 restablecimiento offline conserva datos y rechaza contraseña anterior',async({page,context})=>{
+ await page.goto('http://127.0.0.1:8765/');
+ expect(await page.evaluate(()=>typeof globalThis.experimentalV3)).toBe('undefined');
+ await page.addScriptTag({content:fs.readFileSync(path.join(__dirname,'prototipo-browser.js'),'utf8')});
+ await context.setOffline(true);
+ try{
+ const result=await page.evaluate(async()=>{
+ const v=globalThis.experimentalV3,p='credencial inicial ficticia',next='Nueva clave ficticia ñ 🔒',data={records:[{name:'Ficticio',revisions:[{reason:'Prueba'}],expeditions:[{id:'fixture'}]},{type:'administrativo'}],photos:['AAEC','AwQF'],institution:{name:'Prueba'},'security-history':[{event:'fixture'}]};
+ const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b),denied=async fn=>{try{await fn();return false}catch{return true}};
+ const first=await v.regenerateRecovery(await v.create(p,data),p),source=JSON.stringify(first.candidate);
+ const updated=await v.resetPasswordWithRecovery(first.candidate,first.secret,next,next);
+ return {newPassword:equal(await v.recover(updated,next),data),oldDenied:await denied(()=>v.recover(updated,p)),recovery:equal(await v.recoverWithSecret(updated,first.secret),data),oldCopy:equal(await v.recover(first.candidate,p),data),unchanged:JSON.stringify(first.candidate)===source&&equal(updated.blocks,first.candidate.blocks)&&equal(updated.recovery,first.candidate.recovery),newSalt:updated.envelope.salt!==first.candidate.envelope.salt,newIV:updated.envelope.iv!==first.candidate.envelope.iv,noPlain:![next,first.secret].some(x=>JSON.stringify(updated).includes(x)),productionUntouched:!vaultKey&&await storageGet()===null};
+ });
+ expect(result).toEqual({newPassword:true,oldDenied:true,recovery:true,oldCopy:true,unchanged:true,newSalt:true,newIV:true,noPlain:true,productionUntouched:true});
+ }finally{await context.setOffline(false)}
+});
+
+test('V3 D01 restablecimiento rechaza credenciales, confirmaciones y bloques alterados',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/');
+ await page.addScriptTag({content:fs.readFileSync(path.join(__dirname,'prototipo-browser.js'),'utf8')});
+ const result=await page.evaluate(async()=>{
+ const v=globalThis.experimentalV3,p='credencial inicial ficticia',next='nueva contraseña ficticia',data={records:[{name:'Ficticio'}],photos:['AAEC'],institution:{name:'Prueba'},'security-history':[]};
+ const first=await v.regenerateRecovery(await v.create(p,data),p),source=JSON.stringify(first.candidate),reset=(...args)=>v.resetPasswordWithRecovery(first.candidate,...args);
+ const denied=async fn=>{try{await fn();return false}catch{return true}};
+ const ct=Uint8Array.from(atob(first.candidate.blocks.photos.ct),c=>c.charCodeAt(0));ct[0]^=1;
+ const damaged={...first.candidate,blocks:{...first.candidate.blocks,photos:{...first.candidate.blocks.photos,ct:v.b(ct)}}};
+ const checks=await Promise.all([denied(()=>reset(v.b(v.rand(32)),next,next)),denied(()=>reset('malformado',next,next)),denied(()=>reset(first.secret,'a'.repeat(11),'a'.repeat(11))),denied(()=>reset(first.secret,'a'.repeat(129),'a'.repeat(129))),denied(()=>reset(first.secret,next,'otra contraseña')),denied(()=>reset(first.secret,p,p)),denied(()=>v.resetPasswordWithRecovery(damaged,first.secret,next,next)),denied(()=>v.resetPasswordWithRecovery({...first.candidate,recovery:undefined},first.secret,next,next))]);
+ return {checks,unchanged:JSON.stringify(first.candidate)===source,oldAccess:JSON.stringify(await v.recover(first.candidate,p))===JSON.stringify(data),productionUntouched:!vaultKey&&await storageGet()===null};
+ });
+ expect(result).toEqual({checks:Array(8).fill(true),unchanged:true,oldAccess:true,productionUntouched:true});
+});
+
+test('V3 D01 desactivación offline exige contraseña y conserva copia anterior',async({page,context})=>{
+ await page.goto('http://127.0.0.1:8765/');
+ await page.addScriptTag({content:fs.readFileSync(path.join(__dirname,'prototipo-browser.js'),'utf8')});
+ await context.setOffline(true);
+ try{
+ const result=await page.evaluate(async()=>{
+ const v=globalThis.experimentalV3,p='credencial inicial ficticia',next='otra clave ficticia',data={records:[{name:'Ficticio'}],photos:['AAEC'],institution:{name:'Prueba'},'security-history':[]};
+ const first=await v.regenerateRecovery(await v.create(p,data),p),source=JSON.stringify(first.candidate),equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b),denied=async fn=>{try{await fn();return false}catch{return true}};
+ const wrong=await denied(()=>v.disableRecovery(first.candidate,'incorrecta'));
+ const disabled=await v.disableRecovery(first.candidate,p),renewed=await v.regenerateRecovery(disabled,p);
+ return {wrong,absent:!Object.hasOwn(disabled,'recovery'),newAccess:equal(await v.recover(disabled,p),data),oldSecretDenied:await denied(()=>v.recoverWithSecret(disabled,first.secret)),resetDenied:await denied(()=>v.resetPasswordWithRecovery(disabled,first.secret,next,next)),oldCopy:equal(await v.recoverWithSecret(first.candidate,first.secret),data),unchanged:JSON.stringify(first.candidate)===source&&equal(disabled.blocks,first.candidate.blocks)&&equal(disabled.envelope,first.candidate.envelope),renewed:equal(await v.recoverWithSecret(renewed.candidate,renewed.secret),data)&&await denied(()=>v.recoverWithSecret(renewed.candidate,first.secret)),productionUntouched:!vaultKey&&await storageGet()===null};
+ });
+ expect(result).toEqual({wrong:true,absent:true,newAccess:true,oldSecretDenied:true,resetDenied:true,oldCopy:true,unchanged:true,renewed:true,productionUntouched:true});
+ }finally{await context.setOffline(false)}
+});
