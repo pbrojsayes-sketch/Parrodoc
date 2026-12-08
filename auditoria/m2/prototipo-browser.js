@@ -21,6 +21,28 @@ async function wrapRecovery(root,secret,id){const iv=rand(12);return {v:3,id,typ
 async function unwrapRecovery(o,secret,id){if(!o||o.v!==3||o.id!==id||o.type!=='recovery')throw Error('header');return new Uint8Array(await s.decrypt({name:'AES-GCM',iv:read(o.iv,12),additionalData:aad(id,'recovery-envelope'),tagLength:128},await recoveryKey(secret,id),read(o.ct,48)))}
 async function regenerateRecovery(v,password){const id=v.envelope.id,root=await unwrap(v.envelope,password,id),random=rand(32);let secret;try{secret=b(random);const recovery=await wrapRecovery(root,secret,id),check=await unwrapRecovery(recovery,secret,id);try{if(check.length!==root.length||!check.every((x,i)=>x===root[i]))throw Error('verification')}finally{check.fill(0)}return {candidate:{...v,recovery},secret}}finally{root.fill(0);random.fill(0)}}
 async function recoverWithSecret(v,secret){const id=v.envelope.id,root=await unwrapRecovery(v.recovery,secret,id);try{const data={};for(const purpose of purposes)data[purpose]=await open(root,id,purpose,v.blocks[purpose]);return data}finally{root.fill(0)}}
-globalThis.experimentalV3={create,recover,rewrap,wrap,unwrap,subkey,seal,open,rand,b,regenerateRecovery,recoverWithSecret};
+// D01: pure experimental transformations, no storage/UI or migration.
+// Authenticate all blocks before returning a candidate. Do not mutate the input.
+function validateNewPassword(next,confirmation){if(typeof next!=='string'||Array.from(next).length<12||Array.from(next).length>128||next!==confirmation)throw Error('new password')}
+async function verifyBlocks(v,root,id){for(const purpose of purposes)await open(root,id,purpose,v.blocks[purpose])}
+async function resetPasswordWithRecovery(v,secret,next,confirmation){
+ validateNewPassword(next,confirmation);
+ const id=v.envelope.id,root=await unwrapRecovery(v.recovery,secret,id);
+ try{
+  await verifyBlocks(v,root,id);
+  let same=null;
+  try{same=await unwrap(v.envelope,next,id)}catch{}
+  if(same){same.fill(0);throw Error('new password must differ')}
+  const envelope=await wrap(root,next,id),check=await unwrap(envelope,next,id);
+  try{if(!check.every((x,i)=>x===root[i]))throw Error('verification')}finally{check.fill(0)}
+  return {...v,envelope};
+ }finally{root.fill(0)}
+}
+async function disableRecovery(v,password){
+ const id=v.envelope.id,root=await unwrap(v.envelope,password,id);
+ try{await verifyBlocks(v,root,id);const {recovery,...candidate}=v;return candidate}
+ finally{root.fill(0)}
+}
+globalThis.experimentalV3={create,recover,rewrap,wrap,unwrap,subkey,seal,open,rand,b,regenerateRecovery,recoverWithSecret,resetPasswordWithRecovery,disableRecovery};
 
 })();
