@@ -263,3 +263,77 @@ test('V3 D03 rechaza importación alterada, credenciales y confirmación; CAS de
  expect(result).toEqual({mode:'v3',data:{records:[],photos:[],institution:null,'security-history':[]},source:true,production:true});
  }finally{await second.close()}
 });
+
+async function d04Fixture(page){
+ const backup='respaldo ficticio D04',password='credencial ficticia D04';
+ await page.goto('http://127.0.0.1:8765/');
+ expect(await page.evaluate(()=>typeof globalThis.experimentalCustodyD04)).toBe('undefined');
+ await page.locator('#secret').fill(backup);await page.locator('#repeatSecret').fill(backup);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
+ await d03Load(page);await page.addScriptTag({content:fs.readFileSync(path.join(__dirname,'custodia-experimental-d04.js'),'utf8')});
+ const name=await page.evaluate(async({backup,password})=>{
+ const raw=await makeBackup(backup),name='parrodoc-d03-'+crypto.randomUUID(),lab=await experimentalMigrationD03.openLab(name);
+ try{await lab.seed('json',new Blob([raw]),backup);const stage=await lab.prepare(backup,password,password);if(!await lab.commit(stage,backup,password,true))throw Error('fixture');return name}finally{lab.close()}
+ },{backup,password});
+ await page.locator('#lockNow').click();await expect(page.locator('#gate')).toBeVisible();
+ await page.evaluate(async name=>{window.d04Lab=await experimentalMigrationD03.openLab(name)},name);
+ return {name,password};
+}
+async function d04Start(page,password){await page.evaluate(password=>{window.d04Result=experimentalCustodyD04.enroll(window.d04Lab,password).catch(()=>false)},password)}
+test('V3 D04 alta opcional offline: custodia explícita, clave efímera y persistencia cifrada',async({page,context})=>{
+ const {name,password}=await d04Fixture(page);
+ const before=await page.evaluate(()=>d04Lab.read());
+ expect(before.candidate.recovery).toBeUndefined();
+ await context.setOffline(true);
+ try{
+ await d04Start(page,'incorrecta');expect(await page.evaluate(()=>d04Result)).toBe(false);
+ await expect(page.locator('[data-d04="recovery"]')).toHaveCount(0);
+ await d04Start(page,password);
+ const dialog=page.locator('[data-d04="recovery"]'),secretNode=dialog.locator('[data-d04="secret"]'),confirm=dialog.getByRole('button',{name:'Confirmar custodia'});
+ await expect(dialog).toBeVisible();await expect(confirm).toBeDisabled();
+ const secret=await secretNode.textContent();expect(Buffer.from(secret,'base64')).toHaveLength(32);expect(Buffer.from(secret,'base64').toString('base64')).toBe(secret);
+ expect(await page.evaluate(()=>d04Lab.read())).toEqual(before);
+ expect(await page.evaluate(password=>experimentalCustodyD04.enroll(d04Lab,password),password)).toBe(false);
+ await dialog.getByRole('checkbox').check();await confirm.click();
+ expect(await page.evaluate(()=>d04Result)).toBe(true);await expect(dialog).toHaveCount(0);
+ const result=await page.evaluate(async({secret,password,name})=>{
+ const state=await d04Lab.read();d04Lab.close();const reopened=await experimentalMigrationD03.openLab(name);
+ try{const again=await reopened.read(),data=await experimentalV3.recover(again.candidate,password),recovery=await experimentalV3.recoverWithSecret(again.candidate,secret);
+ return {same:JSON.stringify(state)===JSON.stringify(again),data:JSON.stringify(data)===JSON.stringify(recovery),noPlain:!JSON.stringify(again).includes(secret)&&!JSON.stringify({...localStorage}).includes(secret)&&!JSON.stringify({...sessionStorage}).includes(secret)&&!document.body.textContent.includes(secret),envelope:!!again.candidate.recovery,repeat:await experimentalCustodyD04.enroll(reopened,password),blocks:again.candidate.blocks,source:again.source}
+ }finally{reopened.close()}
+ },{secret,password,name});
+ expect(result).toEqual({same:true,data:true,noPlain:true,envelope:true,repeat:false,blocks:before.candidate.blocks,source:before.source});
+ }finally{await context.setOffline(false)}
+});
+test('V3 D04 cancelar, ocultar página y caducar descartan la clave sin persistir',async({page})=>{
+ const {password}=await d04Fixture(page);const before=await page.evaluate(()=>d04Lab.read());
+ await page.clock.install();
+ for(const reason of ['cancel','pagehide','expire']){
+ await d04Start(page,password);const dialog=page.locator('[data-d04="recovery"]');
+ await expect(dialog).toBeVisible();const secret=await dialog.locator('[data-d04="secret"]').textContent();
+ if(reason==='cancel')await dialog.getByRole('button',{name:'Cancelar'}).click();
+ if(reason==='pagehide')await page.evaluate(()=>window.dispatchEvent(new Event('pagehide')));
+ if(reason==='expire')await page.clock.fastForward(61000);
+ expect(await page.evaluate(()=>d04Result),reason).toBe(false);await expect(dialog).toHaveCount(0);
+ expect(await page.evaluate(()=>d04Lab.read()),reason).toEqual(before);
+ expect(await page.evaluate(secret=>document.body.textContent.includes(secret),secret)).toBe(false);
+ }
+ await page.evaluate(()=>d04Lab.close());
+});
+test('V3 D04 CAS impide confirmar dos altas sobre la misma revisión',async({page})=>{
+ const {name,password}=await d04Fixture(page);
+ await d04Start(page,password);const dialog=page.locator('[data-d04="recovery"]');await expect(dialog).toBeVisible();
+ const first=await dialog.locator('[data-d04="secret"]').textContent();
+ const other=await page.evaluate(async({name,password})=>{
+ const second=await experimentalMigrationD03.openLab(name);let secret='';
+ try{const committed=await second.enrollRecovery(password,s=>{secret=s;return true},()=>true);return {committed,secret,state:await second.read()}}finally{second.close()}
+ },{name,password});
+ expect(other.committed).toBe(true);expect(other.secret).not.toBe(first);
+ await dialog.getByRole('checkbox').check();await dialog.getByRole('button',{name:'Confirmar custodia'}).click();
+ expect(await page.evaluate(()=>d04Result)).toBe(false);await expect(dialog).toHaveCount(0);
+ expect(await page.evaluate(()=>d04Lab.read())).toEqual(other.state);
+ const result=await page.evaluate(async({first,secret})=>{
+ const state=await d04Lab.read();let rejected=false;try{await experimentalV3.recoverWithSecret(state.candidate,first)}catch{rejected=true}
+ const valid=await experimentalV3.recoverWithSecret(state.candidate,secret);d04Lab.close();return {rejected,valid:!!valid}
+ },{first,secret:other.secret});
+ expect(result).toEqual({rejected:true,valid:true});
+});
