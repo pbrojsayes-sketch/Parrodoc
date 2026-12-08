@@ -872,3 +872,68 @@ test('M2 C04 diagnósticos de cuota y cifrado conservan mensajes seguros en ruta
  expect(await page.locator('body').innerText()).not.toContain(marker);expect(events.join('\n')).not.toContain(marker);expect(await page.evaluate(()=>!busy&&!!vaultKey)).toBe(true);
  }finally{page.off('dialog',auth)}
 });
+
+test('M2 D02 cambio de contraseña: límites, cancelación y confirmación exacta en ruta real',async({page})=>{
+ const current='credencial ficticia vigente',next='Nueva clave ficticia ñ 🔑',backup='respaldo ficticio separado';
+ await page.goto('http://127.0.0.1:8765/');await page.locator('#secret').fill(current);await page.locator('#repeatSecret').fill(current);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
+ const before=await page.evaluate(async()=>({raw:await storageGet(),photo:await rcPhotoRevision(),config:localStorage.getItem(configId)}));
+ let downloads=0;page.on('download',()=>downloads++);
+ for(const [label,prompts] of [
+ ['autenticación cancelada',[null]],['contraseña incorrecta',['incorrecta']],
+ ['nueva cancelada',[current,null]],['11 caracteres',[current,'a'.repeat(11)]],
+ ['129 caracteres',[current,'a'.repeat(129)]],['confirmación distinta',[current,next,next+' ']],
+ ['confirmación cancelada',[current,next,null]],['misma contraseña',[current,current,current]],
+ ['respaldo igual a nueva',[current,next,next,next]],['respaldo cancelado',[current,next,next,null]],
+ ['respaldo sin confirmación',[current,next,next,backup,backup+' ']]
+ ]){
+ let i=0;const handler=d=>{if(d.type()!=='prompt')return d.dismiss();const v=prompts[i++];return v==null?d.dismiss():d.accept(v)};
+ page.on('dialog',handler);try{await page.evaluate(()=>$('m2ChangePassword').onclick())}finally{page.off('dialog',handler)}
+ expect(i,label).toBe(prompts.length);
+ expect(await page.evaluate(async()=>({raw:await storageGet(),photo:await rcPhotoRevision(),config:localStorage.getItem(configId)})),label).toEqual(before);
+ expect(await page.evaluate(()=>!busy&&!!vaultKey),label).toBe(true);
+ }
+ expect(downloads).toBe(0);
+});
+
+test('M2 D02 recifrado integral y respaldo preventivo conservan documento, historial, fotos e institución',async({page})=>{
+ const current='credencial ficticia vigente',next='🔑'.repeat(12),backup='respaldo ficticio separado';
+ await page.goto('http://127.0.0.1:8765/');await page.locator('#secret').fill(current);await page.locator('#repeatSecret').fill(current);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
+ const before=await page.evaluate(async()=>{
+ const base=Object.fromEntries(recordKeys.map(k=>[k,'Ficticio '+k])),cfg={parish:'Institución ficticia D02',logo:'',letterhead:true};
+ const sac={...base,id:'d02-sac',sacrament:'baptism'},admin={...base,id:'d02-admin',sacrament:'prebaptism'};
+ const at='2026-01-01T12:00:00.000Z';
+ for(const r of [sac,admin]){
+ const prior={...r};r.revisions=[{kind:r===sac?sacRevKinds[0]:adminRevKinds[0],reason:'Prueba ficticia',at,before:prior}];
+ r.expeditions=[{id:r.id+'-issue',recordId:r.id,model:r.sacrament,version:1,date:'2026-01-01',at,status:'issued',data:prior,institution:cfg,format:'letter-v1',tree:['Documento ficticio']}];
+ }
+ await persistRows([sac,admin]);localStorage.setItem(configId,JSON.stringify(cfg));
+ await photoWrite(sac.id,{items:[{id:'d02-p1',kind:photoKinds[0],data:'data:image/png;base64,AA=='},{id:'d02-p2',kind:photoKinds[1],data:'data:image/png;base64,AQ=='}],removed:[{reason:'Prueba ficticia'}]},null);
+ return {rows:archiveRead(),photos:await photoExport(),config:backupConfig(),raw:JSON.parse(vaultRaw)};
+ });
+ const handler=d=>{if(d.type()!=='prompt')return d.accept();const m=d.message();return d.accept(m.includes('Confirma la contraseña de acceso')?current:m.includes('respaldo preventivo')?backup:next)};
+ page.on('dialog',handler);let dl;
+ try{const pending=page.waitForEvent('download');await page.evaluate(()=>$('m2ChangePassword').onclick());dl=await pending;await expect(page.locator('#gate')).toBeVisible()}finally{page.off('dialog',handler)}
+ const raw=require('node:fs').readFileSync(await dl.path(),'utf8');
+ await page.locator('#secret').fill(next);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
+ const after=await page.evaluate(async({raw,backup,current})=>{
+ const old=await readBackup(raw,backup);const active=JSON.parse(vaultRaw);let denied=false;try{await unseal(vaultRaw,await derive(current,bytes(active.salt)))}catch{denied=true}
+ return {rows:archiveRead(),photos:await photoExport(),config:backupConfig(),active,old:{rows:old.rows,photos:old.photos,config:old.config},denied};
+ },{raw,backup,current});
+ const expected={rows:before.rows,photos:before.photos,config:before.config};
+ expect({rows:after.rows,photos:after.photos,config:after.config}).toEqual(expected);expect(after.old).toEqual(expected);
+ for(const key of ['salt','iv','photoSet'])expect(after.active[key]).not.toBe(before.raw[key]);expect(after.denied).toBe(true);
+});
+
+test('M2 D02 residuo fotográfico impide recifrado sin borrar datos ni modificar archivo',async({page})=>{
+ const current='credencial ficticia vigente',next='nueva contraseña ficticia';
+ await page.goto('http://127.0.0.1:8765/');await page.locator('#secret').fill(current);await page.locator('#repeatSecret').fill(current);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
+ expect(await page.evaluate(async next=>{
+ const row={...Object.fromEntries(recordKeys.map(k=>[k,'Ficticio '+k])),id:'d02-photo',sacrament:'baptism'};
+ await persistRows([row]);const data={items:[{id:'ficticio',kind:photoKinds[0],data:'data:image/png;base64,AA=='}],removed:[]};
+ await photoWrite(row.id,data,null);const other=crypto.randomUUID();await photoWrite(row.id,data,null,other);
+ const snapshot=await rcSnapshot(),keys=await storageKeys(),old=await photoRead(row.id,other);
+ let denied=false;try{await m2RotatePassword(snapshot,next)}catch(e){denied=e.message.includes('residuos')}
+ const active=await photoRead(row.id),orphan=await photoRead(row.id,other);
+ return {denied,raw:await storageGet()===snapshot.raw,keys:JSON.stringify(await storageKeys())===JSON.stringify(keys),active:JSON.stringify(active.items)===JSON.stringify(data.items),orphan:JSON.stringify(orphan.stored)===JSON.stringify(old.stored)};
+ },next)).toEqual({denied:true,raw:true,keys:true,active:true,orphan:true});
+});
