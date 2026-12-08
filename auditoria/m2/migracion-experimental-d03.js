@@ -56,11 +56,11 @@ async function openLab(name){
  // Retain both encrypted copies. No editing APIs and no second trial after reversal.
  return replace(state,{...state,revision:revision(),mode:'legacy-restored'},abort);
  }
- // D04 initial enrollment only; no regeneration or recovery UI yet.
- async function enrollRecovery(password,present,guard){
+ // D04/D05 enrollment and renewal share the same confirmation and CAS.
+ async function changeRecovery(password,present,guard,renew){
  if(typeof present!=='function'||typeof guard!=='function'||!guard())return false;
  const state=await read();
- if(!state||state.mode!=='v3'||state.candidate?.recovery!==undefined)return false;
+ if(!state||state.mode!=='v3'||!state.candidate||((state.candidate.recovery!==undefined)!==renew))return false;
  let generated=null;
  try{
  const data=await experimentalV3.recover(state.candidate,password);
@@ -74,7 +74,38 @@ async function openLab(name){
  return await replace(state,{...state,revision:revision(),candidate:generated.candidate},false,guard);
  }finally{password='';if(generated)generated.secret='';generated=null}
  }
- return {seed,prepare,commit,rollback,enrollRecovery,read,close:()=>db.close()};
+ const enrollRecovery=(password,present,guard)=>changeRecovery(password,present,guard,false);
+ const renewRecovery=(password,present,guard)=>changeRecovery(password,present,guard,true);
+ async function resetWithRecovery(secret,next,confirmation,confirm,guard){
+ if(typeof confirm!=='function'||typeof guard!=='function'||!guard())return false;
+ const state=await read();
+ if(!state||state.mode!=='v3'||!state.candidate?.recovery)return false;
+ try{
+ if(!validPassword(next)||next!==confirmation)throw Error('credentials');
+ const data=await experimentalV3.recoverWithSecret(state.candidate,secret);
+ if(!guard())return false;
+ const candidate=await experimentalV3.resetPasswordWithRecovery(state.candidate,secret,next,confirmation);
+ if(!equal(await experimentalV3.recover(candidate,next),data)||!equal(await experimentalV3.recoverWithSecret(candidate,secret),data))throw Error('verification');
+ secret='';next='';confirmation='';
+ if(!guard()||await confirm()!==true||!guard())return false;
+ return await replace(state,{...state,revision:revision(),candidate},false,guard);
+ }finally{secret='';next='';confirmation=''}
+ }
+ async function removeRecovery(password,confirm,guard){
+ if(typeof confirm!=='function'||typeof guard!=='function'||!guard())return false;
+ const state=await read();
+ if(!state||state.mode!=='v3'||!state.candidate?.recovery)return false;
+ try{
+ const data=await experimentalV3.recover(state.candidate,password);
+ if(!guard())return false;
+ const candidate=await experimentalV3.disableRecovery(state.candidate,password);
+ if(candidate.recovery!==undefined||!equal(await experimentalV3.recover(candidate,password),data))throw Error('verification');
+ password='';
+ if(!guard()||await confirm()!==true||!guard())return false;
+ return await replace(state,{...state,revision:revision(),candidate},false,guard);
+ }finally{password=''}
+ }
+ return {seed,prepare,commit,rollback,enrollRecovery,renewRecovery,resetWithRecovery,removeRecovery,read,close:()=>db.close()};
 }
 globalThis.experimentalMigrationD03={openLab};
 })();
