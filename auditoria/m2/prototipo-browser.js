@@ -43,6 +43,19 @@ async function disableRecovery(v,password){
  try{await verifyBlocks(v,root,id);const {recovery,...candidate}=v;return candidate}
  finally{root.fill(0)}
 }
-globalThis.experimentalV3={create,recover,rewrap,wrap,unwrap,subkey,seal,open,rand,b,regenerateRecovery,recoverWithSecret,resetPasswordWithRecovery,disableRecovery};
+// D02: prepare a candidate only; caller must create, verify and confirm external backup
+// before a future transactional commit. This function does not write or authorize a commit.
+async function preparePasswordChange(v,current,next,confirmation,backup,backupConfirmation){
+ validateNewPassword(next,confirmation);validateNewPassword(backup,backupConfirmation);
+ if(next===current||backup===current||backup===next)throw Error('credentials must differ');
+ const id=v.envelope.id,root=await unwrap(v.envelope,current,id);
+ try{
+  await verifyBlocks(v,root,id);
+  const envelope=await wrap(root,next,id),check=await unwrap(envelope,next,id);
+  try{if(check.length!==root.length||!check.every((x,i)=>x===root[i]))throw Error('verification')}finally{check.fill(0)}
+  return {...v,envelope};
+ }finally{root.fill(0)}
+}
+globalThis.experimentalV3={create,recover,rewrap,wrap,unwrap,subkey,seal,open,rand,b,regenerateRecovery,recoverWithSecret,resetPasswordWithRecovery,disableRecovery,preparePasswordChange};
 
 })();
