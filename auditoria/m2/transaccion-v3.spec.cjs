@@ -165,3 +165,33 @@ test('V3 D01 desactivación offline exige contraseña y conserva copia anterior'
  expect(result).toEqual({wrong:true,absent:true,newAccess:true,oldSecretDenied:true,resetDenied:true,oldCopy:true,unchanged:true,renewed:true,productionUntouched:true});
  }finally{await context.setOffline(false)}
 });
+
+test('V3 D02 preparación de cambio valida credenciales independientes y conserva datos',async({page,context})=>{
+ await page.goto('http://127.0.0.1:8765/');
+ await page.addScriptTag({content:fs.readFileSync(path.join(__dirname,'prototipo-browser.js'),'utf8')});
+ await context.setOffline(true);
+ try{
+ const result=await page.evaluate(async()=>{
+ const v=globalThis.experimentalV3,p='credencial ficticia vigente',next='🔑'.repeat(12),long='ñ'.repeat(128),backup='respaldo ficticio separado',data={records:[{name:'Ficticio',revisions:[{reason:'Prueba'}],expeditions:[{id:'fixture'}]}],photos:['AAEC','AwQF'],institution:{name:'Prueba'},'security-history':[{event:'fixture'}]};
+ const first=await v.regenerateRecovery(await v.create(p,data),p),source=JSON.stringify(first.candidate),equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b),denied=async fn=>{try{await fn();return false}catch{return true}};
+ const prepare=(current,n,c,b,bc)=>v.preparePasswordChange(first.candidate,current,n,c,b,bc);
+ const checks=await Promise.all([
+ denied(()=>prepare('incorrecta',next,next,backup,backup)),
+ denied(()=>prepare(p,p,p,backup,backup)),
+ denied(()=>prepare(p,next,next,p,p)),
+ denied(()=>prepare(p,next,next,next,next)),
+ denied(()=>prepare(p,next,next,backup,backup+' ')),
+ denied(()=>prepare(p,next,next+' ',backup,backup)),
+ denied(()=>prepare(p,'a'.repeat(11),'a'.repeat(11),backup,backup)),
+ denied(()=>prepare(p,'a'.repeat(129),'a'.repeat(129),backup,backup)),
+ denied(()=>prepare(p,next,next,null,null)),
+ denied(()=>prepare(p,null,null,backup,backup))
+ ]);
+ const short=await prepare(p,next,next,backup,backup),maximum=await prepare(p,long,long,backup,backup);
+ const ct=Uint8Array.from(atob(first.candidate.blocks.institution.ct),c=>c.charCodeAt(0));ct[0]^=1;
+ const damaged={...first.candidate,blocks:{...first.candidate.blocks,institution:{...first.candidate.blocks.institution,ct:v.b(ct)}}};
+ return {checks,short:equal(await v.recover(short,next),data),maximum:equal(await v.recover(maximum,long),data),oldDenied:await denied(()=>v.recover(short,p)),backupDenied:await denied(()=>v.recover(short,backup)),damagedDenied:await denied(()=>v.preparePasswordChange(damaged,p,next,next,backup,backup)),unchanged:JSON.stringify(first.candidate)===source&&equal(short.blocks,first.candidate.blocks)&&equal(short.recovery,first.candidate.recovery),recovery:equal(await v.recoverWithSecret(short,first.secret),data),noPlain:![p,next,backup,first.secret].some(x=>JSON.stringify(short).includes(x)),productionUntouched:!vaultKey&&await storageGet()===null};
+ });
+ expect(result).toEqual({checks:Array(10).fill(true),short:true,maximum:true,oldDenied:true,backupDenied:true,damagedDenied:true,unchanged:true,recovery:true,noPlain:true,productionUntouched:true});
+ }finally{await context.setOffline(false)}
+});
