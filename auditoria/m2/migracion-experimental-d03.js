@@ -10,10 +10,10 @@ async function openLab(name){
  checkName(name);
  const db=await new Promise((resolve,reject)=>{const q=indexedDB.open(name,1);q.onupgradeneeded=()=>q.result.createObjectStore('trial');q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)});
  const read=()=>new Promise((resolve,reject)=>{const t=db.transaction('trial','readonly'),q=t.objectStore('trial').get('state');t.oncomplete=()=>resolve(q.result??null);t.onabort=()=>reject(t.error||Error('read aborted'));t.onerror=()=>{}});
- function replace(expected,next,abort=false){
+ function replace(expected,next,abort=false,guard=()=>true){
  return new Promise((resolve,reject)=>{
  const tx=db.transaction('trial','readwrite'),s=tx.objectStore('trial'),q=s.get('state');let changed=false;
- q.onsuccess=()=>{try{if(!equal(q.result??null,expected))return;s.put(next,'state');changed=true;if(abort)tx.abort()}catch(e){tx.abort()}};
+ q.onsuccess=()=>{try{if(!guard()||!equal(q.result??null,expected))return;s.put(next,'state');changed=true;if(abort)tx.abort()}catch(e){tx.abort()}};
  tx.oncomplete=()=>resolve(changed);tx.onabort=()=>resolve(false);tx.onerror=()=>{};
  });
  }
@@ -56,7 +56,25 @@ async function openLab(name){
  // Retain both encrypted copies. No editing APIs and no second trial after reversal.
  return replace(state,{...state,revision:revision(),mode:'legacy-restored'},abort);
  }
- return {seed,prepare,commit,rollback,read,close:()=>db.close()};
+ // D04 initial enrollment only; no regeneration or recovery UI yet.
+ async function enrollRecovery(password,present,guard){
+ if(typeof present!=='function'||typeof guard!=='function'||!guard())return false;
+ const state=await read();
+ if(!state||state.mode!=='v3'||state.candidate?.recovery!==undefined)return false;
+ let generated=null;
+ try{
+ const data=await experimentalV3.recover(state.candidate,password);
+ if(!guard())return false;
+ generated=await experimentalV3.regenerateRecovery(state.candidate,password);
+ if(!equal(await experimentalV3.recoverWithSecret(generated.candidate,generated.secret),data))throw Error('verification');
+ if(!guard())return false;
+ const confirmed=await present(generated.secret);
+ generated.secret='';
+ if(confirmed!==true||!guard())return false;
+ return await replace(state,{...state,revision:revision(),candidate:generated.candidate},false,guard);
+ }finally{password='';if(generated)generated.secret='';generated=null}
+ }
+ return {seed,prepare,commit,rollback,enrollRecovery,read,close:()=>db.close()};
 }
 globalThis.experimentalMigrationD03={openLab};
 })();
