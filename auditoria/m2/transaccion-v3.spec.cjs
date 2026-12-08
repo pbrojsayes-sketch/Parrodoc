@@ -424,3 +424,81 @@ test('V3 D05 revocación de confirmación y revisión obsoleta impiden restablec
  await dialog.getByRole('button',{name:'Confirmar operación'}).click();expect(await page.evaluate(()=>d05Result)).toBe(false);await expect(dialog).toHaveCount(0);expect(await page.evaluate(()=>d04Lab.read())).toEqual(winner.state);
  expect(await page.evaluate(async password=>{const state=await d04Lab.read();try{await experimentalV3.recover(state.candidate,password);return true}catch{return false}finally{d04Lab.close()}},password)).toBe(true);
 });
+
+test('V3 D06 autorización de uso único: vínculo exacto, caducidad, revocación y aislamiento',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/');await d03Load(page);
+ await page.clock.install();
+ const first=await page.evaluate(()=>{
+ const a=experimentalMigrationD03.createAuthorizationScope(),b=experimentalMigrationD03.createAuthorizationScope(),state={revision:'fixture'},candidate={envelope:'fixture'};
+ window.d06Scope={a,state,candidate};
+ const token=()=>a.issue('renew',state,candidate);
+ const one=token(),wrong=token(),otherState=token(),otherCandidate=token(),foreign=token(),revoked=token(),discarded=token();
+ const results={first:a.consume(one,'renew',state,candidate),replay:a.consume(one,'renew',state,candidate),forged:a.consume({},'renew',state,candidate),wrongAction:a.consume(wrong,'disable',state,candidate),afterWrong:a.consume(wrong,'renew',state,candidate),wrongState:a.consume(otherState,'renew',{...state},candidate),wrongCandidate:a.consume(otherCandidate,'renew',state,{...candidate}),foreign:b.consume(foreign,'renew',state,candidate)};
+ a.discard(discarded);results.discarded=a.consume(discarded,'renew',state,candidate);
+ a.revoke();results.revoked=a.consume(revoked,'renew',state,candidate);
+ window.d06Scope.expiring=token();return results;
+ });
+ expect(first).toEqual({first:true,replay:false,forged:false,wrongAction:false,afterWrong:false,wrongState:false,wrongCandidate:false,foreign:false,discarded:false,revoked:false});
+ await page.clock.fastForward(60001);
+ expect(await page.evaluate(()=>{const {a,state,candidate,expiring}=d06Scope;return a.consume(expiring,'renew',state,candidate)})).toBe(false);
+});
+test('V3 D06 revocación explícita después de autenticar impide las cuatro escrituras offline',async({page,context})=>{
+ const {password}=await d04Fixture(page,true),next='otra contraseña ficticia D06';
+ await context.setOffline(true);
+ try{
+ const run=async(method,args)=>{
+ const before=await page.evaluate(()=>d04Lab.read());
+ await page.evaluate(({method,args})=>{
+ window.d06Ready=false;window.d06Release=null;
+ const confirm=()=>new Promise(resolve=>{window.d06Release=resolve;window.d06Ready=true});
+ window.d06Pending=d04Lab[method](...args,confirm,()=>true);
+ },{method,args});
+ await expect.poll(()=>page.evaluate(()=>d06Ready)).toBe(true);
+ expect(await page.evaluate(()=>d04Lab.read())).toEqual(before);
+ await page.evaluate(()=>{d04Lab.revoke();d06Release(true)});
+ expect(await page.evaluate(()=>d06Pending)).toBe(false);
+ expect(await page.evaluate(()=>d04Lab.read())).toEqual(before);
+ };
+ await run('enrollRecovery',[password]);
+ const secret=await d05Enroll(page,password);
+ await run('renewRecovery',[password]);await run('resetWithRecovery',[secret,next,next]);await run('removeRecovery',[password]);
+ expect(await page.evaluate(async({password,secret})=>{const state=await d04Lab.read();return JSON.stringify(await experimentalV3.recover(state.candidate,password))===JSON.stringify(await experimentalV3.recoverWithSecret(state.candidate,secret))},{password,secret})).toBe(true);
+ }finally{await page.evaluate(()=>d04Lab.close());await context.setOffline(false)}
+});
+test('V3 D06 autorización interna caducada impide escritura aunque confirmación externa sea afirmativa',async({page,context})=>{
+ const {password}=await d04Fixture(page),secret=await d05Enroll(page,password),next='otra contraseña ficticia D06';
+ const before=await page.evaluate(()=>d04Lab.read());await context.setOffline(true);
+ try{
+ await page.clock.install();
+ await page.evaluate(({secret,next})=>{
+ window.d06Ready=false;window.d06Pending=d04Lab.resetWithRecovery(secret,next,next,()=>new Promise(resolve=>{window.d06Release=resolve;window.d06Ready=true}),()=>true);
+ },{secret,next});
+ await expect.poll(()=>page.evaluate(()=>d06Ready)).toBe(true);
+ await page.clock.fastForward(60001);
+ await page.evaluate(()=>d06Release(true));
+ expect(await page.evaluate(()=>d06Pending)).toBe(false);expect(await page.evaluate(()=>d04Lab.read())).toEqual(before);
+ }finally{await page.evaluate(()=>d04Lab.close());await context.setOffline(false)}
+});
+test('V3 D06 dos pestañas offline: restablecimiento y desactivación incompatibles tienen un solo ganador',async({page,context})=>{
+ const {name,password}=await d04Fixture(page,true),secret=await d05Enroll(page,password),next='otra contraseña ficticia D06';
+ const before=await page.evaluate(async password=>{const state=await d04Lab.read();return {state,data:await experimentalV3.recover(state.candidate,password),raw:await storageGet()}},password);
+ const second=await context.newPage();
+ try{
+ await second.goto('http://127.0.0.1:8765/');await d03Load(second);
+ await second.evaluate(async name=>{window.d04Lab=await experimentalMigrationD03.openLab(name)},name);
+ await context.setOffline(true);
+ const arm=(tab,method,args)=>tab.evaluate(({method,args})=>{
+ window.d06Ready=false;window.d06Pending=d04Lab[method](...args,()=>new Promise(resolve=>{window.d06Release=resolve;window.d06Ready=true}),()=>true);
+ },{method,args});
+ await Promise.all([arm(page,'resetWithRecovery',[secret,next,next]),arm(second,'removeRecovery',[password])]);
+ await expect.poll(()=>page.evaluate(()=>d06Ready)).toBe(true);await expect.poll(()=>second.evaluate(()=>d06Ready)).toBe(true);
+ await Promise.all([page.evaluate(()=>d06Release(true)),second.evaluate(()=>d06Release(true))]);
+ const results=await Promise.all([page.evaluate(()=>d06Pending),second.evaluate(()=>d06Pending)]);
+ expect(results.filter(Boolean)).toHaveLength(1);
+ const result=await second.evaluate(async({password,next,secret,before,resetWon})=>{
+ const state=await d04Lab.read(),denied=async fn=>{try{await fn();return false}catch{return true}};
+ return {data:await experimentalV3.recover(state.candidate,resetWon?next:password),otherDenied:await denied(()=>experimentalV3.recover(state.candidate,resetWon?password:next)),hasRecovery:!!state.candidate.recovery,secretWorks:!await denied(()=>experimentalV3.recoverWithSecret(state.candidate,secret)),blocks:state.candidate.blocks,source:state.source,v2:await storageGet()===before.raw};
+ },{password,next,secret,before,resetWon:results[0]});
+ expect(result).toEqual({data:before.data,otherDenied:true,hasRecovery:results[0],secretWorks:results[0],blocks:before.state.candidate.blocks,source:before.state.source,v2:true});
+ }finally{await context.setOffline(false);await second.evaluate(()=>window.d04Lab?.close());await second.close();await page.evaluate(()=>d04Lab.close())}
+});
