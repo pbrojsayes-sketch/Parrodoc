@@ -270,16 +270,22 @@ test('V3 D03 rechaza importación alterada, credenciales y confirmación; CAS de
  }finally{await second.close()}
 });
 
-async function d04Fixture(page){
+async function d04Fixture(page,withData=false){
  const backup='respaldo ficticio D04',password='credencial ficticia D04';
  await page.goto('http://127.0.0.1:8765/');
  expect(await page.evaluate(()=>typeof globalThis.experimentalCustodyD04)).toBe('undefined');
  await page.locator('#secret').fill(backup);await page.locator('#repeatSecret').fill(backup);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
  await d03Load(page);await page.addScriptTag({content:fs.readFileSync(path.join(__dirname,'custodia-experimental-d04.js'),'utf8')});
- const name=await page.evaluate(async({backup,password})=>{
+ const name=await page.evaluate(async({backup,password,withData})=>{
+ if(withData){
+ const base=Object.fromEntries(recordKeys.map(k=>[k,'Ficticio '+k])),cfg={parish:'Institución ficticia D05',logo:'',letterhead:true},at='2026-01-01T12:00:00.000Z';
+ const sac={...base,id:'d05-sac',sacrament:'baptism'},admin={...base,id:'d05-admin',sacrament:'prebaptism'};
+ for(const row of [sac,admin]){const prior={...row};row.revisions=[{kind:row===sac?sacRevKinds[0]:adminRevKinds[0],reason:'Prueba',at,before:prior}];row.expeditions=[{id:row.id+'-issue',recordId:row.id,model:row.sacrament,version:1,date:'2026-01-01',at,status:'issued',data:prior,institution:cfg,format:'letter-v1',tree:['Documento ficticio']}]}
+ await persistRows([sac,admin]);localStorage.setItem(configId,JSON.stringify(cfg));await photoWrite(sac.id,{items:[{id:'d05-photo',kind:photoKinds[0],data:'data:image/png;base64,AA=='}],removed:[{reason:'Prueba'}]},null);
+ }
  const raw=await makeBackup(backup),name='parrodoc-d03-'+crypto.randomUUID(),lab=await experimentalMigrationD03.openLab(name);
  try{await lab.seed('json',new Blob([raw]),backup);const stage=await lab.prepare(backup,password,password);if(!await lab.commit(stage,backup,password,true))throw Error('fixture');return name}finally{lab.close()}
- },{backup,password});
+ },{backup,password,withData});
  await d03Lock(page);
  await page.evaluate(async name=>{window.d04Lab=await experimentalMigrationD03.openLab(name)},name);
  return {name,password};
@@ -342,4 +348,79 @@ test('V3 D04 CAS impide confirmar dos altas sobre la misma revisión',async({pag
  const valid=await experimentalV3.recoverWithSecret(state.candidate,secret);d04Lab.close();return {rejected,valid:!!valid}
  },{first,secret:other.secret});
  expect(result).toEqual({rejected:true,valid:true});
+});
+
+async function d05Start(page,method,args){
+ await page.evaluate(({method,args})=>{window.d05Result=experimentalCustodyD04[method](window.d04Lab,...args).catch(()=>false)},{method,args});
+}
+async function d05Enroll(page,password){
+ await d04Start(page,password);const dialog=page.locator('[data-d04="recovery"]');
+ await expect(dialog).toBeVisible();const secret=await dialog.locator('[data-d04="secret"]').textContent();
+ await dialog.getByRole('checkbox').check();await dialog.getByRole('button',{name:'Confirmar custodia'}).click();
+ expect(await page.evaluate(()=>d04Result)).toBe(true);await expect(dialog).toHaveCount(0);return secret;
+}
+test('V3 D05 restablecimiento offline confirmado conserva datos y revoca contraseña anterior del candidato',async({page,context})=>{
+ const {name,password}=await d04Fixture(page,true),next='contraseña nueva ficticia D05',secret=await d05Enroll(page,password);
+ const before=await page.evaluate(async password=>{const state=await d04Lab.read();return {state,data:await experimentalV3.recover(state.candidate,password),raw:await storageGet(),keys:await storageKeys(),config:localStorage.getItem(configId)}},password);
+ expect(before.data.records).toHaveLength(2);expect(before.data.photos).toHaveLength(1);
+ await context.setOffline(true);
+ try{
+ for(const args of [['incorrecta',next,next],[secret,next,next+' '],[secret,'breve','breve'],[secret,password,password]]){
+ await d05Start(page,'reset',args);expect(await page.evaluate(()=>d05Result)).toBe(false);await expect(page.locator('[data-d05="reset"]')).toHaveCount(0);
+ expect(await page.evaluate(()=>d04Lab.read())).toEqual(before.state);
+ }
+ await d05Start(page,'reset',[secret,next,next]);const dialog=page.locator('[data-d05="reset"]');await expect(dialog).toBeVisible();
+ expect(await dialog.textContent()).not.toContain(secret);expect(await dialog.textContent()).not.toContain(next);expect(await page.evaluate(()=>d04Lab.read())).toEqual(before.state);
+ await dialog.getByRole('button',{name:'Cancelar'}).click();expect(await page.evaluate(()=>d05Result)).toBe(false);expect(await page.evaluate(()=>d04Lab.read())).toEqual(before.state);
+ await d05Start(page,'reset',[secret,next,next]);await expect(dialog).toBeVisible();await dialog.getByRole('button',{name:'Confirmar operación'}).click();
+ expect(await page.evaluate(()=>d05Result)).toBe(true);await expect(dialog).toHaveCount(0);
+ const result=await page.evaluate(async({name,password,next,secret,before})=>{
+ d04Lab.close();const lab=await experimentalMigrationD03.openLab(name);try{const state=await lab.read(),denied=async fn=>{try{await fn();return false}catch{return true}};
+ return {data:await experimentalV3.recover(state.candidate,next),recovery:await experimentalV3.recoverWithSecret(state.candidate,secret),oldDenied:await denied(()=>experimentalV3.recover(state.candidate,password)),oldCopy:await experimentalV3.recover(before.state.candidate,password),blocks:state.candidate.blocks,source:state.source,changed:state.revision!==before.state.revision&&state.candidate.envelope.salt!==before.state.candidate.envelope.salt&&state.candidate.envelope.iv!==before.state.candidate.envelope.iv,noPlain:![password,next,secret].some(x=>JSON.stringify(state).includes(x)||document.body.textContent.includes(x)||JSON.stringify({...localStorage,...sessionStorage}).includes(x)),v2:await storageGet()===before.raw&&JSON.stringify(await storageKeys())===JSON.stringify(before.keys)&&localStorage.getItem(configId)===before.config};
+ }finally{lab.close()}
+ },{name,password,next,secret,before});
+ expect(result).toEqual({data:before.data,recovery:before.data,oldDenied:true,oldCopy:before.data,blocks:before.state.candidate.blocks,source:before.state.source,changed:true,noPlain:true,v2:true});
+ }finally{await context.setOffline(false)}
+});
+test('V3 D05 regeneración con custodia y desactivación offline conservan datos y copias anteriores',async({page,context})=>{
+ const {password}=await d04Fixture(page,true),old=await d05Enroll(page,password);
+ const before=await page.evaluate(async password=>{const state=await d04Lab.read();return {state,data:await experimentalV3.recover(state.candidate,password)}},password);
+ await context.setOffline(true);
+ try{
+ for(const method of ['renew','disable']){
+ await d05Start(page,method,['incorrecta']);expect(await page.evaluate(()=>d05Result)).toBe(false);expect(await page.evaluate(()=>d04Lab.read())).toEqual(before.state);
+ }
+ const custody=page.locator('[data-d04="recovery"]');
+ await d05Start(page,'renew',[password]);await expect(custody).toBeVisible();await custody.getByRole('button',{name:'Cancelar'}).click();
+ expect(await page.evaluate(()=>d05Result)).toBe(false);expect(await page.evaluate(()=>d04Lab.read())).toEqual(before.state);
+ await d05Start(page,'renew',[password]);await expect(custody).toBeVisible();const secret=await custody.locator('[data-d04="secret"]').textContent();
+ expect(secret).not.toBe(old);await expect(custody.getByRole('button',{name:'Confirmar custodia'})).toBeDisabled();
+ await custody.getByRole('checkbox').check();await custody.getByRole('button',{name:'Confirmar custodia'}).click();expect(await page.evaluate(()=>d05Result)).toBe(true);
+ const renewed=await page.evaluate(async({old,secret})=>{const state=await d04Lab.read();let denied=false;try{await experimentalV3.recoverWithSecret(state.candidate,old)}catch{denied=true}return {state,denied,data:await experimentalV3.recoverWithSecret(state.candidate,secret)}},{old,secret});
+ expect(renewed.denied).toBe(true);expect(renewed.data).toEqual(before.data);
+ const dialog=page.locator('[data-d05="disable"]');
+ await d05Start(page,'disable',[password]);await expect(dialog).toBeVisible();await dialog.getByRole('button',{name:'Cancelar'}).click();expect(await page.evaluate(()=>d05Result)).toBe(false);expect(await page.evaluate(()=>d04Lab.read())).toEqual(renewed.state);
+ await d05Start(page,'disable',[password]);await expect(dialog).toBeVisible();await dialog.getByRole('button',{name:'Confirmar operación'}).click();expect(await page.evaluate(()=>d05Result)).toBe(true);await expect(dialog).toHaveCount(0);
+ const after=await page.evaluate(async({password,old,secret,before,renewed})=>{const state=await d04Lab.read(),denied=async fn=>{try{await fn();return false}catch{return true}};
+ return {disabled:!Object.hasOwn(state.candidate,'recovery'),data:await experimentalV3.recover(state.candidate,password),oldDenied:await denied(()=>experimentalV3.recoverWithSecret(state.candidate,old)),newDenied:await denied(()=>experimentalV3.recoverWithSecret(state.candidate,secret)),oldCopy:await experimentalV3.recoverWithSecret(before.state.candidate,old),renewedCopy:await experimentalV3.recoverWithSecret(renewed.state.candidate,secret),blocks:state.candidate.blocks,source:state.source,noPlain:![old,secret,password].some(x=>JSON.stringify(state).includes(x)||document.body.textContent.includes(x))};
+ },{password,old,secret,before,renewed});
+ expect(after).toEqual({disabled:true,data:before.data,oldDenied:true,newDenied:true,oldCopy:before.data,renewedCopy:before.data,blocks:before.state.candidate.blocks,source:before.state.source,noPlain:true});
+ await d05Start(page,'renew',[password]);expect(await page.evaluate(()=>d05Result)).toBe(false);
+ await page.evaluate(()=>d04Lab.close());
+ }finally{await context.setOffline(false)}
+});
+test('V3 D05 revocación de confirmación y revisión obsoleta impiden restablecimiento',async({page})=>{
+ const {name,password}=await d04Fixture(page),secret=await d05Enroll(page,password),next='contraseña nueva ficticia D05';
+ const before=await page.evaluate(()=>d04Lab.read()),dialog=page.locator('[data-d05="reset"]');
+ await page.clock.install();
+ for(const event of ['pagehide','expire']){
+ await d05Start(page,'reset',[secret,next,next]);await expect(dialog).toBeVisible();
+ if(event==='pagehide')await page.evaluate(()=>window.dispatchEvent(new Event('pagehide')));else await page.clock.fastForward(61000);
+ expect(await page.evaluate(()=>d05Result)).toBe(false);await expect(dialog).toHaveCount(0);expect(await page.evaluate(()=>d04Lab.read())).toEqual(before);
+ }
+ await d05Start(page,'reset',[secret,next,next]);await expect(dialog).toBeVisible();
+ const winner=await page.evaluate(async({name,password})=>{const lab=await experimentalMigrationD03.openLab(name);try{const ok=await lab.removeRecovery(password,()=>true,()=>true);return {ok,state:await lab.read()}}finally{lab.close()}},{name,password});
+ expect(winner.ok).toBe(true);
+ await dialog.getByRole('button',{name:'Confirmar operación'}).click();expect(await page.evaluate(()=>d05Result)).toBe(false);await expect(dialog).toHaveCount(0);expect(await page.evaluate(()=>d04Lab.read())).toEqual(winner.state);
+ expect(await page.evaluate(async password=>{const state=await d04Lab.read();try{await experimentalV3.recover(state.candidate,password);return true}catch{return false}finally{d04Lab.close()}},password)).toBe(true);
 });
