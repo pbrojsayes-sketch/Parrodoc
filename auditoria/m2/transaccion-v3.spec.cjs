@@ -502,3 +502,83 @@ test('V3 D06 dos pestañas offline: restablecimiento y desactivación incompatib
  expect(result).toEqual({data:before.data,otherDenied:true,hasRecovery:results[0],secretWorks:results[0],blocks:before.state.candidate.blocks,source:before.state.source,v2:true});
  }finally{await context.setOffline(false);await second.evaluate(()=>window.d04Lab?.close());await second.close();await page.evaluate(()=>d04Lab.close())}
 });
+
+const d07Url='http://127.0.0.1:8765/auditoria/m2/laboratorio-d07.html';
+const d07Master='maestra ficticia D07',d07Backup='respaldo ficticio D07';
+async function d07Create(page){
+ await page.goto(d07Url);await expect(page.locator('#initial')).toBeVisible();
+ await page.locator('#createPass').fill(d07Master);await page.locator('#createRepeat').fill(d07Master);await page.locator('#create button').click();
+ await expect(page.locator('#status')).toContainText('Archivo ficticio creado');
+ await d07Login(page,d07Master);
+}
+async function d07Login(page,password){
+ await page.locator('#loginPass').fill(password);await page.locator('#login button').click();await expect(page.locator('#status')).toContainText('Acceso autorizado');
+ await expect(page.locator('#summary')).toContainText('2 registros; 1 fotografía');
+}
+async function d07Prepare(page,action,credential,next='',backup=d07Backup){
+ await page.locator('#action').selectOption(action);await page.locator('#credential').fill(credential);
+ if(next){await page.locator('#next').fill(next);await page.locator('#nextRepeat').fill(next)}
+ await page.locator('#backupPass').fill(backup);await page.locator('#backupRepeat').fill(backup);
+ await page.locator('#operation button').click();
+}
+async function d07File(page){
+ await expect(page.locator('#backupStage')).toBeVisible();
+ const pending=page.waitForEvent('download');await page.locator('#download').click();const download=await pending;
+ const raw=fs.readFileSync(await download.path());return raw;
+}
+async function d07Select(page,raw){
+ await page.locator('#verifyFile').setInputFiles({name:'D07-ficticio.json',mimeType:'application/json',buffer:raw});await page.locator('#verify').click();
+}
+test('V3 D07 interfaz offline: respaldo releído, alta, recuperación y restauración ficticia',async({page,context})=>{
+ await d07Create(page);const next='nueva maestra ficticia D07';
+ await context.setOffline(true);
+ let saved;
+ try{
+ await d07Prepare(page,'enroll',d07Master);saved=await d07File(page);await d07Select(page,saved);
+ const custody=page.locator('[data-d04="recovery"]');await expect(custody).toBeVisible();
+ const secret=await custody.locator('[data-d04="secret"]').textContent();
+ expect(saved.toString()).not.toContain(d07Master);expect(saved.toString()).not.toContain(d07Backup);expect(saved.toString()).not.toContain('Persona ficticia D07');
+ await custody.getByRole('checkbox').check();await custody.getByRole('button',{name:'Confirmar custodia'}).click();await expect(page.locator('#status')).toContainText('Operación confirmada');
+ await d07Prepare(page,'reset',secret,next);const second=await d07File(page);await d07Select(page,second);
+ const reset=page.locator('[data-d05="reset"]');await expect(reset).toBeVisible();await reset.getByRole('button',{name:'Confirmar operación'}).click();
+ await expect(page.locator('#status')).toContainText('Operación confirmada');
+ await page.locator('#loginPass').fill(d07Master);await page.locator('#login button').click();await expect(page.locator('#status')).toContainText('Acceso rechazado');
+ await d07Login(page,next);
+ expect(await page.locator('input[type=password]').evaluateAll(els=>els.every(e=>e.value===''))).toBe(true);
+ }finally{await context.setOffline(false)}
+ await page.goto(d07Url+'?restore=1');await expect(page.locator('#initial')).toBeVisible();
+ const restored='restaurada ficticia D07';await page.locator('#createPass').fill(restored);await page.locator('#createRepeat').fill(restored);await page.locator('#restorePass').fill(d07Backup);
+ await page.locator('#restoreFile').setInputFiles({name:'D07-ficticio.json',mimeType:'application/json',buffer:saved});await page.locator('#create button').click();
+ await expect(page.locator('#status')).toContainText('Restauración ficticia verificada');await d07Login(page,restored);
+ expect(await page.evaluate(async()=>{const lab=await experimentalMigrationD03.openLab('parrodoc-d07-00000000-0000-4000-8000-000000000002');try{return !(await lab.read()).candidate.recovery}finally{lab.close()}})).toBe(true);
+});
+test('V3 D07 rechazo de respaldo alterado, cancelación y contraseña independiente; cambio válido',async({page})=>{
+ await d07Create(page);const next='nueva maestra ficticia D07';
+ await d07Prepare(page,'change',d07Master,next,d07Master);await expect(page.locator('#status')).toContainText('Operación rechazada');await d07Login(page,d07Master);
+ await d07Prepare(page,'change',d07Master,next);const raw=await d07File(page);
+ await d07Select(page,Buffer.concat([raw,Buffer.from(' ')]));await expect(page.locator('#status')).toContainText('Operación no completada');await d07Login(page,d07Master);
+ await d07Prepare(page,'change',d07Master,next);await expect(page.locator('#backupStage')).toBeVisible();await page.locator('#cancelBackup').click();
+ await expect(page.locator('#status')).toContainText('Operación no completada');await d07Login(page,d07Master);
+ await d07Prepare(page,'change',d07Master,next);const valid=await d07File(page);
+ const handler=d=>d.type()==='confirm'&&d.message().includes('Confirmas el cambio')?d.accept():d.dismiss();page.on('dialog',handler);
+ try{await d07Select(page,valid);await expect(page.locator('#status')).toContainText('Operación confirmada')}finally{page.off('dialog',handler)}
+ await d07Login(page,next);
+});
+test('V3 D07 respaldo de una revisión anterior no autoriza mutación y no admite importación V2',async({page})=>{
+ await d07Create(page);
+ const result=await page.evaluate(async({p,backup})=>{
+ const name='parrodoc-d07-00000000-0000-4000-8000-000000000001',lab=await experimentalMigrationD03.openLab(name),other=await experimentalMigrationD03.openLab(name);
+ try{
+ const before=await lab.read(),denied=async fn=>{try{await fn();return false}catch{return true}};
+ const noLegacy=await denied(()=>lab.seed('json',new Blob(['{}']),p));
+ const noReal=await denied(()=>lab.seedD07(p,p,{records:[{person:'No es fixture'}]},()=>true));
+ let winner=false;
+ const done=await experimentalBackupD07.execute(lab,'change',{credential:p,next:'nueva clave ficticia D07',confirmation:'nueva clave ficticia D07',backup,backupConfirmation:backup},async blob=>{
+ winner=await other.enrollRecovery(p,()=>true,()=>true,before.revision);return blob
+ },()=>true,()=>true);
+ const state=await lab.read();
+ return {noLegacy,noReal,winner,done,changed:state.revision!==before.revision,recovery:!!state.candidate.recovery,password:JSON.stringify(await experimentalV3.recover(state.candidate,p))===JSON.stringify(experimentalMigrationD03.fixtureD07()),source:state.source};
+ }finally{lab.close();other.close()}
+ },{p:d07Master,backup:d07Backup});
+ expect(result).toEqual({noLegacy:true,noReal:true,winner:true,done:false,changed:true,recovery:true,password:true,source:{format:'fixture-d07'}});
+});
