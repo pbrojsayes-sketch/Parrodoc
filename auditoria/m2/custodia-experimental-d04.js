@@ -2,12 +2,12 @@
 'use strict';
 // D04 experimental presentation, not loaded by the application.
 let busy=false;
-async function custody(lab,password,renew=false){
+async function custody(lab,password,renew=false,external=()=>true,expectedRevision){
  if(busy||document.hidden)return false;
  busy=true;
  let live=true,dialog=null,secretNode=null,settle=null,checkbox=null;
  const deadline=performance.now()+60000;
- const guard=()=>live&&!document.hidden&&performance.now()<deadline;
+ const guard=()=>live&&!document.hidden&&performance.now()<deadline&&external();
  function clear(){
  if(secretNode)secretNode.textContent='';
  if(checkbox)checkbox.checked=false;
@@ -40,17 +40,17 @@ async function custody(lab,password,renew=false){
  try{dialog.showModal()}catch(e){revoke()}
  });
  }
- try{return await (renew?lab.renewRecovery(password,present,guard):lab.enrollRecovery(password,present,guard))}
+ try{return await (renew?lab.renewRecovery(password,present,guard,expectedRevision):lab.enrollRecovery(password,present,guard,expectedRevision))}
  finally{
  password='';revoke();clearTimeout(timer);window.removeEventListener('pagehide',revoke);document.removeEventListener('visibilitychange',visibility);busy=false;
  }
 }
 // D05: confirmation dialogs never display the supplied credentials.
-async function authorizeChange(lab,action,credential,next='',confirmation=''){
+async function authorizeChange(lab,action,credential,next='',confirmation='',external=()=>true,expectedRevision){
  if(busy||document.hidden)return false;
  busy=true;
  let live=true,dialog=null,settle=null;
- const deadline=performance.now()+60000,guard=()=>live&&!document.hidden&&performance.now()<deadline;
+ const deadline=performance.now()+60000,guard=()=>live&&!document.hidden&&performance.now()<deadline&&external();
  function clear(){if(dialog){dialog.oncancel=null;dialog.onclose=null;if(dialog.open)dialog.close();dialog.remove()}dialog=null}
  function revoke(){live=false;const resolve=settle;settle=null;clear();if(resolve)resolve(false)}
  const visibility=()=>{if(document.hidden)revoke()};
@@ -69,13 +69,13 @@ async function authorizeChange(lab,action,credential,next='',confirmation=''){
  dialog.append(title,warning,yes,no);document.body.append(dialog);try{dialog.showModal()}catch(e){revoke()}
  });
  }
- try{return await (action==='reset'?lab.resetWithRecovery(credential,next,confirmation,confirm,guard):lab.removeRecovery(credential,confirm,guard))}
+ try{return await (action==='reset'?lab.resetWithRecovery(credential,next,confirmation,confirm,guard,expectedRevision):lab.removeRecovery(credential,confirm,guard,expectedRevision))}
  finally{credential='';next='';confirmation='';revoke();clearTimeout(timer);window.removeEventListener('pagehide',revoke);document.removeEventListener('visibilitychange',visibility);busy=false}
 }
 globalThis.experimentalCustodyD04={
- enroll:(lab,password)=>custody(lab,password,false),
- renew:(lab,password)=>custody(lab,password,true),
- reset:(lab,secret,next,confirmation)=>authorizeChange(lab,'reset',secret,next,confirmation),
- disable:(lab,password)=>authorizeChange(lab,'disable',password)
+ enroll:(lab,password,guard,rev)=>custody(lab,password,false,guard,rev),
+ renew:(lab,password,guard,rev)=>custody(lab,password,true,guard,rev),
+ reset:(lab,secret,next,confirmation,guard,rev)=>authorizeChange(lab,'reset',secret,next,confirmation,guard,rev),
+ disable:(lab,password,guard,rev)=>authorizeChange(lab,'disable',password,'','',guard,rev)
 };
 })();
