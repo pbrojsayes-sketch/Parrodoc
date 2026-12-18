@@ -923,3 +923,87 @@ test.describe('E05 núcleo de persistencia independiente',()=>{
  });
 
 });
+
+const e06=require('./compatibilidad-e06.js');
+const e06SourcePw='respaldo ficticio E06 separado',e06CapsulePw='capsula ficticia E06 independiente';
+async function e06Generate(page,format){
+ const p='clave maestra ficticia E06';
+ await page.goto('http://127.0.0.1:8765/');
+ await page.locator('#secret').fill(p);await page.locator('#repeatSecret').fill(p);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
+ return page.evaluate(async({fixture,format,backup})=>{
+  await persistRows(fixture.rows);localStorage.setItem(configId,JSON.stringify(fixture.config));
+  for(const photo of fixture.photos)await photoWrite(photo.recordId,{items:photo.items,removed:photo.removed},null);
+  let encrypted;
+  if(format==='json')encrypted=await makeBackup(backup);
+  else if(format==='pdoc')encrypted=await (await blockEncode(backup)).text();
+  else {
+   const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),k=await derive(backup,salt);
+   const ct=await m2EncryptJSON({name:'AES-GCM',iv,additionalData:enc.encode(vaultId)},k,fixture.v1Rows);
+   encrypted=JSON.stringify({version:1,salt:b64(salt),iv:b64(iv),ciphertext:b64(new Uint8Array(ct))});
+   if(JSON.stringify(await unseal(encrypted,k))!==JSON.stringify(fixture.v1Rows))throw Error('V1 no reconocido');
+  }
+  return {encrypted,snapshot:{raw:await storageGet(),keys:await storageKeys(),photo:await rcPhotoRevision(),cfg:localStorage.getItem(configId)}};
+ },{fixture:e06.fixture(),format,backup:e06SourcePw});
+}
+async function e06SourceUnchanged(page,snapshot){
+ expect(await page.evaluate(async()=>({raw:await storageGet(),keys:await storageKeys(),photo:await rcPhotoRevision(),cfg:localStorage.getItem(configId)}))).toEqual(snapshot);
+}
+const e06Bytes=s=>Buffer.from(s,'utf8');
+for(const format of ['json','pdoc'])test('E06.1 '+format+' V2 genuino: procedencia completa y origen intacto',async({page})=>{
+ const input=await e06Generate(page,format),raw=e06Bytes(input.encrypted),f=e06.fixture();
+ const read=await e06.decodeSource(format,raw,e06SourcePw);
+ expect(read.logical).toEqual({created:expect.any(String),rows:f.rows,config:f.config,photos:f.photos,missing:['security-history','credentials']});
+ const capsule=await e06.createCapsule(format,raw,e06SourcePw,e06CapsulePw,e06CapsulePw);
+ expect(Buffer.from(capsule).toString()).not.toContain(f.config.parish);
+ expect(Buffer.from(capsule).toString()).not.toContain(e06SourcePw);
+ expect(Buffer.from(capsule).toString()).not.toContain(e06CapsulePw);
+ const reopened=await e06.verifyCapsule(capsule,e06CapsulePw,e06SourcePw);
+ expect(reopened.source).toEqual(read.source);expect(reopened.logical).toEqual(read.logical);
+ expect(Buffer.from(reopened.source.bytes,'base64')).toEqual(raw);
+ expect(reopened.source.sha256).toBe(require('node:crypto').createHash('sha256').update(raw).digest('hex'));
+ expect(reopened.residues.map(r=>r.classification)).toEqual(['unknown','conflict']);
+ expect(Buffer.from(reopened.residues[0].bytes,'base64')).toEqual(Buffer.from([0,1,255,254]));
+ expect(reopened.logical.rows).toHaveLength(2);
+ await e06SourceUnchanged(page,input.snapshot);
+});
+test('E06.2 contenedor V1: no inventar configuración, fotografías ni historiales',async({page})=>{
+ const input=await e06Generate(page,'v1'),raw=e06Bytes(input.encrypted);
+ const read=await e06.decodeSource('v1',raw,e06SourcePw);
+ expect(read.logical.rows).toEqual(e06.fixture().v1Rows);
+ expect(read.logical.missing).toEqual(['backup-created','config','photos','revisions','expeditions','security-history','credentials']);
+ expect(Object.keys(read.logical)).toEqual(['rows','missing']);
+ const capsule=await e06.createCapsule('v1',raw,e06SourcePw,e06CapsulePw,e06CapsulePw);
+ const verified=await e06.verifyCapsule(capsule,e06CapsulePw,e06SourcePw);
+ expect(verified.logical).toEqual(read.logical);expect(Buffer.from(verified.source.bytes,'base64')).toEqual(raw);
+ await e06SourceUnchanged(page,input.snapshot);
+});
+test('E06.3 origen: contraseña errónea, bloques truncados, reordenados, repetidos y formato incorrecto',async({page})=>{
+ const input=await e06Generate(page,'pdoc'),raw=e06Bytes(input.encrypted),lines=input.encrypted.trimEnd().split('\n');
+ const rej=(format,data,p=e06SourcePw)=>expect(e06.decodeSource(format,data,p)).rejects.toThrow();
+ await rej('pdoc',raw,'incorrecta ficticia E06');
+ await rej('json',raw);
+ await rej('pdoc',e06Bytes(lines.slice(0,-1).join('\n')+'\n'));
+ await rej('pdoc',e06Bytes([lines[0],lines[2],lines[1],...lines.slice(3)].join('\n')+'\n'));
+ await rej('pdoc',e06Bytes([lines[0],lines[1],lines[1],...lines.slice(3)].join('\n')+'\n'));
+ await rej('pdoc',e06Bytes(input.encrypted+lines[1]+'\n'));
+ await rej('pdoc',new Uint8Array(e06.LIMIT+1));
+ const block=JSON.parse(lines[1]),ct=Buffer.from(block.ct,'base64');ct[0]^=1;block.ct=ct.toString('base64');
+ await rej('pdoc',e06Bytes([lines[0],JSON.stringify(block),...lines.slice(2)].join('\n')+'\n'));
+ await e06SourceUnchanged(page,input.snapshot);
+});
+test('E06.4 cápsula: autenticación independiente, alteración y rechazo de conjunto no autorizado',async({page})=>{
+ const input=await e06Generate(page,'json'),raw=e06Bytes(input.encrypted);
+ const capsule=await e06.createCapsule('json',raw,e06SourcePw,e06CapsulePw,e06CapsulePw);
+ await expect(e06.openCapsule(capsule,e06SourcePw)).rejects.toThrow();
+ await expect(e06.verifyCapsule(capsule,e06CapsulePw,'origen ficticio incorrecto')).rejects.toThrow();
+ await expect(e06.createCapsule('json',raw,e06SourcePw,e06SourcePw,e06SourcePw)).rejects.toThrow();
+ await expect(e06.createCapsule('json',raw,e06SourcePw,e06CapsulePw,'confirmación incorrecta')).rejects.toThrow();
+ const o=JSON.parse(Buffer.from(capsule).toString()),ct=Buffer.from(o.ciphertext,'base64');ct[0]^=1;o.ciphertext=ct.toString('base64');
+ await expect(e06.openCapsule(e06Bytes(JSON.stringify(o)),e06CapsulePw)).rejects.toThrow();
+ const source=JSON.parse(input.encrypted),sct=Buffer.from(source.ciphertext,'base64');sct[0]^=1;source.ciphertext=sct.toString('base64');
+ await expect(e06.decodeSource('json',e06Bytes(JSON.stringify(source)),e06SourcePw)).rejects.toThrow();
+ await e06SourceUnchanged(page,input.snapshot);
+ // Un respaldo auténtico y válidamente cifrado, pero con fixture distinto, no se admite.
+ const different=await page.evaluate(async backup=>{const rows=archiveRead();rows[0].person='OTRO FICTICIO NO AUTORIZADO';await persistRows(rows);return makeBackup(backup)},e06SourcePw);
+ await expect(e06.createCapsule('json',e06Bytes(different),e06SourcePw,e06CapsulePw,e06CapsulePw)).rejects.toThrow();
+});
