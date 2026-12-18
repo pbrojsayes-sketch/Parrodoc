@@ -1418,3 +1418,93 @@ test('M2 E03 limpieza de residuos sintéticos: cancelación, respaldo vigente y 
   expect(await page.evaluate(async()=>({rows:archiveRead(),photos:await photoExport(),config:backupConfig(),orphans:(await storageAnalyze()).orphans}))).toEqual({...expected,orphans:[]});
  }finally{page.off('dialog',handler)}
 });
+
+/* Fase 6 P6.1 — characterization of the frozen V2, not a production fix. */
+test('M2 P6.1.1 admisión: JPEG PNG WebP, bytes originales y rechazos de tipo, tamaño y decodificación',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/');
+ const result=await page.evaluate(async()=>{
+  const canvas=document.createElement('canvas');canvas.width=12;canvas.height=8;
+  const ctx=canvas.getContext('2d');ctx.fillStyle='#247ba0';ctx.fillRect(0,0,12,8);
+  const types=['image/jpeg','image/png','image/webp'],valid=[];
+  for(const type of types){
+   const blob=await new Promise(resolve=>canvas.toBlob(resolve,type,.9));
+   if(!blob||blob.type!==type)throw Error('Codificador de fixture no disponible');
+   const f=new File([blob],'ficticio.'+type.split('/')[1],{type});
+   const output=await photoPrepare(f,false);
+   const im=new Image();im.src=output;await im.decode();
+   valid.push({type,exact:output===await fileData(f),dimensions:[im.naturalWidth,im.naturalHeight]});
+  }
+  const png=await new Promise(resolve=>canvas.toBlob(resolve,'image/png')),fail=async f=>{try{await photoPrepare(f,false);return false}catch{return true}};
+  return {valid,rejected:[
+   await fail(new File([png],'ficticio.txt',{type:'text/plain'})),
+   await fail(new File([png],'ficticio.gif',{type:'image/gif'})),
+   await fail(new File([png],'ficticio.svg',{type:'image/svg+xml'})),
+   await fail(new File([new Uint8Array(12*1024*1024+1)],'ficticio-grande.png',{type:'image/png'})),
+   await fail(new File(['NO ES IMAGEN FICTICIA'],'ficticio-danado.png',{type:'image/png'})),
+   await fail(new File([],'ficticio-vacio.jpeg',{type:'image/jpeg'}))
+  ]};
+ });
+ expect(result.valid).toEqual(['image/jpeg','image/png','image/webp'].map(type=>({type,exact:true,dimensions:[12,8]})));
+ expect(result.rejected).toEqual([true,true,true,true,true,true]);
+});
+test('M2 P6.1.2 lote de selección: válido seguido de inválido no altera inventario ni revisión',async({page})=>{
+ const password='P6 credencial ficticia lote 123',fixture=await e02Seed(page,password);
+ await page.evaluate(async()=>{showView('sac');currentRecord='e02-sac-fixture';await photoRender()});
+ await expect(page.locator('#photoAdd')).toBeEnabled();
+ const baseline=await e01Inventory(page);
+ const png=Buffer.from(fixture.images[0].split(',')[1],'base64');
+ await page.locator('#photoFiles').setInputFiles([{name:'ficticio-valido.png',mimeType:'image/png',buffer:png},{name:'ficticio-invalido.png',mimeType:'image/png',buffer:Buffer.from('NO ES IMAGEN FICTICIA')}]);
+ await page.locator('#photoAdd').click();
+ await expect.poll(()=>page.evaluate(()=>busy)).toBe(false);
+ expect(await page.evaluate(async()=>({rows:archiveRead(),photos:await photoExport(),config:backupConfig()}))).toEqual({rows:fixture.rows,photos:fixture.photos,config:fixture.config});
+ expect(await e01Inventory(page)).toEqual(baseline);
+ await page.reload();await e01Unlock(page,password);
+ expect(await page.evaluate(async()=>({rows:archiveRead(),photos:await photoExport(),config:backupConfig()}))).toEqual({rows:fixture.rows,photos:fixture.photos,config:fixture.config});
+});
+test('M2 P6.1.3 caracterización de MIME declarado distinto de firma de imagen',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/');
+ const results=await page.evaluate(async()=>{
+  const c=document.createElement('canvas');c.width=8;c.height=8;c.getContext('2d').fillRect(0,0,8,8);
+  const combinations=[['image/png','image/jpeg'],['image/jpeg','image/png'],['image/webp','image/jpeg']],out=[];
+  for(const [actual,declared] of combinations){
+   const blob=await new Promise(resolve=>c.toBlob(resolve,actual,.9));
+   if(!blob||blob.type!==actual)throw Error('Fixture no disponible');
+   const f=new File([blob],'ficticio.'+declared.split('/')[1],{type:declared});
+   // Distinguish browser-dependent sniffing from a security fix. Never
+   // label acceptance as rejection; log the actual characterization.
+   let data;try{data=await photoPrepare(f,false)}catch{out.push({actual,declared,accepted:false});continue}
+   const im=new Image();im.src=data;await im.decode();
+   out.push({actual,declared,accepted:true,exact:data===await fileData(f),declaredPrefix:data.startsWith('data:'+declared+';base64,'),dimensions:[im.naturalWidth,im.naturalHeight]});
+  }
+  return out;
+ });
+ expect(results).toHaveLength(3);
+ for(const item of results){
+  expect(item.actual).not.toBe(item.declared);
+  if(item.accepted){expect(item.exact).toBe(true);expect(item.declaredPrefix).toBe(true);expect(item.dimensions).toEqual([8,8])}
+ }
+ console.log('P6_MIME_CHARACTERIZATION '+JSON.stringify(results));
+});
+test('M2 P6.1.4 caracterización: JSON y PDOC autenticados con fotografía no decodificable pasan lector estructural',async({page})=>{
+ const password='P6 credencial ficticia respaldo 123',backup='P6 secreto ficticio respaldo separado',fixture=await e02Seed(page,password);
+ const artifact=await page.evaluate(async p=>{
+  const id='e02-sac-fixture',original=await photoRead(id),invalid='data:image/png;base64,AA==';
+  // Deliberate malformed fixture written only in this disposable profile.
+  const changed={items:[{...original.items[0],data:invalid},...original.items.slice(1)],removed:original.removed};
+  await photoWrite(id,changed,original.stored);
+  const json=await makeBackup(p),pdoc=await blockEncode(p);
+  return {json,pdoc:await pdoc.text(),invalid};
+ },backup);
+ const baseline=await e01Inventory(page);
+ const out=await page.evaluate(async({artifact,p})=>{
+  const json=await readBackup(artifact.json,p),pdoc=await blockRead(new Blob([artifact.pdoc]),p);
+  const im=new Image();im.src=json.photos[0].items[0].data;let decodable=true;try{await im.decode()}catch{decodable=false}
+  const invalidStructure=structuredClone(json);invalidStructure.photos[0].items[0].data='data:image/png;base64,***';
+  let malformedRejected=false;try{validateBackup(invalidStructure)}catch{malformedRejected=true}
+  return {same:JSON.stringify(json.rows)===JSON.stringify(pdoc.rows)&&JSON.stringify(json.photos)===JSON.stringify(pdoc.photos)&&JSON.stringify(json.config)===JSON.stringify(pdoc.config),rows:json.rows,config:json.config,invalid:json.photos[0].items[0].data===artifact.invalid,decodable,malformedRejected};
+ },{artifact,p:backup});
+ expect(out).toEqual({same:true,rows:fixture.rows,config:fixture.config,invalid:true,decodable:false,malformedRejected:true});
+ // Readers were exercised, not restoring/activating the corrupted backup.
+ expect(await e01Inventory(page)).toEqual(baseline);
+ console.log('P6_BACKUP_IMAGE_CHARACTERIZATION '+JSON.stringify({jsonReaderAccepted:true,pdocReaderAccepted:true,decodable:false,malformedBase64Rejected:true,restoreExecuted:false}));
+});
