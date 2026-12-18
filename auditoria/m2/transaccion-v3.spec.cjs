@@ -693,4 +693,19 @@ test.describe('E05 núcleo de persistencia independiente',()=>{
   },{p,n});
   expect(result).toEqual({winners:1,preserved:true});await context.setOffline(false);
  });
+
+ test('E05.6 no sobrescribe valor nulo ni entrada desconocida de inventario',async({page})=>{
+  const n=name();await start(page,n);
+  const result=await page.evaluate(async({p,n})=>{
+   const db=await new Promise((res,rej)=>{const q=indexedDB.open(n);q.onsuccess=()=>res(q.result);q.onerror=rej});
+   const write=(k,v)=>new Promise((res,rej)=>{const tx=db.transaction('snapshot','readwrite');tx.objectStore('snapshot').put(v,k);tx.oncomplete=res;tx.onabort=rej});
+   const inspect=k=>new Promise((res,rej)=>{const q=db.transaction('snapshot').objectStore('snapshot').get(k);q.onsuccess=()=>res(q.result);q.onerror=rej});
+   await write('active',null);let invalid=false;try{await lab.initialize(p,p)}catch{invalid=true}
+   const nullPreserved=await inspect('active')===null;
+   await write('unknown-marker','FICTICIO_NO_APLICAR');let unknown=false;try{await lab.initialize(p,p)}catch{unknown=true}
+   const unknownPreserved=await inspect('unknown-marker')==='FICTICIO_NO_APLICAR';
+   db.close();lab.close();return {invalid,nullPreserved,unknown,unknownPreserved};
+  },{p,n});
+  expect(result).toEqual({invalid:true,nullPreserved:true,unknown:true,unknownPreserved:true});
+ });
 });
