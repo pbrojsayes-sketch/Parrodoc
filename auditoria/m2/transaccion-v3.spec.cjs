@@ -582,3 +582,115 @@ test('V3 D07 respaldo de una revisión anterior no autoriza mutación y no admit
  },{p:d07Master,backup:d07Backup});
  expect(result).toEqual({noLegacy:true,noReal:true,winner:true,done:false,changed:true,recovery:true,password:true,source:{format:'fixture-d07'}});
 });
+
+
+// E05.1: new loopback origin, no V2 page, SW, or real import. Server serves allowlisted resources only.
+test.describe('E05 núcleo de persistencia independiente',()=>{
+ const http=require('node:http');
+ let server,url;
+ test.beforeAll(async()=>{
+  const resources={'/e05/':['text/html; charset=utf-8',fs.readFileSync(path.join(__dirname,'laboratorio-e05.html'))],'/e05/nucleo-e05.js':['text/javascript; charset=utf-8',fs.readFileSync(path.join(__dirname,'nucleo-e05.js'))]};
+  server=http.createServer((req,res)=>{
+   if(req.method!=='GET'||!Object.hasOwn(resources,req.url)){res.writeHead(404);res.end();return}
+   const [type,body]=resources[req.url];res.writeHead(200,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"});res.end(body);
+  });
+  await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve)});
+  url='http://127.0.0.1:'+server.address().port+'/e05/';
+ });
+ test.afterAll(async()=>{if(server)await new Promise(resolve=>server.close(resolve))});
+ const start=async(page,name)=>{
+  await page.goto(url);
+  await page.evaluate(async name=>{globalThis.lab=await E05Lab.openLab(name)},name);
+ };
+ const name=()=> 'parrodoc-e05-'+require('node:crypto').randomUUID();
+ const p='Frase ficticia E05 para pruebas 123';
+ const access=async page=>page.evaluate(p=>lab.unlock(p),p);
+ test('E05.1 cifra institución, logo, registros, historial y residuos; reapertura y bloqueo',async({page,context})=>{
+  const n=name();await start(page,n);
+  const inventory=await page.evaluate(async({p,n})=>{
+   const made=await lab.initialize(p,p),before=await lab.status(),locked=await lab.view();
+   const db=await new Promise((res,rej)=>{const q=indexedDB.open(n);q.onsuccess=()=>res(q.result);q.onerror=rej});
+   const raw=await new Promise((res,rej)=>{const q=db.transaction('snapshot').objectStore('snapshot').get('active');q.onsuccess=()=>res(q.result);q.onerror=rej});db.close();
+   const markers=['PERSONA_FICTICIA_E05','TRANSCRIPCION_FICTICIA_E05','CORRECCION_FICTICIA_E05','EXPEDICION_FICTICIA_E05','REIMPRESION_FICTICIA_E05','INSTITUCION_FICTICIA_E05_A','CONTACTO_FICTICIO_E05','RESIDUO_HISTORICO_FICTICIO_E05',E05Crypto.fixture().institution.logo,p];
+   const serialized=JSON.stringify({raw,local:{...localStorage},session:{...sessionStorage},cache:await caches.keys(),body:document.body.textContent});
+   return {made,before,locked,clear:markers.some(x=>serialized.includes(x)),objects:JSON.parse(raw).objects.length,storage:[localStorage.length,sessionStorage.length,(await caches.keys()).length]};
+  },{p,n});
+  expect(inventory).toEqual({made:true,before:{exists:true,locked:true},locked:null,clear:false,objects:6,storage:[0,0,0]});
+  expect(await access(page)).toBe(true);
+  expect(await page.evaluate(async()=>JSON.stringify(await lab.view())===JSON.stringify(E05Crypto.fixture()))).toBe(true);
+  await page.evaluate(()=>lab.close());await page.close();
+  const second=await context.newPage();await start(second,n);
+  expect(await second.evaluate(()=>lab.view())).toBeNull();expect(await access(second)).toBe(true);
+  expect(await second.evaluate(async()=>JSON.stringify(await lab.view())===JSON.stringify(E05Crypto.fixture()))).toBe(true);
+  await second.evaluate(()=>lab.close());
+ });
+ test('E05.2 rechazo bitflip, intercambio, omisión, bloque antiguo válido, cabecera y envoltura',async({page})=>{
+  await page.goto(url);
+  const result=await page.evaluate(async p=>{
+   const raw=await E05Crypto.seed(p,p),next=await E05Crypto.prepare(raw,p,1),original=JSON.parse(raw),current=JSON.parse(next);
+   const samples=[];
+   const mutate=fn=>{const x=structuredClone(current);fn(x);samples.push(JSON.stringify(x))};
+   const flip=ct=>(ct[0]==='A'?'B':'A')+ct.slice(1);
+   mutate(x=>x.objects[3].ct=flip(x.objects[3].ct));
+   mutate(x=>[x.objects[0],x.objects[3]]=[x.objects[3],x.objects[0]]);
+   mutate(x=>x.objects.pop());
+   mutate(x=>x.objects[3]=original.objects[3]);
+   mutate(x=>x.manifest=original.manifest);
+   mutate(x=>x.revision=original.revision);
+   mutate(x=>x.envelope.ct=flip(x.envelope.ct));
+   mutate(x=>x.envelope.iterations=1);
+   mutate(x=>x.objects[3].version=original.objects[3].version);
+   mutate(x=>x.recovery={});
+   const rejected=[];
+   for(const candidate of samples){try{await E05Crypto.verify(candidate,p);rejected.push(false)}catch{rejected.push(true)}}
+   let wrong=false;try{await E05Crypto.verify(next,p+'!')}catch{wrong=true}
+   return {rejected,wrong,original:JSON.stringify(await E05Crypto.verify(raw,p))===JSON.stringify(E05Crypto.fixture()),next:JSON.stringify(await E05Crypto.verify(next,p))===JSON.stringify(E05Crypto.fixture(1))};
+  },p);
+  expect(result).toEqual({rejected:Array(10).fill(true),wrong:true,original:true,next:true});
+ });
+ test('E05.3 alteración persistida no se materializa al abrir bloqueado ni tras fallo de autenticación',async({page})=>{
+  const n=name();await start(page,n);
+  const result=await page.evaluate(async({p,n})=>{
+   await lab.initialize(p,p);
+   const db=await new Promise((res,rej)=>{const q=indexedDB.open(n);q.onsuccess=()=>res(q.result);q.onerror=rej});
+   const read=()=>new Promise((res,rej)=>{const q=db.transaction('snapshot').objectStore('snapshot').get('active');q.onsuccess=()=>res(q.result);q.onerror=rej});
+   const original=await read(),candidate=JSON.parse(original);candidate.manifest.ct=(candidate.manifest.ct[0]==='A'?'B':'A')+candidate.manifest.ct.slice(1);const altered=JSON.stringify(candidate);
+   await new Promise((res,rej)=>{const tx=db.transaction('snapshot','readwrite');tx.objectStore('snapshot').put(altered,'active');tx.oncomplete=res;tx.onabort=rej});
+   lab.close();globalThis.lab=await E05Lab.openLab(n);
+   const status=await lab.status(),locked=await lab.view();let rejected=false;try{await lab.unlock(p)}catch{rejected=true}
+   const unchanged=await read()===altered;db.close();lab.close();
+   return {status,locked,rejected,unchanged,local:localStorage.length,clear:document.body.textContent.includes('INSTITUCION_FICTICIA')};
+  },{p,n});
+  expect(result).toEqual({status:{exists:true,locked:true},locked:null,rejected:true,unchanged:true,local:0,clear:false});
+ });
+ test('E05.4 cancelación, revocación, token de un uso, aborto transaccional y cambio verificado',async({page})=>{
+  const n=name();await start(page,n);
+  const result=await page.evaluate(async p=>{
+   const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+   await lab.initialize(p,p);await lab.unlock(p);
+   const token=await lab.prepareInstitution(p,1),cancel=await lab.commit(token,false),reuse=await lab.commit(token,true);
+   const revoked=await lab.prepareInstitution(p,1);lab.lock();const afterLock=await lab.commit(revoked,true);await lab.unlock(p);
+   const aborted=await lab.prepareInstitution(p,1),abort=await lab.commit(aborted,true,true),preserved=eq(await lab.view(),E05Crypto.fixture());
+   const good=await lab.prepareInstitution(p,1),committed=await lab.commit(good,true),locked=await lab.view()===null;
+   await lab.unlock(p);const verified=eq(await lab.view(),E05Crypto.fixture(1));lab.close();
+   return {cancel,reuse,afterLock,abort,preserved,committed,locked,verified};
+  },p);
+  expect(result).toEqual({cancel:false,reuse:false,afterLock:false,abort:false,preserved:true,committed:true,locked:true,verified:true});
+ });
+ test('E05.5 CAS en dos conexiones y reapertura independiente sin Internet',async({page,context})=>{
+  const n=name();await start(page,n);
+  // Two independent IDB connections in one visible document: deterministic CAS, not full UI cross-tab proof.
+  await context.setOffline(true);
+  const result=await page.evaluate(async({p,n})=>{
+   await lab.initialize(p,p);
+   const other=await E05Lab.openLab(n);
+   await Promise.all([lab.unlock(p),other.unlock(p)]);
+   const [a,b]=await Promise.all([lab.prepareInstitution(p,1),other.prepareInstitution(p,1)]);
+   const race=await Promise.all([lab.commit(a,true),other.commit(b,true)]);
+   lab.close();other.close();
+   const reopened=await E05Lab.openLab(n);await reopened.unlock(p);
+   const preserved=JSON.stringify(await reopened.view())===JSON.stringify(E05Crypto.fixture(1));reopened.close();return {winners:race.filter(Boolean).length,preserved};
+  },{p,n});
+  expect(result).toEqual({winners:1,preserved:true});await context.setOffline(false);
+ });
+});
