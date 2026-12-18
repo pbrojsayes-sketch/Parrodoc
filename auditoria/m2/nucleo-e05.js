@@ -1,6 +1,6 @@
 (()=>{
 'use strict';
-// E05.1: isolated synthetic snapshot only. Not a V2/V3 production reader or writer.
+// E05.1–E05.2: isolated synthetic snapshot only. Not a V2/V3 production reader or writer.
 const c=globalThis.crypto,s=c.subtle,enc=new TextEncoder(),dec=new TextDecoder('utf-8',{fatal:true});
 const FORMAT='ParroDoc-E05-snapshot:1',MAX=1024*1024,ITER=600000;
 const domains=['records','photos','thumbnail','institution','security-history','quarantine'];
@@ -46,10 +46,38 @@ async function wrap(root,p,archive){
  return {kdf:'PBKDF2-SHA256',iterations:ITER,salt,iv,ct:b64(await s.encrypt({name:'AES-GCM',iv:bytes(iv,12),additionalData:aad(archive,'password',ITER,salt),tagLength:128},key,root))};
 }
 function envelopeShape(e){fields(e,['kdf','iterations','salt','iv','ct']);if(e.kdf!=='PBKDF2-SHA256'||e.iterations!==ITER)fail();bytes(e.salt,16);bytes(e.iv,12);bytes(e.ct,48)}
-async function unwrap(e,p,archive){
+async function unwrapBytes(e,p,archive){
  envelopeShape(e);
- const key=await kek(p,bytes(e.salt,16)),root=new Uint8Array(await s.decrypt({name:'AES-GCM',iv:bytes(e.iv,12),additionalData:aad(archive,'password',ITER,e.salt),tagLength:128},key,bytes(e.ct,48)));
- try{return await s.importKey('raw',root,'HKDF',false,['deriveKey'])}finally{root.fill(0)}
+ const key=await kek(p,bytes(e.salt,16));
+ return new Uint8Array(await s.decrypt({name:'AES-GCM',iv:bytes(e.iv,12),additionalData:aad(archive,'password',ITER,e.salt),tagLength:128},key,bytes(e.ct,48)));
+}
+const importRoot=raw=>s.importKey('raw',raw,'HKDF',false,['deriveKey']);
+function recoveryShape(e){fields(e,['kind','version','iv','ct']);if(e.kind!=='HKDF-SHA256')fail();bytes(e.version,32);bytes(e.iv,12);bytes(e.ct,48)}
+async function recoveryKey(secret,archive,version){
+ const b=bytes(secret,32);
+ try{
+ const root=await importRoot(b);
+ return await s.deriveKey({name:'HKDF',hash:'SHA-256',salt:bytes(archive,16),info:aad(archive,'recovery-envelope',version)},root,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+ }finally{b.fill(0)}
+}
+async function wrapRecovery(root,secret,archive){
+ const version=id(32),iv=id(12),key=await recoveryKey(secret,archive,version);
+ return {kind:'HKDF-SHA256',version,iv,ct:b64(await s.encrypt({name:'AES-GCM',iv:bytes(iv,12),additionalData:aad(archive,'recovery-envelope',version),tagLength:128},key,root))};
+}
+async function unwrapRecovery(e,secret,archive){
+ recoveryShape(e);
+ return new Uint8Array(await s.decrypt({name:'AES-GCM',iv:bytes(e.iv,12),additionalData:aad(archive,'recovery-envelope',e.version),tagLength:128},await recoveryKey(secret,archive,e.version),bytes(e.ct,48)));
+}
+async function rawRoot(o,credential,mode){
+ if(mode==='password')return unwrapBytes(o.envelope,credential,o.archive);
+ if(mode==='recovery'&&o.recovery)return unwrapRecovery(o.recovery,credential,o.archive);
+ fail();
+}
+async function opensPassword(o,p){
+ let b;
+ try{b=await unwrapBytes(o.envelope,p,o.archive);return true}
+ catch(e){if(e?.name==='OperationError')return false;throw e}
+ finally{if(b)b.fill(0)}
 }
 async function subkey(root,archive,purpose,object,version){
  return s.deriveKey({name:'HKDF',hash:'SHA-256',salt:bytes(archive,16),info:aad(archive,purpose,object,version)},root,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
@@ -73,30 +101,33 @@ async function open(root,archive,purpose,b){
 function snapshot(raw){
  if(typeof raw!=='string'||raw.length>MAX)fail();
  const o=JSON.parse(raw);
- fields(o,['format','archive','revision','envelope','manifest','objects']);
- if(o.format!==FORMAT)fail();bytes(o.archive,16);bytes(o.revision,32);envelopeShape(o.envelope);blockShape(o.manifest);
+ fields(o,['format','archive','revision','envelope','manifest','objects',...(Object.hasOwn(o,'recovery')?['recovery']:[])]);
+ if(o.format!==FORMAT||json(o)!==raw)fail();bytes(o.archive,16);bytes(o.revision,32);envelopeShape(o.envelope);blockShape(o.manifest);
+ if(Object.hasOwn(o,'recovery'))recoveryShape(o.recovery);
  if(!Array.isArray(o.objects)||o.objects.length!==domains.length)fail();
  for(const b of o.objects)blockShape(b);
  if(new Set([o.manifest,...o.objects].map(x=>x.object)).size!==domains.length+1||new Set([o.manifest,...o.objects].map(x=>x.version)).size!==domains.length+1)fail();
  return o;
 }
-async function build(root,archive,envelope,data,parent){
+async function build(root,archive,envelope,data,parent,recovery=null,operation=parent===null?'seed-fixture':'institution-fixture'){
  validateFixture(data);
  const revision=id(32),objects=[],refs=[];
  for(const purpose of domains){
  const block=await seal(root,archive,purpose,data[purpose]);objects.push(block);
  refs.push({purpose,object:block.object,version:block.version,digest:await hash(block)});
  }
- const manifest=await seal(root,archive,'manifest',{revision,parent,operation:parent===null?'seed-fixture':'institution-fixture',passwordEnvelope:await hash(envelope),recovery:false,refs});
- const raw=json({format:FORMAT,archive,revision,envelope,manifest,objects});
+ const manifest=await seal(root,archive,'manifest',{revision,parent,operation,passwordEnvelope:await hash(envelope),recovery:recovery?await hash(recovery):false,refs});
+ const raw=json({format:FORMAT,archive,revision,envelope,manifest,objects,...(recovery?{recovery}:{})});
  snapshot(raw);return raw;
 }
-async function decode(raw,p){
- const o=snapshot(raw),root=await unwrap(o.envelope,p,o.archive);
+async function decode(raw,p,mode='password'){
+ const o=snapshot(raw),b=await rawRoot(o,p,mode);
+ let root;try{root=await importRoot(b)}finally{b.fill(0)}
  const m=await open(root,o.archive,'manifest',o.manifest);
  fields(m,['revision','parent','operation','passwordEnvelope','recovery','refs']);
- if(m.revision!==o.revision||m.passwordEnvelope!==await hash(o.envelope)||m.recovery!==false||!Array.isArray(m.refs)||m.refs.length!==domains.length)fail();
- if(m.parent===null?m.operation!=='seed-fixture':m.operation!=='institution-fixture')fail();
+ if(m.revision!==o.revision||m.passwordEnvelope!==await hash(o.envelope)||m.recovery!==(o.recovery?await hash(o.recovery):false)||!Array.isArray(m.refs)||m.refs.length!==domains.length)fail();
+ if(m.parent===null?m.operation!=='seed-fixture':!['institution-fixture','enroll','renew','disable','reset','change'].includes(m.operation))fail();
+ if(m.operation==='seed-fixture'&&o.recovery||['enroll','renew','reset'].includes(m.operation)&&!o.recovery||m.operation==='disable'&&o.recovery)fail();
  if(m.parent!==null){bytes(m.parent,32);if(m.parent===m.revision)fail()}
  const data={};
  for(let i=0;i<domains.length;i++){
@@ -119,12 +150,73 @@ async function seed(p,confirmation){
 async function prepare(raw,p,choice){
  const {root,o,data}=await decode(raw,p);
  if(data.institution.parish===fixture(choice).institution.parish)fail();
- const next=await build(root,o.archive,o.envelope,fixture(choice),o.revision);
+ const next=await build(root,o.archive,o.envelope,fixture(choice),o.revision,o.recovery||null);
  if(!equal((await decode(next,p)).data,fixture(choice)))fail();
  return next;
 }
+// E05.2: an independently encrypted logical preventive fixture, not an integral V3/V2 import format.
+const BACKUP='ParroDoc-E05-preventive:1';
+async function makeBackup(data,o,p){
+ validateFixture(data);const archive=id(16),b=rand(32);
+ try{
+ const envelope=await wrap(b,p,archive),root=await importRoot(b);
+ const payload=await seal(root,archive,'preventive-fixture',{sourceArchive:o.archive,sourceRevision:o.revision,data});
+ return json({format:BACKUP,archive,envelope,payload});
+ }finally{b.fill(0)}
+}
+async function readBackup(raw,p){
+ if(typeof raw!=='string'||raw.length>MAX)fail();
+ const o=JSON.parse(raw);fields(o,['format','archive','envelope','payload']);
+ if(o.format!==BACKUP||json(o)!==raw)fail();bytes(o.archive,16);envelopeShape(o.envelope);blockShape(o.payload);
+ const b=await unwrapBytes(o.envelope,p,o.archive);
+ try{
+ const payload=await open(await importRoot(b),o.archive,'preventive-fixture',o.payload);
+ fields(payload,['sourceArchive','sourceRevision','data']);bytes(payload.sourceArchive,16);bytes(payload.sourceRevision,32);validateFixture(payload.data);return payload;
+ }finally{b.fill(0)}
+}
+const actions=['enroll','renew','disable','reset','change'];
+async function opensRecovery(o,value){
+ if(!o.recovery||typeof value!=='string'||value.length!==44)return false;
+ try{const probe=bytes(value,32);probe.fill(0)}catch{return false}
+ let b;
+ try{b=await unwrapRecovery(o.recovery,value,o.archive);return true}
+ catch(e){if(e?.name==='OperationError')return false;throw e}
+ finally{if(b)b.fill(0)}
+}
+function validateSensitive(action,o,args){
+ if(!actions.includes(action)||!args||typeof args!=='object')fail();
+ fields(args,['credential','next','confirmation','backup','backupConfirmation']);
+ const {credential,next,confirmation,backup,backupConfirmation}=args;
+ if(action==='reset')bytes(credential,32);else password(credential);
+ password(backup);
+ if(backup!==backupConfirmation||backup===credential||backup===next)fail();
+ if(action==='reset'||action==='change'){
+ password(next);if(next!==confirmation||next===credential)fail();
+ }else if(next!==''||confirmation!=='')fail();
+ if(action==='enroll'?!!o.recovery:['renew','disable','reset'].includes(action)&&!o.recovery)fail();
+}
+async function candidateSensitive(action,auth,args){
+ const {o,data,root}=auth,{credential,next,backup}=args;
+ validateSensitive(action,o,args);
+ if(action==='reset'&&(await opensPassword(o,next)||await opensPassword(o,backup)))fail();
+ let recovery=o.recovery||null,envelope=o.envelope,secret=null;
+ if(['enroll','renew','reset','change'].includes(action)){
+ const b=await rawRoot(o,credential,action==='reset'?'recovery':'password');
+ try{
+ if(action==='enroll'||action==='renew'){
+ const random=rand(32);try{secret=b64(random);recovery=await wrapRecovery(b,secret,o.archive)}finally{random.fill(0)}
+ }else envelope=await wrap(b,next,o.archive);
+ }finally{b.fill(0)}
+ }else recovery=null;
+ const candidate=await build(root,o.archive,envelope,data,o.revision,recovery,action);
+ if(!equal((await decode(candidate,action==='reset'||action==='change'?next:credential)).data,data))fail();
+ if(secret&&!equal((await decode(candidate,secret,'recovery')).data,data))fail();
+ if(action==='reset'&&!equal((await decode(candidate,credential,'recovery')).data,data))fail();
+ return {candidate,secret};
+}
 // Pure crypto API is testable independently; only fixed synthetic fixture accepted.
-globalThis.E05Crypto=Object.freeze({seed,prepare,verify:async(raw,p)=>(await decode(raw,p)).data,fixture});
+globalThis.E05Crypto=Object.freeze({seed,prepare,verify:async(raw,p)=>(await decode(raw,p)).data,verifyRecovery:async(raw,p)=>(await decode(raw,p,'recovery')).data,readBackup,fixture});
+
 function labContext(){
  if(location.protocol!=='http:'||location.hostname!=='127.0.0.1'||!location.port||location.port==='8765'||location.pathname!=='/e05/'||!isSecureContext)throw Error('Origen exclusivo de ensayo requerido');
 }
@@ -155,9 +247,9 @@ async function openLab(name){
  }
  const live=g=>!closed&&gen===g&&!document.hidden;
  async function exclusive(fn){if(busy||closed)throw Error('Operación ocupada');busy=true;try{return await fn()}finally{busy=false}}
- async function authenticate(raw,p){
+ async function authenticate(raw,p,mode='password'){
  if(Date.now()<waitUntil)throw Error('Espera antes de reintentar');
- try{const value=await decode(raw,p);failures=0;waitUntil=0;return value}
+ try{const value=await decode(raw,p,mode);failures=0;waitUntil=0;return value}
  catch{failures=Math.min(failures+1,6);waitUntil=Date.now()+Math.min(30000,250*2**failures);throw Error('No se pudo autenticar o verificar el ensayo')}
  }
  function notify(){lock();if(!closed)signal.postMessage('changed')}
@@ -183,18 +275,45 @@ async function openLab(name){
  await authenticate(prior.raw,p);
  const candidate=await prepare(prior.raw,p,choice);p='';
  if(!live(g)||session!==prior||await read()!==prior.raw||!live(g))throw Error('Archivo cambiado');
- const token=Object.freeze({});grants.set(token,{prior,g,candidate,deadline:performance.now()+60000,wall:Date.now()+60000});return token;
+ const token=Object.freeze({});grants.set(token,{prior,g,candidate,expected:prior.raw,requireCustody:false,deadline:performance.now()+60000,wall:Date.now()+60000});return token;
  });
- const commit=(token,confirm,abort=false)=>exclusive(async()=>{
+ // The callback selects the downloaded fixture copy again; only a verified, identical copy yields a grant.
+ const prepareSensitive=(action,args,selectCopy)=>exclusive(async()=>{
+ if(!actions.includes(action)||typeof selectCopy!=='function')fail();
+ // Clone the permitted primitive arguments before any await; caller cannot mutate the transaction.
+ fields(args,['credential','next','confirmation','backup','backupConfirmation']);
+ const a={...args};args=null;
+ try{
+ const prior=session,g=gen,expected=await read(),reset=action==='reset';
+ if(expected===null||!live(g)||(reset?prior!==null:!prior||prior.raw!==expected))fail();
+ const o=snapshot(expected);validateSensitive(action,o,a);
+ const fresh=()=>live(g)&&session===prior;
+ const auth=await authenticate(expected,a.credential,reset?'recovery':'password');
+ if(!fresh()||await read()!==expected||!fresh())fail();
+ if(reset&&(await opensPassword(o,a.backup)||await opensPassword(o,a.next)))fail();
+ if(await opensRecovery(o,a.backup)||await opensRecovery(o,a.next))fail();
+ const raw=await makeBackup(auth.data,o,a.backup),wanted={sourceArchive:o.archive,sourceRevision:o.revision,data:auth.data};
+ if(!equal(await readBackup(raw,a.backup),wanted)||!fresh())fail();
+ const selected=await selectCopy(new Blob([raw],{type:'application/json'}));
+ if(!fresh()||!(selected instanceof Blob)||selected.size>MAX||await selected.text()!==raw||!fresh())fail();
+ if(!equal(await readBackup(await selected.text(),a.backup),wanted)||!fresh()||await read()!==expected||!fresh())fail();
+ const {candidate,secret}=await candidateSensitive(action,auth,a);
+ if(!fresh()||await read()!==expected||!fresh())fail();
+ const token=Object.freeze({});grants.set(token,{prior,g,candidate,expected,requireCustody:secret!==null,deadline:performance.now()+60000,wall:Date.now()+60000});
+ // Secret is returned once to the test caller, never in the grant or persisted.
+ return Object.freeze({token,secret});
+ }finally{a.credential='';a.next='';a.confirmation='';a.backup='';a.backupConfirmation=''}
+ });
+ const commit=(token,confirm,abort=false,custody=false)=>exclusive(async()=>{
  const grant=grants.get(token);grants.delete(token);
- if(!grant||confirm!==true)return false;
+ if(!grant||confirm!==true||(grant.requireCustody&&custody!==true))return false;
  const fresh=()=>live(grant.g)&&session===grant.prior&&performance.now()<grant.deadline&&Date.now()<grant.wall;
  if(!fresh())return false;
- const ok=await cas(grant.prior.raw,grant.candidate,fresh,abort);
+ const ok=await cas(grant.expected,grant.candidate,fresh,abort);
  if(ok)notify();return ok;
  });
  function close(){if(closed)return;lock();closed=true;signal.close();document.removeEventListener('visibilitychange',hide);window.removeEventListener('pagehide',pagehide);db.close()}
- return Object.freeze({status:async()=>({exists:await read()!==null,locked:session===null}),initialize,unlock,view,lock,prepareInstitution,commit,close});
+ return Object.freeze({status:async()=>({exists:await read()!==null,locked:session===null}),initialize,unlock,view,lock,prepareInstitution,prepareSensitive,commit,close});
 }
 globalThis.E05Lab=Object.freeze({openLab});
 })();
