@@ -1729,3 +1729,169 @@ test('M2 P6.3.5 miniatura experimental vinculada a inventario actual: replay y a
  });
  expect(result).toEqual({old:true,now:true,denied:[true,true,true,true],cipherOnly:true});
 });
+
+
+/* P6.4 — four sacramental models in a disposable profile. No issuance or actual parish records. */
+const p64Rows=[
+ {sacrament:'baptism',person:'P64 Bautismo Ficticio Águila',volume:'VII-B',folio:'003',record:'0007',act:'P64 Bautismo Ficticio Águila — literal B64\nSegunda línea  con espacio doble; e\u0301. <i data-p64="literal">B64</i>',margin:'Margen B64: observación ficticia.'},
+ {sacrament:'confirmation',person:'P64 Confirmación Ficticia Ñube',volume:'VIII-C',folio:'019',record:'0081',act:'P64 Confirmación Ficticia Ñube recibió el SACRAMENTO DE LA CONFIRMACIÓN. Literal C64\nContinuación ficticia.',margin:'Margen C64: observación ficticia.'},
+ {sacrament:'marriage',person:'P64 Esposo Ficticio M64',spouse:'P64 Esposa Ficticia N64',volume:'IX-M',folio:'',record:'0012',act:'P64 Esposo Ficticio M64 y P64 Esposa Ficticia N64. Literal M64\nContinuación ficticia.',margin:'Margen M64: observación ficticia.'},
+ {sacrament:'communion',person:'P64 Comunión Ficticia U64',volume:'X-U',folio:'042',record:'0099',act:'Literal U64: referencia ficticia conservada.',margin:'Margen U64: observación ficticia conservada.',evidence:'register',communionYear:'2019',communionMonth:'3',communionDay:'12'}
+];
+const p64Password='P64 acceso ficticio independiente',p64Backup='P64 respaldo ficticio independiente';
+const p64Institution={parish:'P64 parroquia ficticia',place:'P64 lugar ficticio',priest:'P64 ministro ficticio'};
+const p64Date='2026-01-01';
+const p64Nav=(page,view)=>page.locator('#nav button[data-view="'+view+'"]').click();
+const p64Click=(page,id)=>page.locator('#'+id).click();
+async function p64Start(page){
+ await page.goto('http://127.0.0.1:8765/');await e01Unlock(page,p64Password,true);
+ await p64Nav(page,'settings');
+ for(const [k,v] of Object.entries(p64Institution))await page.locator('#'+k).fill(v);
+ await p64Click(page,'saveInstitution');await expect.poll(()=>page.evaluate(()=>backupConfig()?.parish)).toBe(p64Institution.parish);
+ await expect.poll(()=>page.evaluate(()=>busy)).toBe(false);
+ await p64Nav(page,'sac');
+}
+function p64Fields(row){const {sacrament,...fields}=row;return fields}
+async function p64Fill(page,row,outer=false){
+ await page.locator('#sacrament').selectOption(row.sacrament);
+ for(const [k,v] of Object.entries(p64Fields(row))){
+  const field=page.locator('#'+k);
+  if(k==='evidence')await field.selectOption(v);
+  else await field.fill(outer&&['act','margin'].includes(k)?'  '+v+'  ':v);
+ }
+ await page.locator('#date').fill(p64Date);
+}
+const p64Card=(page,id)=>page.locator('#archiveList [data-photo-record="'+id+'"]');
+const p64Persistent=page=>page.evaluate(async()=>unseal(await storageGet(),vaultKey));
+test('M2 P6.4.1 cuatro modelos: alta, reapertura, recuperación y vista previa literal diferenciada',async({page})=>{
+ const auth=d=>d.type()==='prompt'?d.accept(p64Password):d.accept();page.on('dialog',auth);
+ try{
+  await p64Start(page);
+  for(const [i,row] of p64Rows.entries()){
+   if(i)await p64Click(page,'archiveNew');
+   await p64Fill(page,row,true);
+   await p64Click(page,'archiveSave');
+   await expect.poll(()=>page.evaluate(()=>({count:vaultRows.length,busy}))).toEqual({count:i+1,busy:false});
+  }
+  const before=await p64Persistent(page);
+  expect(before).toHaveLength(4);expect(new Set(before.map(r=>r.id)).size).toBe(4);
+  for(const [i,r] of before.entries()){
+   expect(r).toMatchObject(p64Rows[i]);expect(r.expeditions).toBeUndefined();expect(r.revisions).toBeUndefined();
+   if(r.sacrament!=='marriage')expect(r.spouse||'').toBe('');
+   if(r.sacrament!=='communion')expect(r.communionYear||'').toBe('');
+  }
+  const raw=await page.evaluate(()=>storageGet());for(const r of p64Rows)for(const field of ['person','act','margin'])expect(raw).not.toContain(r[field]);
+  await page.reload();await e01Unlock(page,p64Password);expect(await p64Persistent(page)).toEqual(before);
+  for(const [i,row] of p64Rows.entries()){
+   await p64Nav(page,'archive');
+   await p64Card(page,before[i].id).getByRole('button',{name:'Recuperar partida',exact:true}).click();
+   await expect(page.locator('#sacrament')).toHaveValue(row.sacrament);
+   for(const [k,v] of Object.entries(p64Fields(row)))await expect(page.locator('#'+k)).toHaveValue(v);
+   if(row.sacrament!=='marriage')await expect(page.locator('#spouse')).toHaveValue('');
+   await page.locator('#date').fill(p64Date);await p64Click(page,'preview');await expect(page.locator('#paper')).toBeVisible();
+   const preview=await page.locator('#paper').evaluate(p=>({text:p.textContent,markup:p.querySelector('[data-p64]')!==null}));
+   const titles={baptism:'Constancia de Bautismo.',confirmation:'Constancia de Confirmación.',marriage:'Constancia de Matrimonio.',communion:'CONSTANCIA DE PRIMERA COMUNIÓN.'};
+   expect(preview.text).toContain(titles[row.sacrament]);expect(preview.markup).toBe(false);
+   if(row.sacrament!=='communion'){
+    expect(preview.text).toContain(row.act);expect(preview.text).toContain(row.margin);expect(preview.text).toContain(row.volume);
+    if(row.folio)expect(preview.text).toContain(row.folio);
+    if(row.sacrament==='marriage'){expect(preview.text).toContain(row.spouse);expect(preview.text).toContain(row.record)}
+   }else{
+    expect(preview.text).toContain(row.person);expect(preview.text).toContain('Según el registro parroquial consultado');
+    expect(preview.text).toContain('doce del mes de marzo del año dos mil diecinueve');
+    // The optional transcription/margin persist but are not rendered by the existing Communion model.
+    expect(preview.text).not.toContain(row.act);expect(preview.text).not.toContain(row.margin);
+   }
+   for(const other of p64Rows.filter(x=>x!==row))for(const field of ['person','act','margin'])expect(preview.text).not.toContain(other[field]);
+  }
+  expect(await p64Persistent(page)).toEqual(before);
+  console.log('P64_LITERAL_CHARACTERIZATION '+JSON.stringify({models:4,outerWhitespaceTrimmed:true,internalWhitespaceAndCodepointsPreserved:true,markupLiteral:true,communionOptionalStoredNotRendered:true,issued:false}));
+ }finally{page.off('dialog',auth)}
+});
+
+test('M2 P6.4.2 cuatro correcciones autenticadas conservan original, identidad y demás registros; JSON/PDOC exactos',async({page})=>{
+ const auth=d=>d.type()==='prompt'?d.accept(p64Password):d.accept();page.on('dialog',auth);
+ try{
+  await p64Start(page);
+  const initial=p64Rows.map((r,i)=>({...r,id:'p64-correction-'+i,created:'2026-01-01T12:00:00.000Z'}));
+  // Only here, use prevalidated synthetic rows so the four UI alta operations are not repeated.
+  await page.evaluate(rows=>persistRows(rows),initial);
+  let expectedRows=structuredClone(initial);
+  for(const [i,row] of initial.entries()){
+   await p64Nav(page,'archive');await p64Card(page,row.id).getByRole('button',{name:'Corregir',exact:true}).click();
+   await expect(page.locator('#sacrament')).toBeDisabled();
+   const changes={person:row.person+' CORREGIDO',act:row.act+'\nCorrección ficticia '+i,margin:row.margin+' Adición ficticia '+i,...(row.sacrament==='marriage'?{spouse:row.spouse+' CORREGIDA'}:{}),...(row.sacrament==='communion'?{communionDay:'13',evidence:'photo'}:{})};
+   for(const [k,v] of Object.entries(changes))if(k==='evidence')await page.locator('#'+k).selectOption(v);else await page.locator('#'+k).fill(v);
+   await page.locator('#date').fill(p64Date);
+   const reason='P64 motivo ficticio '+i;
+   await page.locator('#revReason').fill(reason);await page.locator('#revKind').selectOption('Transcripción');
+   const raw=await page.evaluate(()=>storageGet());
+   await p64Click(page,'archiveSave');await expect(page.locator('#revDialog')).toBeVisible();
+   if(i===0){
+    await p64Click(page,'revClose');expect(await page.evaluate(()=>storageGet())).toBe(raw);
+    await p64Click(page,'archiveSave');await page.locator('#revPassword').fill('P64 incorrecta');await p64Click(page,'revConfirm');
+    await expect(page.locator('#revMessage')).toContainText('Contraseña incorrecta');
+    expect(await page.evaluate(()=>storageGet())).toBe(raw);
+   }
+   await page.locator('#revPassword').fill(p64Password);await p64Click(page,'revConfirm');
+   await expect.poll(()=>page.evaluate(id=>({busy,person:vaultRows.find(r=>r.id===id)?.person}),row.id)).toEqual({busy:false,person:changes.person});
+   const now=await p64Persistent(page),updated=now.find(r=>r.id===row.id);
+   expect(updated).toMatchObject({...row,...changes});
+   expect(updated.revisions).toHaveLength(1);expect(updated.revisions[0]).toMatchObject({kind:'Transcripción',reason,before:row});
+   expect(updated.revisions[0].before).toEqual(row);expect(updated.expeditions).toBeUndefined();
+   expectedRows[i]=updated;expect(now).toEqual(expectedRows);
+  }
+  // A single pair of backup readers covers all four actual correction histories, with no restore.
+  const baseline=await e01Inventory(page);
+  const evidence=await page.evaluate(async p=>{
+   const json=await makeBackup(p),blob=await blockEncode(p),pdoc=await blob.text(),a=await readBackup(json,p),b=await blockRead(blob,p);
+   return {a:a.rows,b:b.rows,configSame:JSON.stringify(a.config)===JSON.stringify(b.config),ciphertextOnly:vaultRows.every(r=>[r.person,r.act,r.margin,r.revisions[0].before.person].every(m=>!json.includes(m)&&!pdoc.includes(m))),photos:[a.photos,b.photos]};
+  },p64Backup);
+  expect(evidence).toEqual({a:expectedRows,b:expectedRows,configSame:true,ciphertextOnly:true,photos:[[],[]]});
+  expect(await e01Inventory(page)).toEqual(baseline);
+  await page.reload();await e01Unlock(page,p64Password);expect(await p64Persistent(page)).toEqual(expectedRows);
+  await p64Nav(page,'archive');await p64Card(page,initial[3].id).getByRole('button',{name:'Historial · v2',exact:true}).click();
+  const history=page.locator('#revDetails');await expect(history).toContainText(initial[3].person);await expect(history).toContainText(expectedRows[3].person);await expect(history).toContainText(initial[3].margin);
+ }finally{page.off('dialog',auth)}
+});
+
+test('M2 P6.4.3 caracterización de respaldo sacramental autenticado: estructura no equivale a validez del registro',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/');await e01Unlock(page,p64Password,true);
+ const baseline=await e01Inventory(page);
+ const outcome=await page.evaluate(async({rows,p})=>{
+  const source=rows.map((r,i)=>({...r,id:'p64-historical-'+i,created:'2026-01-01T12:00:00.000Z'}));
+  const variants=[
+   ['baptism-empty-person',{...source[0],person:''}],
+   ['confirmation-empty-reference',{...source[1],folio:''}],
+   ['marriage-missing-spouse',Object.fromEntries(Object.entries(source[2]).filter(([k])=>k!=='spouse'))],
+   ['communion-impossible-date',{...source[3],communionYear:'2019',communionMonth:'2',communionDay:'30'}],
+   ['communion-unknown-evidence',{...source[3],evidence:'desconocida-ficticia'}],
+   ['marriage-history-invalid-spouse',{...source[2],revisions:[{at:'2026-01-02T12:00:00.000Z',kind:'Transcripción',reason:'P64 motivo ficticio',before:{...source[2],spouse:123}}]}],
+   ['bad-type',{...source[0],sacrament:'desconocido-ficticio'}],
+   ['bad-field-type',{...source[0],person:123}]
+  ];
+  const salt=crypto.getRandomValues(new Uint8Array(16)),key=await derive(p,salt),created='2026-01-01T12:00:00.000Z';
+  const encoded=async row=>{
+   const payload={version:1,created,config:null,rows:[row],photos:[]},iv=crypto.getRandomValues(new Uint8Array(12));
+   const ct=await m2EncryptJSON({name:'AES-GCM',iv,additionalData:enc.encode(backupFormat)},key,payload);
+   const json=JSON.stringify({format:backupFormat,salt:b64(salt),iv:b64(iv),ciphertext:b64(new Uint8Array(ct))});
+   const id=crypto.randomUUID(),parts=[JSON.stringify({format:blockFormat,salt:b64(salt),id})+'\n'];
+   const blocks=[{type:'meta',data:{version:1,created,config:null}},{type:'row',data:row},{type:'end',data:2}];
+   for(const [n,block] of blocks.entries()){
+    const iv=crypto.getRandomValues(new Uint8Array(12)),ct=await m2EncryptJSON({name:'AES-GCM',iv,additionalData:enc.encode(id+':'+n)},key,block);
+    parts.push(JSON.stringify({iv:b64(iv),ct:b64(new Uint8Array(ct))})+'\n');
+   }
+   return {json,pdoc:new Blob(parts)};
+  };
+  const run=async (reader,row)=>{let result;try{result=await reader()}catch{return 'rejected'}return JSON.stringify(result.rows)===JSON.stringify([row])?'accepted-exact':'changed'};
+  const answers={};
+  for(const [name,row] of variants){const a=await encoded(row);answers[name]=[await run(()=>readBackup(a.json,p),row),await run(()=>blockRead(a.pdoc,p),row)]}
+  return answers;
+ },{rows:p64Rows,p:p64Backup});
+ // Characterization only: these six string/semantic or historical-field anomalies are currently accepted.
+ const accepts=['baptism-empty-person','confirmation-empty-reference','marriage-missing-spouse','communion-impossible-date','communion-unknown-evidence','marriage-history-invalid-spouse'];
+ for(const name of accepts)expect(outcome[name]).toEqual(['accepted-exact','accepted-exact']);
+ for(const name of ['bad-type','bad-field-type'])expect(outcome[name]).toEqual(['rejected','rejected']);
+ expect(await e01Inventory(page)).toEqual(baseline);
+ console.log('P64_SACRAMENT_BACKUP_CHARACTERIZATION '+JSON.stringify(outcome));
+});

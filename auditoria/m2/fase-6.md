@@ -73,3 +73,23 @@ Módulo experimental `auditoria/m2/validacion-foto-p63.js` (sin conexión al can
 | P6.3.5 | Asociación de miniaturas a inventario vigente; rechazo de replay, cruce, reordenación y manipulación. |
 
 Node --check satisfactorio en módulo y suite. Preflight local con JPEG, PNG y WebP sintéticos generados mediante Pillow. Prueba local con decodificador simulado exclusivamente de fixture verificó cápsula, rechazo de clave incorrecta y AAD; no sustituye el navegador. Pendiente CI **434** (68+144+222). Próxima intervención P6.4 solo después de examinar CI y hallazgos. Sin modificación de interfaces o recursos productivos. Mantener candidatos congelados, bloqueos previos (066, 091, 096, F19, 107, 118, 119, 120; 069 parcial) y estados 121–140 sin dictamen definitivo. Sin datos reales, limpieza, migración principal, correlativos, activación, fusión ni publicación.
+
+
+## P6.3 acreditada — 18/12/2026 (El Salvador)
+
+[CI P6.3](https://github.com/pbrojsayes-sketch/Parrodoc/actions/runs/50313320458), commit b7bc028b6d1d3655576ebbd13e42f8fafe5337c2, job 155196890046, conclusión success; logs explícitos **434/434** (68 auditoría + 144 formularios + 222 Playwright). P6.3.1–5 aprobadas (95, 96, 375, 852, 91 ms). Chromium ratifica los cinco ensayos del módulo aislado incluyendo EXIF/orientación, preservación exacta de foto inválida histórica desde JSON/PDOC, cápsula de custodia y rechazo de miniatura antigua frente a inventario vigente. No se integra en V2 ni se modifica la condición de bloqueos previos.
+
+## P6.4 — Protección de cuatro modelos sacramentales (131–138)
+
+Fuente: `index.html` del candidato V2, rutas archiveSave/recover, generalValid, literal, revCandidate/revConfirm, validateBackup, blockRead. Se sustituye la repetición manual por tres ensayos agrupados de datos estrictamente ficticios diferenciados por modelo; sin expedición, correlativos, modificaciones a los modelos ni restauración aplicada. Los ocho requisitos 131–138 quedan pendientes de dictamen P6.6; se evita equiparar caracterización con cumplimiento.
+
+| Modelo | Campos ensayados | Particularidades observadas por inspección |
+|---|---|---|
+| Bautismo | persona, tomo, folio, número, literal y margen | Folio obligatorio; literal y margen se almacenan mediante v() que recorta extremos; conservar espacios interiores, Unicode y texto HTML inerte. |
+| Confirmación | persona y referencia, literal, énfasis en la frase sacramental, margen | Distinción de modelo, datos y referencias; representación actual del texto. |
+| Matrimonio | ambos contrayentes, tomo, número, folio opcional, literal y margen | Folio facultativo; identidad de ambas personas y corrección conservando versión anterior. |
+| Primera Comunión | persona, fecha parcial/completa, fuente de evidencia, referencia/literal/margen opcionales | Fecha/fuente en vista previa; literal y margen opcionales almacenados pero no renderizados por plantilla vigente. Se caracteriza, no se modifica. |
+
+P6.4.1: alta de los cuatro por UI, reapertura y recuperación, vista previa, datos aislados sin intercambio, campos exactos tras recorte exterior, conservación de caracteres interiores y markup inerte; ninguna expedición. P6.4.2: cuatro correcciones auténticas por UI, identidad y registros ajenos intactos, versión anterior exacta, cancelación y rechazo de contraseña en una operación (sin repetir exhaustivamente E01/E05), JSON/PDOC leídos con historial completo y reapertura del origen sin cambios por lectura. P6.4.3: lectores autenticados con anomalías semánticas sintéticas: nombre vacío, folio obligatorio vacío, contrayente ausente, fecha imposible, evidencia desconocida y cónyuge histórico de tipo incorrecto. Por inspección se prevé que sean aceptadas sin cambio; tipo de modelo desconocido y tipo de campo actual incorrecto deben rechazarse. Logs y aserciones explícitas; nunca se restaura el conjunto anómalo. Una aceptación constituiría brecha de validación semántica, no una aprobación de esos datos. Preservar el origen histórico y no descartar automáticamente. Requiere diseño posterior de diagnóstico conservador antes de cualquier activación de importación. 
+
+Observación de formato: V2 recorta espacios externos en la transcripción y margen y redacta margen como cita diferenciada; no se afirma preservación byte por byte de la entrada original ni conformidad definitiva de la plantilla. No se han cambiado formatos documentales. Validación sintáctica local Node; Chromium local carece del ejecutable interno, por lo que la evidencia real queda a cargo de CI. Previstos **437** (68+144+225). Próxima intervención: examinar resultados P6.4; continuar P6.5 acceso bloqueado, consultas y diagnóstico solo tras CI. Restricciones previas y congelaciones íntegras.
