@@ -1092,3 +1092,172 @@ test('M2 E01 legado cifrado V1: duplicado histórico conservado y copia canónic
  expect(await page.evaluate(()=>archiveRead())).toEqual([fixture.row]);
  expect(await e01Inventory(page)).toEqual(after);
 });
+
+
+// E02 fixtures use distinct markers for each category. No real records or credentials.
+const e02Markers={
+ sacramental:'E02 SACRAMENTAL FICTICIO 52701',
+ administrative:'E02 ADMINISTRATIVO FICTICIO 52702',
+ transcription:'E02 TRANSCRIPCION FICTICIA 52703',
+ marginal:'E02 MARGEN FICTICIO 52704',
+ revision:'E02 HISTORIAL REVISION FICTICIO 52705',
+ expedition:'E02 DOCUMENTO EXPEDIDO FICTICIO 52706',
+ photoHistory:'E02 HISTORIAL FOTO FICTICIO 52707',
+ institution:'E02 DATOS INSTITUCIONALES FICTICIOS 52708'
+};
+async function e02Seed(page,password){
+ await page.goto('http://127.0.0.1:8765/');await e01Unlock(page,password,true);
+ return page.evaluate(async m=>{
+  const image=(w,h,color)=>{
+   const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
+   const ctx=canvas.getContext('2d');ctx.fillStyle=color;ctx.fillRect(0,0,w,h);
+   return canvas.toDataURL('image/png');
+  };
+  const p1=image(3,2,'#4179c2'),p2=image(2,3,'#da8237'),logo=image(4,4,'#527a48');
+  const cfg={parish:m.institution,place:m.institution+' lugar',priest:m.institution+' sacerdote',diocese:m.institution+' diócesis',contact:m.institution+' contacto',locality:m.institution+' localidad',logo,letterhead:true};
+  const fields=marker=>Object.fromEntries(recordKeys.map(k=>[k,marker+' '+k]));
+  const sac={...fields(m.sacramental),id:'e02-sac-fixture',sacrament:'baptism',act:m.transcription,margin:m.marginal};
+  const admin={...fields(m.administrative),id:'e02-admin-fixture',sacrament:'prebaptism'};
+  const at='2026-01-01T12:00:00.000Z';
+  for(const r of [sac,admin]){
+   const previous={...r};
+   r.revisions=[{kind:r===sac?sacRevKinds[1]:adminRevKinds[0],reason:m.revision,at,before:previous}];
+   r.expeditions=[{id:r.id+'-issue',recordId:r.id,model:r.sacrament,version:1,date:'2026-01-01',at,status:'issued',data:previous,institution:cfg,format:'letter-v1',tree:[m.expedition]}];
+  }
+  // Seed a known confidential institutional fixture; E01 already checks the authorized UI write.
+  localStorage.setItem(configId,JSON.stringify(cfg));await persistRows([sac,admin]);
+  const photo={items:[{id:'e02-photo-a',kind:photoKinds[0],data:p1},{id:'e02-photo-b',kind:photoKinds[1],data:p2}],removed:[{reason:m.photoHistory}]};
+  await photoWrite(sac.id,photo,null);
+  const thumb=await miniRead(sac.id),pk=photoKey(photoSet(),sac.id);
+  return {rows:archiveRead(),photos:await photoExport(),config:backupConfig(),images:[p1,p2],logo,thumb,pk,tk:'thumb:'+pk};
+ },e02Markers);
+}
+
+test('M2 E02 cifrado autenticado por categoría, claves y caché sin marcadores documentales',async({page})=>{
+ const password='E02 credencial maestra ficticia categoría 123';
+ const fixture=await e02Seed(page,password);
+ const inventory=await e01Inventory(page);
+ const active=await page.evaluate(async({password,pk,tk})=>{
+  const db=await photoDB(),key=vaultKey,raw=await storageGet(),env=JSON.parse(raw);
+  const entries=await new Promise((resolve,reject)=>{
+   const tx=db.transaction('encrypted','readonly'),items=[],q=tx.objectStore('encrypted').openCursor();
+   q.onsuccess=()=>{const c=q.result;if(c){items.push([c.key,c.value]);c.continue()}else resolve(items)};
+   q.onerror=()=>reject(q.error);
+  });
+  const values=Object.fromEntries(entries),wrong=await derive(password+' incorrecta',bytes(env.salt));
+  const decrypt=(k,credential)=>m2DecryptJSON({name:'AES-GCM',iv:bytes(values[k].iv),additionalData:enc.encode(k)},credential,values[k].ct);
+  const denied=async fn=>{try{await fn();return false}catch{return true}};
+  const containsCryptoKey=x=>x instanceof CryptoKey||!!(x&&typeof x==='object'&&!ArrayBuffer.isView(x)&&!(x instanceof ArrayBuffer)&&Object.values(x).some(containsCryptoKey));
+  return {
+   rows:await unseal(raw,key),photo:await decrypt(pk,key),thumb:await decrypt(tk,key),
+   wrongRow:await denied(()=>unseal(raw,wrong)),wrongPhoto:await denied(()=>decrypt(pk,wrong)),wrongThumb:await denied(()=>decrypt(tk,wrong)),
+   nonextractable:!key.extractable,exportDenied:await denied(()=>crypto.subtle.exportKey('raw',key)),
+   noStoredCryptoKey:!entries.some(([,value])=>containsCryptoKey(value)),
+   envelopeFields:Object.keys(env).sort(),photoFields:Object.keys(values[pk]).sort(),thumbFields:Object.keys(values[tk]).sort(),
+   photoCipher:values[pk].ct instanceof Uint8Array&&bytes(values[pk].iv).length===12,
+   thumbCipher:values[tk].ct instanceof Uint8Array&&bytes(values[tk].iv).length===12
+  };
+ },{password,pk:fixture.pk,tk:fixture.tk});
+ expect(active).toEqual({
+  rows:fixture.rows,photo:{items:fixture.photos[0].items,removed:fixture.photos[0].removed},thumb:fixture.thumb,
+  wrongRow:true,wrongPhoto:true,wrongThumb:true,nonextractable:true,exportDenied:true,noStoredCryptoKey:true,
+  envelopeFields:['ciphertext','iv','photoSet','salt','version'],photoFields:['ct','iv'],thumbFields:['ct','iv'],photoCipher:true,thumbCipher:true
+ });
+ const privateMarkers=[...Object.entries(e02Markers).filter(([k])=>k!=='institution').map(([,v])=>v),...fixture.images,fixture.thumb.items[0].data,password];
+ const storeText=JSON.stringify(inventory);
+ expect(privateMarkers.map(m=>storeText.includes(m))).toEqual(privateMarkers.map(()=>false));
+ expect(storeText.includes(e02Markers.institution)).toBe(true);expect(storeText.includes(fixture.logo)).toBe(true);
+ const indexedText=JSON.stringify(inventory.entries);
+ expect(indexedText.includes(e02Markers.institution)).toBe(false);expect(indexedText.includes(fixture.logo)).toBe(false);
+ const cache=await page.evaluate(async markers=>{
+  const cached=[];for(const name of await caches.keys()){
+   const cache=await caches.open(name);
+   for(const req of await cache.keys()){
+    const response=await cache.match(req),body=await response.text();
+    cached.push({path:new URL(req.url).pathname,contains:markers.some(m=>body.includes(m))});
+   }
+  }
+  return cached.sort((a,b)=>a.path.localeCompare(b.path));
+ },[...privateMarkers,e02Markers.institution,fixture.logo]);
+ expect(cache.length).toBe(4);expect(cache.every(x=>!x.contains)).toBe(true);
+ await page.evaluate(()=>lockVault());await expect(page.locator('#gate')).toBeVisible();
+ expect(await page.evaluate(()=>!vaultKey&&vaultRaw===null&&vaultRows.length===0&&Array.from(document.querySelectorAll('input[type=password]')).every(x=>x.value===''))).toBe(true);
+ expect(await e01Inventory(page)).toEqual(inventory);
+});
+
+test('M2 E02 respaldo JSON y PDOC: confidencialidad por categoría, claves independientes y metadatos visibles',async({page})=>{
+ const password='E02 maestra ficticia respaldo 123',backupJSON='E02 respaldo JSON ficticio separado 456',backupPDOC='E02 respaldo PDOC ficticio separado 789';
+ const fixture=await e02Seed(page,password),before=await e01Inventory(page);
+ const result=await page.evaluate(async({password,backupJSON,backupPDOC,markers})=>{
+  const json=await makeBackup(backupJSON),pdoc=await blockEncode(backupPDOC),text=await pdoc.text();
+  const j=JSON.parse(json),lines=text.trimEnd().split('\n').map(JSON.parse),header=lines[0],blocks=lines.slice(1);
+  const a=await readBackup(json,backupJSON),b=await blockRead(pdoc,backupPDOC),select=x=>({rows:x.rows,photos:x.photos,config:x.config});
+  const denied=async fn=>{try{await fn();return false}catch{return true}};
+  return {
+   json:select(a),pdoc:select(b),noJSON:!markers.some(m=>json.includes(m)),noPDOC:!markers.some(m=>text.includes(m)),
+   masterDeniedJSON:await denied(()=>readBackup(json,password)),masterDeniedPDOC:await denied(()=>blockRead(pdoc,password)),
+   crossDeniedJSON:await denied(()=>readBackup(json,backupPDOC)),crossDeniedPDOC:await denied(()=>blockRead(pdoc,backupJSON)),
+   jsonFields:Object.keys(j).sort(),jsonFormat:j.format,jsonIV:bytes(j.iv).length,jsonSalt:bytes(j.salt).length,
+   pdocHeaderFields:Object.keys(header).sort(),pdocFormat:header.format,pdocSalt:bytes(header.salt).length,
+   blockCount:blocks.length,pdocBlocks:blocks.every(x=>Object.keys(x).sort().join(',')==='ct,iv'&&bytes(x.iv).length===12),
+   independentSalts:j.salt!==header.salt&&j.salt!==JSON.parse(vaultRaw).salt&&header.salt!==JSON.parse(vaultRaw).salt
+  };
+ },{password,backupJSON,backupPDOC,markers:[...Object.values(e02Markers),...fixture.images,fixture.logo,fixture.thumb.items[0].data,password,backupJSON,backupPDOC,...fixture.rows.map(r=>r.id)]});
+ const expected={rows:fixture.rows,photos:fixture.photos,config:fixture.config};
+ expect(result).toEqual({
+  json:expected,pdoc:expected,noJSON:true,noPDOC:true,masterDeniedJSON:true,masterDeniedPDOC:true,crossDeniedJSON:true,crossDeniedPDOC:true,
+  jsonFields:['ciphertext','format','iv','salt'],jsonFormat:'ParroDocBackup:1',jsonIV:12,jsonSalt:16,
+  pdocHeaderFields:['format','id','salt'],pdocFormat:'ParroDoc-blocks-v1',pdocSalt:16,blockCount:5,pdocBlocks:true,independentSalts:true
+ });
+ expect(await e01Inventory(page)).toEqual(before);
+});
+
+test('M2 E02 metadatos y preferencias legibles: identificadores técnicos, fecha de respaldo y límite de sesión',async({page})=>{
+ const password='E02 maestra ficticia metadata 123',backup='E02 respaldo ficticio metadata 456';
+ const fixture=await e02Seed(page,password);
+ const handler=d=>d.type()==='prompt'?d.accept(password):d.accept();page.on('dialog',handler);
+ try{
+  await page.evaluate(async()=>{$('m2IdleMinutes').value='2';await $('m2IdleMinutes').onchange()});
+  await expect(page.locator('#m2SecurityStatus')).toHaveText('Tiempo de inactividad actualizado.');
+  await page.locator('#nav button[data-view="settings"]').click();await page.locator('#backupPass').fill(backup);await page.locator('#backupRepeat').fill(backup);
+  const pendingDownload=page.waitForEvent('download');await page.locator('#backupCreate').click();const download=await pendingDownload;
+  expect(await download.failure()).toBeNull();await expect.poll(()=>page.evaluate(()=>busy)).toBe(false);
+ }finally{page.off('dialog',handler)}
+ await page.evaluate(()=>lockVault());await expect(page.locator('#gate')).toBeVisible();
+ const locked=await e01Inventory(page),ls=Object.fromEntries(locked.local),entries=Object.fromEntries(locked.entries);
+ const env=JSON.parse(JSON.parse(entries['@vault-v2'])),revision=JSON.parse(entries['@photo-revision']);
+ expect(Object.keys(env).sort()).toEqual(['ciphertext','iv','photoSet','salt','version']);
+ expect(fixture.pk).toBe(env.photoSet+'|'+fixture.rows[0].id);expect(fixture.tk).toBe('thumb:'+fixture.pk);
+ expect(Object.keys(entries).sort()).toEqual(['@vault-v2','@photo-revision',fixture.pk,fixture.tk].sort());
+ expect(typeof revision).toBe('string');expect(revision).not.toHaveLength(0);
+ expect(ls['parrodoc.security.idleMinutes']).toBe('2');expect(Number.isFinite(Date.parse(ls['parrodoc.lastBackup']))).toBe(true);
+ expect(JSON.parse(ls['parrodoc.institution.v1']).parish).toBe(e02Markers.institution);
+ const preferenceKeys=Object.keys(ls).filter(k=>k!=='parrodoc.institution.v1').sort();
+ expect(preferenceKeys).toEqual(['parrodoc.lastBackup','parrodoc.security.idleMinutes']);
+ expect(locked.session).toEqual([]);
+ const visibleMetadata=JSON.stringify({keys:Object.keys(entries),envelope:{version:env.version,photoSet:env.photoSet,salt:env.salt,iv:env.iv},revision,preferences:preferenceKeys.map(k=>[k,ls[k]])});
+ expect(visibleMetadata.includes(fixture.rows[0].id)).toBe(true);
+ for(const m of [...Object.values(e02Markers),password,backup,...fixture.images,fixture.logo])expect(visibleMetadata.includes(m)).toBe(false);
+ const all=JSON.stringify(locked);expect(all.includes(password)).toBe(false);expect(all.includes(backup)).toBe(false);
+ await page.reload();await expect(page.locator('#unlock')).toBeEnabled();expect(await e01Inventory(page)).toEqual(locked);
+});
+
+test('M2 E02 legado discrepante en texto claro: caracterizar persistencia sin pérdida ni borrado automático',async({page})=>{
+ const password='E02 credencial ficticia legado discrepante 123',legacyMarker='E02 PARTIDA LEGADA DISCREPANTE FICTICIA 52709';
+ const fixture=await e02Seed(page,password);
+ const legacy=await page.evaluate(marker=>{
+  const row={...Object.fromEntries(recordKeys.map(k=>[k,marker+' '+k])),id:'e02-legacy-divergent',sacrament:'baptism'};
+  localStorage.setItem(archiveKey,JSON.stringify([row]));return JSON.stringify([row]);
+ },legacyMarker);
+ const before=await e01Inventory(page);
+ expect(Object.fromEntries(before.local)['parrodoc.test.baptisms.v1']).toBe(legacy);
+ await page.reload();await e01Unlock(page,password);
+ const after=await e01Inventory(page);
+ // A divergent historical entry is not discarded by the current unlock route.
+ expect(Object.fromEntries(after.local)['parrodoc.test.baptisms.v1']).toBe(legacy);
+ expect(JSON.stringify(after.local).includes(legacyMarker)).toBe(true);
+ expect(JSON.stringify(after.entries).includes(legacyMarker)).toBe(false);
+ expect(after.entries).toEqual(before.entries);expect(await page.evaluate(()=>archiveRead())).toEqual(fixture.rows);
+ await page.evaluate(()=>lockVault());await expect(page.locator('#gate')).toBeVisible();
+ expect(Object.fromEntries((await e01Inventory(page)).local)['parrodoc.test.baptisms.v1']).toBe(legacy);
+});
