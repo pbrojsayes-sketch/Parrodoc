@@ -708,4 +708,139 @@ test.describe('E05 núcleo de persistencia independiente',()=>{
   },{p,n});
   expect(result).toEqual({invalid:true,nullPreserved:true,unknown:true,unknownPreserved:true});
  });
+
+ test('E05.7 alta con custodia explícita, respaldo independiente y rechazo de secreto como contraseña',async({page})=>{
+  const n=name();await start(page,n);
+  const result=await page.evaluate(async({p,n})=>{
+   const backup='Respaldo ficticio independiente 789';
+   const args={credential:p,next:'',confirmation:'',backup,backupConfirmation:backup};
+   await lab.initialize(p,p);await lab.unlock(p);
+   let copy=null;const select=async blob=>{copy=await blob.text();return new Blob([copy],{type:'application/json'})};
+   const cancelled=await lab.prepareSensitive('enroll',args,select);
+   const refused=await lab.commit(cancelled.token,true,false,false),reused=await lab.commit(cancelled.token,true,false,true);
+   const grant=await lab.prepareSensitive('enroll',args,select);
+   const copied=await E05Crypto.readBackup(copy,backup);
+   let cross=false;try{await E05Crypto.readBackup(copy,p)}catch{cross=true}
+   const committed=await lab.commit(grant.token,true,false,true),locked=await lab.view()===null;
+   const db=await new Promise((res,rej)=>{const q=indexedDB.open(n);q.onsuccess=()=>res(q.result);q.onerror=rej});
+   const raw=await new Promise((res,rej)=>{const q=db.transaction('snapshot').objectStore('snapshot').get('active');q.onsuccess=()=>res(q.result);q.onerror=rej});db.close();
+   const recovered=JSON.stringify(await E05Crypto.verifyRecovery(raw,grant.secret))===JSON.stringify(E05Crypto.fixture());
+   let wrong=false;try{await E05Crypto.verify(raw,grant.secret)}catch{wrong=true}
+   const clear=[grant.secret,p,backup,'INSTITUCION_FICTICIA_E05_A','RESIDUO_HISTORICO_FICTICIO_E05'].some(v=>raw.includes(v)||copy.includes(v)||document.body.textContent.includes(v)||JSON.stringify({...localStorage,...sessionStorage}).includes(v));
+   lab.close();return {refused,reused,committed,locked,recovered,wrong,cross,clear,backupData:JSON.stringify(copied.data)===JSON.stringify(E05Crypto.fixture())};
+  },{p,n});
+  expect(result).toEqual({refused:false,reused:false,committed:true,locked:true,recovered:true,wrong:true,cross:true,clear:false,backupData:true});
+ });
+ test('E05.8 renovación, restablecimiento, cambio y desactivación conservan los seis dominios',async({page,context})=>{
+  const n=name();await start(page,n);await context.setOffline(true);
+  const result=await page.evaluate(async({p,n})=>{
+   const b='Respaldo ficticio independiente 789',next='Nueva contraseña ficticia E05 456',last='Tercera contraseña ficticia E05 321';
+   const args=(credential,next='')=>({credential,next,confirmation:next,backup:b,backupConfirmation:b});
+   const select=async blob=>new Blob([await blob.arrayBuffer()]);
+   const read=async()=>{const db=await new Promise((res,rej)=>{const q=indexedDB.open(n);q.onsuccess=()=>res(q.result);q.onerror=rej});try{return await new Promise((res,rej)=>{const q=db.transaction('snapshot').objectStore('snapshot').get('active');q.onsuccess=()=>res(q.result);q.onerror=rej})}finally{db.close()}};
+   const denied=async fn=>{try{await fn();return false}catch{return true}};
+   await lab.initialize(p,p);await lab.unlock(p);
+   const one=await lab.prepareSensitive('enroll',args(p),select);await lab.commit(one.token,true,false,true);
+   const historical=await read();await lab.unlock(p);
+   const two=await lab.prepareSensitive('renew',args(p),select);const renewed=await lab.commit(two.token,true,false,true);
+   const current=await read(),oldRejected=await denied(()=>E05Crypto.verifyRecovery(current,one.secret));
+   const oldSnapshotStillValid=JSON.stringify(await E05Crypto.verifyRecovery(historical,one.secret))===JSON.stringify(E05Crypto.fixture());
+   const reset=await lab.prepareSensitive('reset',args(two.secret,next),select);const resetOk=await lab.commit(reset.token,true);
+   const resetRaw=await read();const oldPasswordRejected=await denied(()=>E05Crypto.verify(resetRaw,p));
+   const resetRecovery=JSON.stringify(await E05Crypto.verifyRecovery(resetRaw,two.secret))===JSON.stringify(E05Crypto.fixture());
+   await lab.unlock(next);
+   const change=await lab.prepareSensitive('change',args(next,last),select);const changed=await lab.commit(change.token,true);
+   const changeRaw=await read();const previousRejected=await denied(()=>E05Crypto.verify(changeRaw,next));
+   const currentRecovery=JSON.stringify(await E05Crypto.verifyRecovery(changeRaw,two.secret))===JSON.stringify(E05Crypto.fixture());
+   await lab.unlock(last);
+   const dis=await lab.prepareSensitive('disable',args(last),select),disabled=await lab.commit(dis.token,true);
+   const final=await read(),disabledRejected=await denied(()=>E05Crypto.verifyRecovery(final,two.secret));
+   const preserved=await lab.unlock(last)&&JSON.stringify(await lab.view())===JSON.stringify(E05Crypto.fixture());lab.close();
+   return {renewed,oldRejected,oldSnapshotStillValid,resetOk,oldPasswordRejected,resetRecovery,changed,previousRejected,currentRecovery,disabled,disabledRejected,preserved};
+  },{p,n});
+  expect(Object.values(result)).toEqual(Array(12).fill(true));await context.setOffline(false);
+ });
+ test('E05.9 copia cancelada, alterada o credencial reutilizada no autoriza ninguna mutación',async({page})=>{
+  const n=name();await start(page,n);
+  const result=await page.evaluate(async p=>{
+   const b='Respaldo ficticio independiente 789',args={credential:p,next:'',confirmation:'',backup:b,backupConfirmation:b};
+   await lab.initialize(p,p);await lab.unlock(p);
+   const no=async fn=>{try{await fn();return false}catch{return true}};
+   const rejected=[];
+   for(const select of [async()=>null,async blob=>new Blob([await blob.text(),' ']),async blob=>new Blob([(await blob.text()).slice(0,-1)])])rejected.push(await no(()=>lab.prepareSensitive('enroll',args,select)));
+   rejected.push(await no(()=>lab.prepareSensitive('enroll',{...args,backup:p,backupConfirmation:p},async x=>x)));
+   rejected.push(await no(()=>lab.prepareSensitive('enroll',{...args,backupConfirmation:'no coincide'},async x=>x)));
+   const g=await lab.prepareSensitive('enroll',args,async x=>new Blob([await x.arrayBuffer()]));
+   lab.lock();const afterLock=await lab.commit(g.token,true,false,true);
+   await lab.unlock(p);const h=await lab.prepareSensitive('enroll',args,async x=>x);
+   const abort=await lab.commit(h.token,true,true,true),preserved=JSON.stringify(await lab.view())===JSON.stringify(E05Crypto.fixture());
+   const final=await lab.prepareSensitive('enroll',args,async x=>x),committed=await lab.commit(final.token,true,false,true);
+   await lab.unlock(p);rejected.push(await no(()=>lab.prepareSensitive('renew',{...args,backup:final.secret,backupConfirmation:final.secret},async x=>x)));
+   lab.close();return {rejected,afterLock,abort,preserved,committed};
+  },p);
+  expect(result).toEqual({rejected:Array(6).fill(true),afterLock:false,abort:false,preserved:true,committed:true});
+ });
+ test('E05.10 envoltura de recuperación ligada al manifiesto y respaldo no intercambiable',async({page})=>{
+  const n=name();await start(page,n);
+  const result=await page.evaluate(async({p,n})=>{
+   const backup='Respaldo ficticio independiente 789',args={credential:p,next:'',confirmation:'',backup,backupConfirmation:backup};let copy;
+   const select=async blob=>{copy=await blob.text();return new Blob([copy])};
+   const read=async()=>{const db=await new Promise((res,rej)=>{const q=indexedDB.open(n);q.onsuccess=()=>res(q.result);q.onerror=rej});try{return await new Promise((res,rej)=>{const q=db.transaction('snapshot').objectStore('snapshot').get('active');q.onsuccess=()=>res(q.result);q.onerror=rej})}finally{db.close()}};
+   await lab.initialize(p,p);await lab.unlock(p);const a=await lab.prepareSensitive('enroll',args,select);await lab.commit(a.token,true,false,true);const old=JSON.parse(await read());
+   await lab.unlock(p);const b=await lab.prepareSensitive('renew',args,select);await lab.commit(b.token,true,false,true);const raw=await read(),now=JSON.parse(raw);
+   const denied=async fn=>{try{await fn();return false}catch{return true}};
+   const altered=[];
+   for(const fn of [x=>delete x.recovery,x=>x.recovery=old.recovery,x=>x.recovery.ct=(x.recovery.ct[0]==='A'?'B':'A')+x.recovery.ct.slice(1)]){
+    const x=structuredClone(now);fn(x);altered.push(await denied(()=>E05Crypto.verify(JSON.stringify(x),p)));
+   }
+   const wrongFormat=await denied(()=>E05Crypto.verify(copy,backup));
+   const backupWrongFormat=await denied(()=>E05Crypto.readBackup(raw,p));
+   const backupAltered=JSON.parse(copy);backupAltered.payload.ct=(backupAltered.payload.ct[0]==='A'?'B':'A')+backupAltered.payload.ct.slice(1);
+   const backupRejected=await denied(()=>E05Crypto.readBackup(JSON.stringify(backupAltered),backup));
+   const good=JSON.stringify(await E05Crypto.verifyRecovery(raw,b.secret))===JSON.stringify(E05Crypto.fixture());lab.close();
+   return {altered,wrongFormat,backupWrongFormat,backupRejected,good};
+  },{p,n});
+  expect(result).toEqual({altered:[true,true,true],wrongFormat:true,backupWrongFormat:true,backupRejected:true,good:true});
+ });
+ test('E05.11 restablecimiento desde bloqueo: contraseña anterior o copia reutilizada y confirmación inválida',async({page})=>{
+  const n=name();await start(page,n);
+  const result=await page.evaluate(async p=>{
+   const b='Respaldo ficticio independiente 789',args={credential:p,next:'',confirmation:'',backup:b,backupConfirmation:b};
+   await lab.initialize(p,p);await lab.unlock(p);const g=await lab.prepareSensitive('enroll',args,async b=>b);await lab.commit(g.token,true,false,true);
+   const next='Contraseña completamente nueva E05 456',reset={credential:g.secret,next,confirmation:next,backup:b,backupConfirmation:b};
+   const no=async fn=>{try{await fn();return false}catch{return true}};
+   const rejected=[];
+   rejected.push(await no(()=>lab.prepareSensitive('reset',{...reset,next:p,confirmation:p},async x=>x)));
+   rejected.push(await no(()=>lab.prepareSensitive('reset',{...reset,backup:p,backupConfirmation:p},async x=>x)));
+   rejected.push(await no(()=>lab.prepareSensitive('reset',{...reset,confirmation:'diferente'},async x=>x)));
+   rejected.push(await no(()=>lab.prepareSensitive('reset',{...reset,credential:btoa(String.fromCharCode(...new Uint8Array(32)))},async x=>x)));
+   const unchanged=await lab.view()===null;
+   // A failed recovery has an intentional local backoff. Wait until it expires before testing a valid credential.
+   await new Promise(resolve=>setTimeout(resolve,650));
+   const h=await lab.prepareSensitive('reset',reset,async x=>x),cancel=await lab.commit(h.token,false);
+   const oldWorks=await lab.unlock(p);lab.close();return {rejected,unchanged,cancel,oldWorks};
+  },p);
+  expect(result).toEqual({rejected:[true,true,true,true],unchanged:true,cancel:false,oldWorks:true});
+ });
+
+
+ test('E05.12 restablecimientos concurrentes: una sola revisión ganadora',async({page})=>{
+  const n=name();await start(page,n);
+  const result=await page.evaluate(async({p,n})=>{
+   const backup='Respaldo ficticio independiente 789',args={credential:p,next:'',confirmation:'',backup,backupConfirmation:backup};
+   const read=async()=>{const db=await new Promise((res,rej)=>{const q=indexedDB.open(n);q.onsuccess=()=>res(q.result);q.onerror=rej});try{return await new Promise((res,rej)=>{const q=db.transaction('snapshot').objectStore('snapshot').get('active');q.onsuccess=()=>res(q.result);q.onerror=rej})}finally{db.close()}};
+   await lab.initialize(p,p);await lab.unlock(p);const g=await lab.prepareSensitive('enroll',args,async x=>x);await lab.commit(g.token,true,false,true);
+   const other=await E05Lab.openLab(n),a='Nueva credencial ficticia de A 123',b='Nueva credencial ficticia de B 456';
+   const reset=next=>({credential:g.secret,next,confirmation:next,backup,backupConfirmation:backup});
+   const [x,y]=await Promise.all([lab.prepareSensitive('reset',reset(a),async x=>x),other.prepareSensitive('reset',reset(b),async x=>x)]);
+   const race=await Promise.all([lab.commit(x.token,true),other.commit(y.token,true)]);
+   const raw=await read(),winner=race[0]?a:b,loser=race[0]?b:a;
+   let rejected=false;try{await E05Crypto.verify(raw,loser)}catch{rejected=true}
+   const preserved=JSON.stringify(await E05Crypto.verify(raw,winner))===JSON.stringify(E05Crypto.fixture());
+   const recovery=JSON.stringify(await E05Crypto.verifyRecovery(raw,g.secret))===JSON.stringify(E05Crypto.fixture());other.close();lab.close();
+   return {winners:race.filter(Boolean).length,rejected,preserved,recovery};
+  },{p,n});
+  expect(result).toEqual({winners:1,rejected:true,preserved:true,recovery:true});
+ });
+
 });
