@@ -1261,3 +1261,160 @@ test('M2 E02 legado discrepante en texto claro: caracterizar persistencia sin p�
  await page.evaluate(()=>lockVault());await expect(page.locator('#gate')).toBeVisible();
  expect(Object.fromEntries((await e01Inventory(page)).local)['parrodoc.test.baptisms.v1']).toBe(legacy);
 });
+
+
+// E03 interventions use only isolated fixture databases created by the Playwright context.
+async function e03Marker(page,marker){
+ await page.evaluate(async marker=>{
+  const db=await photoDB();
+  await new Promise((resolve,reject)=>{
+   const tx=db.transaction('encrypted','readwrite'),store=tx.objectStore('encrypted');
+   if(marker===null)store.delete('@restore-config');else store.put(marker,'@restore-config');
+   tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);tx.onerror=()=>reject(tx.error);
+  });
+ },marker);
+}
+
+test('M2 E03 marcadores incoherentes: rechazo y conservación de cada estructura en un perfil ficticio',async({page})=>{
+ const password='E03 credencial ficticia marcador rechazo 123',fixture=await e02Seed(page,password);
+ const baseline=await e01Inventory(page),raw=JSON.parse(Object.fromEntries(baseline.entries)['@vault-v2']);
+ const invalid=[
+  {raw:'E03 origen ficticio incoherente',config:JSON.stringify(fixture.config)},
+  {raw,config:{parish:'E03 tipo de configuración inválido'}},
+  {raw,config:null,deleteArchive:true}
+ ];
+ for(const marker of invalid){
+  await e03Marker(page,marker);
+  const injected=await e01Inventory(page);
+  expect(await page.evaluate(async()=>{try{await storageGet();return false}catch{return true}})).toBe(true);
+  expect(await e01Inventory(page)).toEqual(injected);
+  expect(await page.evaluate(()=>archiveRead())).toEqual(fixture.rows);
+  // Remove only the marker deliberately injected into this disposable browser context.
+  await e03Marker(page,null);expect(await e01Inventory(page)).toEqual(baseline);
+ }
+ expect(await page.evaluate(()=>backupConfig())).toEqual(fixture.config);
+});
+
+test('M2 E03 autenticidad del marcador institucional: caracterizar alteración ficticia antes del desbloqueo',async({page})=>{
+ const password='E03 credencial ficticia integridad 123',fixture=await e02Seed(page,password);
+ const marker=await page.evaluate(async()=>{
+  const raw=await storageGet(),before=localStorage.getItem(configId),after=JSON.stringify({...backupConfig(),parish:'E03 RESTAURACION FICTICIA ORIGINAL'});
+  await storagePut(raw,raw,await rcPhotoRevision(),{before,after});
+  return {raw,config:after};
+ });
+ const legitimate=await e01Inventory(page);
+ expect(JSON.parse(Object.fromEntries(legitimate.entries)['@restore-config'])).toEqual(marker);
+ const alternate=JSON.stringify({...fixture.config,parish:'E03 RESTAURACION FICTICIA ALTERADA'});
+ // Characterization of a local synthetic marker, not an authorized product operation.
+ await e03Marker(page,{raw:marker.raw,config:alternate});
+ await page.reload();await expect(page.locator('#unlock')).toBeEnabled();
+ expect(await page.evaluate(()=>!vaultKey&&vaultRows.length===0)).toBe(true);
+ const recovered=await e01Inventory(page),entries=Object.fromEntries(recovered.entries);
+ expect(entries['@restore-config']).toBeUndefined();
+ expect(JSON.parse(entries['@vault-v2'])).toBe(marker.raw);
+ // Known V2 integrity gap: the configuration portion of the marker is not independently authenticated.
+ expect(Object.fromEntries(recovered.local)['parrodoc.institution.v1']).toBe(alternate);
+ await e01Unlock(page,password);
+ expect(await page.evaluate(async()=>({rows:archiveRead(),photos:await photoExport(),config:backupConfig()}))).toEqual({rows:fixture.rows,photos:fixture.photos,config:JSON.parse(alternate)});
+});
+
+test('M2 E03 CAS del almacenamiento: guardas incompatibles y una única escritura ganadora en la misma revisión',async({page})=>{
+ const password='E03 credencial ficticia carrera 123',fixture=await e02Seed(page,password),baseline=await e01Inventory(page);
+ const guards=await page.evaluate(async()=>{
+  const raw=await storageGet(),revision=await rcPhotoRevision(),config=localStorage.getItem(configId),env=JSON.parse(raw);
+  const next=await seal(archiveRead(),vaultKey,bytes(env.salt),env.photoSet);
+  const fail=async fn=>{try{await fn();return false}catch{return true}};
+  return [
+   await fail(()=>storagePut(next,'E03 revision obsoleta',revision)),
+   await fail(()=>storagePut(next,raw,'E03 foto obsoleta')),
+   await fail(()=>storagePut(next,raw,revision,{before:'E03 config obsoleta',after:config})),
+   await fail(()=>storagePut(next,raw,revision,undefined,()=>false))
+  ];
+ });
+ expect(guards).toEqual([true,true,true,true]);expect(await e01Inventory(page)).toEqual(baseline);
+ const race=await page.evaluate(async()=>{
+  const raw=await storageGet(),revision=await rcPhotoRevision(),config=localStorage.getItem(configId),env=JSON.parse(raw);
+  const rowsA=archiveRead(),rowsB=archiveRead();rowsA[0].person='E03 RESULTADO FICTICIO A';rowsB[0].person='E03 RESULTADO FICTICIO B';
+  const a=await seal(rowsA,vaultKey,bytes(env.salt),env.photoSet),b=await seal(rowsB,vaultKey,bytes(env.salt),env.photoSet);
+  const outcomes=await Promise.allSettled([storagePut(a,raw,revision),storagePut(b,raw,revision)]);
+  const stored=await storageGet(),winner=outcomes.findIndex(x=>x.status==='fulfilled');
+  return {statuses:outcomes.map(x=>x.status),stored,winner,correct:stored===(winner===0?a:b),rows:await unseal(stored,vaultKey),sameRevision:await rcPhotoRevision()===revision,sameConfig:localStorage.getItem(configId)===config};
+ });
+ expect(race.statuses.slice().sort()).toEqual(['fulfilled','rejected']);expect(race.correct).toBe(true);expect(race.sameRevision).toBe(true);expect(race.sameConfig).toBe(true);
+ const expected=structuredClone(fixture.rows);expected[0].person=race.winner===0?'E03 RESULTADO FICTICIO A':'E03 RESULTADO FICTICIO B';
+ expect(race.rows).toEqual(expected);
+ const after=await e01Inventory(page);
+ expect(after.entries.filter(([k])=>k!=='@vault-v2')).toEqual(baseline.entries.filter(([k])=>k!=='@vault-v2'));
+ expect(after.local).toEqual(baseline.local);
+ await page.reload();await e01Unlock(page,password);
+ expect(await page.evaluate(async()=>({rows:archiveRead(),photos:await photoExport(),config:backupConfig()}))).toEqual({rows:expected,photos:fixture.photos,config:fixture.config});
+});
+
+test('M2 E03 aborto controlado entre escrituras: reversión atómica del archivo y marcador',async({page})=>{
+ const password='E03 credencial ficticia aborto 123',fixture=await e02Seed(page,password),baseline=await e01Inventory(page);
+ const result=await page.evaluate(async()=>{
+  const raw=await storageGet(),revision=await rcPhotoRevision(),env=JSON.parse(raw),before=localStorage.getItem(configId),after=JSON.stringify({...backupConfig(),parish:'E03 CONFIGURACION FICTICIA NO APLICADA'});
+  const rows=archiveRead();rows[0].person='E03 REGISTRO FICTICIO NO APLICADO';
+  const next=await seal(rows,vaultKey,bytes(env.salt),env.photoSet);
+  const original=IDBObjectStore.prototype.put;let reached=false,rejected=false;
+  try{
+   IDBObjectStore.prototype.put=function(...args){
+    const request=original.apply(this,args);
+    if(this.name==='encrypted'&&args[1]==='@restore-config'){reached=true;this.transaction.abort()}
+    return request;
+   };
+   try{await storagePut(next,raw,revision,{before,after})}catch{rejected=true}
+  }finally{IDBObjectStore.prototype.put=original}
+  return {reached,rejected};
+ });
+ expect(result).toEqual({reached:true,rejected:true});
+ expect(await e01Inventory(page)).toEqual(baseline);
+ await page.reload();await e01Unlock(page,password);
+ expect(await page.evaluate(async()=>({rows:archiveRead(),photos:await photoExport(),config:backupConfig()}))).toEqual({rows:fixture.rows,photos:fixture.photos,config:fixture.config});
+ expect(await e01Inventory(page)).toEqual(baseline);
+});
+
+test('M2 E03 limpieza de residuos sintéticos: cancelación, respaldo vigente y alcance de eliminación reconocido',async({page})=>{
+ const password='E03 credencial ficticia limpieza 123',backup='E03 respaldo preventivo ficticio separado 456',legacyMarker='E03 V1 HISTORICO FICTICIO DISTINTO';
+ const fixture=await e02Seed(page,password);
+ const old=await page.evaluate(async({legacyMarker,thumb,photos})=>{
+  const set='e03-prior-fixture-set',id='e03-orphan-fixture',pk=photoKey(set,id),tk='thumb:'+pk;
+  await photoWrite(id,{items:photos[0].items,removed:[{reason:'E03 RESIDUO FOTOGRAFICO FICTICIO'}]},null,set);
+  const iv=crypto.getRandomValues(new Uint8Array(12)),ct=await m2EncryptJSON({name:'AES-GCM',iv,additionalData:enc.encode(tk)},vaultKey,thumb);
+  const db=await photoDB();await new Promise((resolve,reject)=>{const tx=db.transaction('encrypted','readwrite');tx.objectStore('encrypted').put({iv:b64(iv),ct:new Uint8Array(ct)},tk);tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error)});
+  const env=JSON.parse(vaultRaw),legacyRow={...Object.fromEntries(recordKeys.map(k=>[k,legacyMarker+' '+k])),id:'e03-legacy-distinct',sacrament:'baptism'};
+  const oldIV=crypto.getRandomValues(new Uint8Array(12)),oldCT=await m2EncryptJSON({name:'AES-GCM',iv:oldIV,additionalData:enc.encode(vaultId)},vaultKey,[legacyRow]);
+  const oldRaw=JSON.stringify({version:1,salt:env.salt,iv:b64(oldIV),ciphertext:b64(new Uint8Array(oldCT))});
+  localStorage.setItem(vaultId,oldRaw);
+  const divergent=JSON.stringify([{...legacyRow,id:'e03-legacy-plain-distinct'}]);localStorage.setItem(archiveKey,divergent);
+  const historical=await unseal(oldRaw,vaultKey);
+  return {keys:[pk,tk].sort(),oldRaw,historical,divergent};
+ },{legacyMarker,thumb:fixture.thumb,photos:fixture.photos});
+ expect(old.historical[0].person).toContain(legacyMarker);
+ const initial=await e01Inventory(page);
+ expect((await page.evaluate(async()=>{const a=await storageAnalyze();return a.orphans.sort()}))).toEqual(old.keys);
+ let confirmFinal=false;
+ const handler=d=>d.type()==='prompt'?d.accept(d.message().includes('Confirma la contraseña de acceso')?password:backup):(d.message().includes('Los residuos de restauraciones anteriores')&&!confirmFinal?d.dismiss():d.accept());
+ page.on('dialog',handler);
+ try{
+  const cleanAndRead=async()=>{
+   const pending=page.waitForEvent('download');await page.evaluate(()=>$('storageClean').onclick());const dl=await pending;
+   expect(await dl.failure()).toBeNull();
+   const raw=require('node:fs').readFileSync(await dl.path(),'utf8');
+   return page.evaluate(async({raw,backup})=>{const d=await readBackup(raw,backup);return {rows:d.rows,photos:d.photos,config:d.config}},{raw,backup});
+  };
+  const expected={rows:fixture.rows,photos:fixture.photos,config:fixture.config};
+  expect(await cleanAndRead()).toEqual(expected);
+  expect(await e01Inventory(page)).toEqual(initial);
+  confirmFinal=true;
+  const verifiedBackup=await cleanAndRead();expect(verifiedBackup).toEqual(expected);
+  expect(JSON.stringify(verifiedBackup).includes(legacyMarker)).toBe(false);
+  expect(JSON.stringify(verifiedBackup).includes('E03 RESIDUO FOTOGRAFICO FICTICIO')).toBe(false);
+  const after=await e01Inventory(page),ls=Object.fromEntries(after.local);
+  expect(after.entries).toEqual(initial.entries.filter(([k])=>!old.keys.includes(k)));
+  expect(ls['parrodoc.vault.v1']).toBeUndefined();
+  expect(ls['parrodoc.test.baptisms.v1']).toBe(old.divergent);
+  expect(Number.isFinite(Date.parse(ls['parrodoc.lastBackup']))).toBe(true);
+  expect(await page.evaluate(async()=>({rows:archiveRead(),photos:await photoExport(),config:backupConfig(),orphans:(await storageAnalyze()).orphans}))).toEqual({...expected,orphans:[]});
+ }finally{page.off('dialog',handler)}
+});
