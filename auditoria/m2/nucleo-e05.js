@@ -142,14 +142,14 @@ async function openLab(name){
  document.addEventListener('visibilitychange',hide);window.addEventListener('pagehide',pagehide);
  const read=()=>new Promise((resolve,reject)=>{
  if(closed){reject(Error('Sesión cerrada'));return}
- const tx=db.transaction('snapshot','readonly'),st=tx.objectStore('snapshot'),q=st.get('active'),ks=st.getAllKeys();tx.oncomplete=()=>{if(ks.result.some(k=>k!=='active'))reject(Error('Inventario desconocido; conservar para diagnóstico'));else resolve(q.result??null)};tx.onabort=()=>reject(tx.error||Error('Lectura cancelada'));
+ const tx=db.transaction('snapshot','readonly'),st=tx.objectStore('snapshot'),q=st.get('active'),ks=st.getAllKeys();tx.oncomplete=()=>{if(ks.result.some(k=>k!=='active')||(ks.result.length===1&&typeof q.result!=='string'))reject(Error('Inventario desconocido; conservar para diagnóstico'));else resolve(ks.result.length===0?null:q.result)};tx.onabort=()=>reject(tx.error||Error('Lectura cancelada'));
  });
  function cas(expected,next,guard,abort=false){
  return new Promise((resolve,reject)=>{
  if(closed){resolve(false);return}
  let tx;try{tx=db.transaction('snapshot','readwrite',{durability:'strict'})}catch{tx=db.transaction('snapshot','readwrite')}
  active.add(tx);const st=tx.objectStore('snapshot'),q=st.get('active'),ks=st.getAllKeys();let changed=false;
- ks.onsuccess=()=>{try{if(ks.result.some(k=>k!=='active')||!guard()||(q.result??null)!==expected){tx.abort();return}st.put(next,'active');changed=true;if(abort)tx.abort()}catch{try{tx.abort()}catch{}}};
+ ks.onsuccess=()=>{try{if(ks.result.some(k=>k!=='active')||(ks.result.length===1&&typeof q.result!=='string')||!guard()||(ks.result.length===0?null:q.result)!==expected){tx.abort();return}st.put(next,'active');changed=true;if(abort)tx.abort()}catch{try{tx.abort()}catch{}}};
  tx.oncomplete=()=>{active.delete(tx);resolve(changed)};tx.onabort=()=>{active.delete(tx);resolve(false)};tx.onerror=()=>{};
  });
  }
