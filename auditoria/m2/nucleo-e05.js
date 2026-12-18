@@ -1,6 +1,6 @@
 (()=>{
 'use strict';
-// E05.1–E05.2: isolated synthetic snapshot only. Not a V2/V3 production reader or writer.
+// E05.1–E05.3: isolated synthetic snapshot only. Not a V2/V3 production reader or writer.
 const c=globalThis.crypto,s=c.subtle,enc=new TextEncoder(),dec=new TextDecoder('utf-8',{fatal:true});
 const FORMAT='ParroDoc-E05-snapshot:1',MAX=1024*1024,ITER=600000;
 const domains=['records','photos','thumbnail','institution','security-history','quarantine'];
@@ -228,9 +228,14 @@ async function openLab(name){
  });
  if(db.objectStoreNames.length!==1||!db.objectStoreNames.contains('snapshot')){db.close();fail()}
  let closed=false,gen=0,session=null,grants=new WeakMap(),active=new Set(),busy=false,failures=0,waitUntil=0;
- const signal=new BroadcastChannel(name);
- function lock(){gen++;session=null;grants=new WeakMap();for(const tx of active){try{tx.abort()}catch{}}}
- const hide=()=>{if(document.hidden)lock()},pagehide=()=>lock();signal.onmessage=lock;
+ const signal=new BroadcastChannel(name),listeners=new Set(),IDLE=120000;
+ let lastMono=performance.now(),lastWall=Date.now();
+ function expired(){return performance.now()-lastMono>=IDLE||Date.now()-lastWall>=IDLE}
+ function renewActivity(){lastMono=performance.now();lastWall=Date.now()}
+ function lock(reason='manual'){gen++;session=null;grants=new WeakMap();renewActivity();for(const tx of active){try{tx.abort()}catch{}}for(const fn of listeners){try{fn(reason)}catch{}}}
+ function activity(){if(closed)return false;if(expired()){lock('idle');return false}renewActivity();return true}
+ const idleTimer=setInterval(()=>{if(!closed&&expired())lock('idle')},1000);
+ const hide=()=>{if(document.hidden)lock('hidden')},pagehide=()=>lock('hidden');signal.onmessage=()=>lock('changed');
  document.addEventListener('visibilitychange',hide);window.addEventListener('pagehide',pagehide);
  const read=()=>new Promise((resolve,reject)=>{
  if(closed){reject(Error('Sesión cerrada'));return}
@@ -245,29 +250,29 @@ async function openLab(name){
  tx.oncomplete=()=>{active.delete(tx);resolve(changed)};tx.onabort=()=>{active.delete(tx);resolve(false)};tx.onerror=()=>{};
  });
  }
- const live=g=>!closed&&gen===g&&!document.hidden;
+ const live=g=>{if(closed||gen!==g||document.hidden)return false;if(expired()){lock('idle');return false}return true};
  async function exclusive(fn){if(busy||closed)throw Error('Operación ocupada');busy=true;try{return await fn()}finally{busy=false}}
  async function authenticate(raw,p,mode='password'){
  if(Date.now()<waitUntil)throw Error('Espera antes de reintentar');
  try{const value=await decode(raw,p,mode);failures=0;waitUntil=0;return value}
  catch{failures=Math.min(failures+1,6);waitUntil=Date.now()+Math.min(30000,250*2**failures);throw Error('No se pudo autenticar o verificar el ensayo')}
  }
- function notify(){lock();if(!closed)signal.postMessage('changed')}
+ function notify(){lock('commit');if(!closed)signal.postMessage('changed')}
  const initialize=(p,conf)=>exclusive(async()=>{
  const g=gen;if(!live(g)||await read()!==null)return false;
  const next=await seed(p,conf);p='';conf='';
  const ok=await cas(null,next,()=>live(g));if(ok)notify();return ok;
  });
  const unlock=p=>exclusive(async()=>{
- lock();const g=gen,raw=await read();if(!live(g)||raw===null)return false;
- const {data}=await authenticate(raw,p);p='';
+ lock('unlock-start');const g=gen,raw=await read();if(!live(g)||raw===null)return false;
+ const {data,o}=await authenticate(raw,p);p='';
  if(!live(g)||await read()!==raw||!live(g))return false;
- session={raw,data};return true;
+ session={raw,data,recovery:!!o.recovery};return true;
  });
  async function view(){
  const prior=session,g=gen;
  if(!prior||!live(g))return null;
- if(await read()!==prior.raw||!live(g)||session!==prior){lock();return null}
+ if(await read()!==prior.raw||!live(g)||session!==prior){lock('changed');return null}
  return structuredClone(prior.data);
  }
  const prepareInstitution=(p,choice)=>exclusive(async()=>{
@@ -312,8 +317,10 @@ async function openLab(name){
  const ok=await cas(grant.expected,grant.candidate,fresh,abort);
  if(ok)notify();return ok;
  });
- function close(){if(closed)return;lock();closed=true;signal.close();document.removeEventListener('visibilitychange',hide);window.removeEventListener('pagehide',pagehide);db.close()}
- return Object.freeze({status:async()=>({exists:await read()!==null,locked:session===null}),initialize,unlock,view,lock,prepareInstitution,prepareSensitive,commit,close});
+ async function recoveryStatus(){const prior=session;if(!prior||await view()===null||session!==prior)return null;return prior.recovery}
+ function onLock(fn){if(typeof fn!=='function'||closed)fail();listeners.add(fn);return ()=>listeners.delete(fn)}
+ function close(){if(closed)return;lock('close');closed=true;clearInterval(idleTimer);listeners.clear();signal.close();document.removeEventListener('visibilitychange',hide);window.removeEventListener('pagehide',pagehide);db.close()}
+ return Object.freeze({status:async()=>({exists:await read()!==null,locked:session===null}),initialize,unlock,view,lock,activity,onLock,recoveryStatus,prepareInstitution,prepareSensitive,commit,close});
 }
 globalThis.E05Lab=Object.freeze({openLab});
 })();

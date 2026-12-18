@@ -589,10 +589,10 @@ test.describe('E05 núcleo de persistencia independiente',()=>{
  const http=require('node:http');
  let server,url;
  test.beforeAll(async()=>{
-  const resources={'/e05/':['text/html; charset=utf-8',fs.readFileSync(path.join(__dirname,'laboratorio-e05.html'))],'/e05/nucleo-e05.js':['text/javascript; charset=utf-8',fs.readFileSync(path.join(__dirname,'nucleo-e05.js'))]};
+  const resources={'/e05/':['text/html; charset=utf-8',fs.readFileSync(path.join(__dirname,'laboratorio-e05.html'))],'/e05/nucleo-e05.js':['text/javascript; charset=utf-8',fs.readFileSync(path.join(__dirname,'nucleo-e05.js'))],'/e05/interfaz-e05.js':['text/javascript; charset=utf-8',fs.readFileSync(path.join(__dirname,'interfaz-e05.js'))],'/e05/laboratorio-e05.css':['text/css; charset=utf-8',fs.readFileSync(path.join(__dirname,'laboratorio-e05.css'))]};
   server=http.createServer((req,res)=>{
    if(req.method!=='GET'||!Object.hasOwn(resources,req.url)){res.writeHead(404);res.end();return}
-   const [type,body]=resources[req.url];res.writeHead(200,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"});res.end(body);
+   const [type,body]=resources[req.url];res.writeHead(200,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"});res.end(body);
   });
   await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve)});
   url='http://127.0.0.1:'+server.address().port+'/e05/';
@@ -841,6 +841,85 @@ test.describe('E05 núcleo de persistencia independiente',()=>{
    return {winners:race.filter(Boolean).length,rejected,preserved,recovery};
   },{p,n});
   expect(result).toEqual({winners:1,rejected:true,preserved:true,recovery:true});
+ });
+
+
+ // E05.3: UI uses real browser download events and reselects files saved in the test's disposable output directory.
+ const uiStart=async(page,master=p)=>{
+  await page.goto(url);await page.locator('#start').click();
+  await expect(page.locator('#state')).toHaveText('Sin archivo ficticio');
+  await page.locator('#create-pass').fill(master);await page.locator('#create-repeat').fill(master);await page.locator('#create-form button').click();
+  await expect(page.locator('#state')).toHaveText('Bloqueado');
+  await page.locator('#unlock-pass').fill(master);await page.locator('#unlock-form button').click();
+  await expect(page.locator('#state')).toHaveText('Desbloqueado');
+ };
+ const uiUnlock=async(page,master)=>{
+  await page.locator('#unlock-pass').fill(master);await page.locator('#unlock-form button').click();await expect(page.locator('#state')).toHaveText('Desbloqueado');
+ };
+ const bp='Respaldo ficticio E05 interfaz 789';
+ const uiPrepare=async(page,action,credential,next='')=>{
+  await page.locator('#action').selectOption(action);await page.locator('#credential').fill(credential);
+  if(next){await page.locator('#next').fill(next);await page.locator('#repeat').fill(next)}
+  await page.locator('#backup').fill(bp);await page.locator('#backup-repeat').fill(bp);await page.locator('#prepare').click();
+  await expect(page.locator('#copy-step')).toBeVisible();await expect(page.locator('#copy-file')).toBeDisabled();await expect(page.locator('#confirm-step')).toBeHidden();
+ };
+ const uiDownload=async(page,testInfo,filename)=>{
+  const downloading=page.waitForEvent('download');await page.locator('#download').click();const download=await downloading;
+  expect(download.suggestedFilename()).toMatch(/^ParroDoc-E05-ficticio-.*\.json$/);
+  const saved=testInfo.outputPath(filename);await download.saveAs(saved);expect(await download.failure()).toBeNull();return saved;
+ };
+ const uiSelect=async(page,path)=>{await page.locator('#copy-file').setInputFiles(path);await expect(page.locator('#confirm-step')).toBeVisible()};
+ const uiConfirm=async(page,custody=false)=>{
+  if(custody){await expect(page.locator('#confirm')).toBeDisabled();await page.locator('#custody-check').check()}
+  await page.locator('#confirm').click();await expect(page.locator('#state')).toHaveText('Bloqueado');await expect(page.locator('#secret')).toHaveText('');
+ };
+ test('E05.13 interfaz: descarga real, reselección y custodia obligatoria del secreto',async({page},testInfo)=>{
+  await uiStart(page);await uiPrepare(page,'enroll',p);
+  const file=await uiDownload(page,testInfo,'alta.json');const encrypted=fs.readFileSync(file,'utf8');
+  expect(encrypted).not.toContain(p);expect(encrypted).not.toContain(bp);expect(encrypted).not.toContain('INSTITUCION_FICTICIA_E05_A');
+  expect(await page.evaluate(async({encrypted,bp})=>JSON.stringify((await E05Crypto.readBackup(encrypted,bp)).data)===JSON.stringify(E05Crypto.fixture()),{encrypted,bp})).toBe(true);
+  await uiSelect(page,file);await expect(page.locator('#secret')).toHaveText(/^[A-Za-z0-9+/]{43}=$/);
+  await uiConfirm(page,true);await expect(page.locator('#institution')).toHaveText('');
+  await uiUnlock(page,p);await expect(page.locator('#recovery-state')).toHaveText('Activada');
+  await page.reload();await page.locator('#start').click();await expect(page.locator('#state')).toHaveText('Bloqueado');
+  await uiUnlock(page,p);await expect(page.locator('#recovery-state')).toHaveText('Activada');
+ });
+ test('E05.14 interfaz: recuperar acceso desde bloqueo, cambio, renovación y desactivación',async({page,context},testInfo)=>{
+  test.setTimeout(60000);
+  await uiStart(page);await context.setOffline(true);
+  await uiPrepare(page,'enroll',p);await uiSelect(page,await uiDownload(page,testInfo,'alta.json'));
+  const first=await page.locator('#secret').textContent();expect(first).toMatch(/^[A-Za-z0-9+/]{43}=$/);await uiConfirm(page,true);
+  const next='Nueva maestra ficticia interfaz 456',last='Otra maestra ficticia interfaz 789';
+  await uiPrepare(page,'reset',first,next);await uiSelect(page,await uiDownload(page,testInfo,'reset.json'));await uiConfirm(page);
+  await uiUnlock(page,next);await expect(page.locator('#institution')).toHaveText('INSTITUCION_FICTICIA_E05_A');
+  await uiPrepare(page,'change',next,last);await uiSelect(page,await uiDownload(page,testInfo,'change.json'));await uiConfirm(page);await uiUnlock(page,last);
+  await uiPrepare(page,'renew',last);await uiSelect(page,await uiDownload(page,testInfo,'renew.json'));
+  expect(await page.locator('#secret').textContent()).not.toBe(first);await uiConfirm(page,true);await uiUnlock(page,last);
+  await uiPrepare(page,'disable',last);await uiSelect(page,await uiDownload(page,testInfo,'disable.json'));await uiConfirm(page);await uiUnlock(page,last);
+  await expect(page.locator('#recovery-state')).toHaveText('Desactivada');await context.setOffline(false);
+ });
+ test('E05.15 interfaz: copia manipulada, cancelación de descarga y cancelación de custodia',async({page},testInfo)=>{
+  await uiStart(page);await uiPrepare(page,'enroll',p);
+  const file=await uiDownload(page,testInfo,'original.json'),bad=testInfo.outputPath('alterado.json');fs.writeFileSync(bad,fs.readFileSync(file,'utf8')+' ');
+  await page.locator('#copy-file').setInputFiles(bad);await expect(page.locator('#message')).toContainText('Operación rechazada');await expect(page.locator('#recovery-state')).toHaveText('Desactivada');await expect(page.locator('#secret')).toHaveText('');
+  await uiPrepare(page,'enroll',p);await page.locator('#cancel-copy').click();await expect(page.locator('#state')).toHaveText('Bloqueado');await uiUnlock(page,p);
+  await uiPrepare(page,'enroll',p);await uiSelect(page,await uiDownload(page,testInfo,'cancelar-custodia.json'));
+  await expect(page.locator('#secret')).not.toHaveText('');await page.locator('#cancel-confirm').click();
+  await expect(page.locator('#secret')).toHaveText('');await expect(page.locator('#confirm-step')).toBeHidden();await expect(page.locator('#state')).toHaveText('Bloqueado');
+  await uiUnlock(page,p);await expect(page.locator('#recovery-state')).toHaveText('Desactivada');
+ });
+ test('E05.16 interfaz: caducidad de custodia, inactividad y ocultación controlada',async({page},testInfo)=>{
+  test.setTimeout(60000);
+  await page.clock.install();await uiStart(page);
+  await uiPrepare(page,'enroll',p);await uiSelect(page,await uiDownload(page,testInfo,'caducar.json'));
+  await page.clock.fastForward(61000);await expect(page.locator('#secret')).toHaveText('');await expect(page.locator('#confirm-step')).toBeHidden();await expect(page.locator('#state')).toHaveText('Bloqueado');
+  await uiUnlock(page,p);await expect(page.locator('#recovery-state')).toHaveText('Desactivada');
+  await page.clock.fastForward(121000);await expect(page.locator('#state')).toHaveText('Bloqueado');await expect(page.locator('#institution')).toHaveText('');
+  await uiUnlock(page,p);await uiPrepare(page,'enroll',p);await uiSelect(page,await uiDownload(page,testInfo,'ocultar.json'));
+  await page.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'))});
+  await expect(page.locator('#secret')).toHaveText('');await expect(page.locator('#state')).toHaveText('Bloqueado');await expect(page.locator('#confirm-step')).toBeHidden();
+  await page.evaluate(()=>{delete document.hidden;document.dispatchEvent(new Event('visibilitychange'))});
+  await uiUnlock(page,p);await expect(page.locator('#recovery-state')).toHaveText('Desactivada');
  });
 
 });
