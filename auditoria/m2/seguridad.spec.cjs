@@ -2046,3 +2046,145 @@ test('M2 P6.5.3 consultas y diagnóstico tardíos no muestran datos tras revocac
   await e01Unlock(page,p65Password);expect(await p64Persistent(page)).toEqual(f.rows);
  }finally{page.off('console',report);page.off('pageerror',error);page.off('dialog',dialog)}
 });
+
+
+/* P7.1 — full matrix of the 20 administrative models, three disposable profiles,
+   actual UI archiving/recovery/preview with fictional markers. No issuance or external export. */
+const p71Letters=['Carta oficial','Carta de recomendación','Carta de solicitud','Carta de invitación','Carta de agradecimiento','Circular parroquial','Oficio administrativo','Redacción libre'];
+const p71Certificates=['sponsor','catechesis','premarital','service','membership','funeral','free'];
+const p71Types=['prebaptism','delegation','permission:baptism','permission:confirmation','permission:marriage',...p71Letters.map(t=>'letter:'+t),...p71Certificates.map(t=>'certificate:'+t)];
+const p71Date='2026-01-01',p71Password='P71 credencial ficticia independiente',p71Backup='P71 respaldo ficticio independiente';
+function p71Fixture(type,i){
+ const prefix='P71-FICTICIO-M'+String(i+1).padStart(2,'0'),m=x=>prefix+' '+x;
+ const [sacrament,subtype]=type.split(':');
+ const fields={person:m('PERSONA'),date:p71Date};
+ let preview=[fields.person],markers=[prefix];
+ if(type==='prebaptism'){
+  Object.assign(fields,{talkIdType:'Otro',talkId:m('IDENTIFICACION NO REAL'),talkRole:'madrina',talkChildren:'niñas',talkTitle:'Hna.',talkTeacher:m('FORMADOR'),talkDate:'2025-12-30',talkPlace:m('LUGAR')});
+  preview.push(fields.talkId,fields.talkTeacher);
+ }else if(type==='delegation'){
+  Object.assign(fields,{spouse:m('CONTRAYENTE'),delegateType:'diácono',delegateName:m('MINISTRO'),delegatePlace:m('LUGAR'),delegateDate:'2026-01-02',witnessOne:m('TESTIGO UNO'),witnessTwo:m('TESTIGO DOS')});
+  preview.push(fields.spouse,fields.delegateName,fields.witnessOne,fields.witnessTwo);
+ }else if(sacrament==='permission'){
+  Object.assign(fields,{permitType:subtype,permitParish:m('PARROQUIA DESTINO'),permitDiocese:m('DIOCESIS DESTINO'),permitPlace:m('LUGAR')});
+  if(subtype==='baptism'){fields.permitParents=m('RESPONSABLES');preview.push(fields.permitParents)}
+  if(subtype==='confirmation')fields.permitPrep=true;
+  if(subtype==='marriage'){fields.spouse=m('CONTRAYENTE');preview.push(fields.spouse)}
+  preview.push(fields.permitParish,fields.permitDiocese);
+ }else if(sacrament==='letter'){
+  const mail='contacto-ficticio-m'+String(i+1).padStart(2,'0')+'@example.invalid';markers.push(mail);
+  Object.assign(fields,{letterType:subtype,letterInstitution:m('INSTITUCION CONTACTO'),letterSubject:m('ASUNTO'),letterGreeting:m('SALUDO'),letterBody:m('TEXTO LIBRE e\u0301\nSegunda línea con  espacios <em data-p71="ficticio">literal</em> · '+mail),letterClosing:m('DESPEDIDA'),letterPlace:m('LUGAR')});
+  preview.push(fields.letterInstitution,fields.letterSubject,fields.letterBody,fields.letterClosing);
+ }else if(sacrament==='certificate'){
+  Object.assign(fields,{certType:subtype,certPlace:m('LUGAR')});
+  if(subtype==='sponsor')Object.assign(fields,{certSacrament:'Confirmación',certVerified:true});
+  if(subtype==='catechesis')Object.assign(fields,{certDetail:m('ITINERARIO'),certPeriod:m('PERIODO'),certCompletion:'completed'});
+  if(subtype==='premarital')Object.assign(fields,{spouse:m('CONTRAYENTE'),certCommunity:m('COMUNIDAD'),certPeriod:m('PERIODO')});
+  if(subtype==='service')Object.assign(fields,{certDetail:m('SERVICIO'),certCommunity:m('COMUNIDAD'),certPeriod:m('PERIODO')});
+  if(subtype==='membership')Object.assign(fields,{certCommunity:m('COMUNIDAD'),certDetail:m('VINCULACION')});
+  if(subtype==='funeral')Object.assign(fields,{certCommunity:m('LUGAR EXEQUIAS'),certFuneralDate:'2025-12-31'});
+  if(subtype==='free')Object.assign(fields,{certTitle:m('TITULO'),certBody:m('OBSERVACION e\u0301\nSegunda línea <em data-p71="ficticio">literal</em>')});
+  for(const k of ['spouse','certDetail','certPeriod','certCommunity','certTitle','certBody'])if(fields[k])preview.push(fields[k]);
+ }
+ return {type,sacrament,prefix,fields,preview,markers};
+}
+const p71Selectors=new Set(['talkIdType','talkRole','talkChildren','delegateType','permitType','letterType','certType','certSacrament','certCompletion']);
+async function p71Start(page){
+ await page.goto('http://127.0.0.1:8765/');await e01Unlock(page,p71Password,true);
+ await page.evaluate(()=>{
+  const cfg={parish:'Parroquia de ensayo P71',place:'Lugar de ensayo P71',priest:'Ministro de ensayo P71',diocese:'',contact:'',locality:'',logo:'',letterhead:true};
+  localStorage.setItem(configId,JSON.stringify(cfg));reloadInstitution();markClean();showView('home');
+ });
+ expect(await page.evaluate(()=>adminTypes.map(t=>t[1]))).toEqual(p71Types);
+ await p64Nav(page,'adm');
+}
+async function p71Fill(page,f){
+ await page.locator('#sacrament').selectOption(f.sacrament);
+ // Changing a subtype can reset the full form. Choose it before entering confidential markers.
+ for(const k of ['permitType','letterType','certType'])if(Object.hasOwn(f.fields,k))await page.locator('#'+k).selectOption(f.fields[k]);
+ for(const [k,v] of Object.entries(f.fields)){
+  if(['permitType','letterType','certType'].includes(k))continue;
+  const el=page.locator('#'+k);
+  if(typeof v==='boolean')await el.setChecked(v);
+  else if(p71Selectors.has(k))await el.selectOption(v);
+  else await el.fill(v);
+ }
+}
+function p71Expected(f){
+ const fields={...f.fields,issueDate:f.fields.date,sacrament:f.sacrament};delete fields.date;
+ if(f.sacrament==='permission')fields.permitPrep=f.fields.permitPrep?'yes':'no';
+ if(f.sacrament==='certificate')fields.certVerified=f.fields.certVerified?'yes':'';
+ return fields;
+}
+for(const [group,from,to] of [['charlas, delegación y permisos',0,5],['ocho correspondencias',5,13],['siete constancias',13,20]])
+test('M2 P7.1 matriz administrativa: '+group+' — alta, confidencialidad individual, recuperación y respaldo',async({page})=>{
+ test.setTimeout(90000);
+ const fixtures=p71Types.map(p71Fixture).slice(from,to),events=[];
+ const auth=d=>d.type()==='prompt'?d.accept(p71Password):d.accept(),report=m=>events.push(m.text()),err=e=>events.push(e.message);
+ page.on('dialog',auth);page.on('console',report);page.on('pageerror',err);
+ try{
+  await p71Start(page);
+  for(const [i,f] of fixtures.entries()){
+   if(i)await p64Click(page,'archiveNew');
+   await p71Fill(page,f);
+   expect(await page.evaluate(()=>generalValid())).toBe(true);
+   await p64Click(page,'archiveSave');
+   await expect.poll(()=>page.evaluate(()=>({count:vaultRows.length,busy}))).toEqual({count:i+1,busy:false});
+  }
+  const stored=await p64Persistent(page);
+  expect(stored).toHaveLength(fixtures.length);expect(new Set(stored.map(x=>x.id)).size).toBe(fixtures.length);
+  for(const [i,r] of stored.entries()){
+   const f=fixtures[i];expect(r).toMatchObject(p71Expected(f));
+   if(!f.fields.spouse)expect(r.spouse||'').toBe('');
+   for(const k of ['volume','folio','record','act','margin'])expect(r[k]).toBe('');
+   expect(r.revisions).toBeUndefined();expect(r.expeditions).toBeUndefined();
+   for(const other of fixtures.filter(x=>x!==f))expect(JSON.stringify(r)).not.toContain(other.prefix);
+  }
+  expect(await page.evaluate(()=>vaultRows.map(r=>adminMeta(r)?.[1]))).toEqual(fixtures.map(f=>f.type));
+  const inventory=await e01Inventory(page),markers=fixtures.flatMap(f=>f.markers);
+  const cryptoProof=await page.evaluate(async({password,backup,markers})=>{
+   const raw=await storageGet(),salt=bytes(JSON.parse(raw).salt);
+   let wrongDenied=false;try{await unseal(raw,await derive(password+' distinta',salt))}catch{wrongDenied=true}
+   const json=await makeBackup(backup),pdoc=await blockEncode(backup),pdocText=await pdoc.text(),a=await readBackup(json,backup),b=await blockRead(pdoc,backup);
+   const cacheText=[];for(const name of await caches.keys()){const cache=await caches.open(name);for(const req of await cache.keys())cacheText.push(await (await cache.match(req)).text())}
+   return {wrongDenied,a:a.rows,b:b.rows,absence:markers.map(m=>!raw.includes(m)&&!json.includes(m)&&!pdocText.includes(m)&&cacheText.every(x=>!x.includes(m)))};
+  },{password:p71Password,backup:p71Backup,markers});
+  expect(cryptoProof).toEqual({wrongDenied:true,a:stored,b:stored,absence:markers.map(()=>true)});
+  expect(markers.every(m=>!JSON.stringify(inventory).includes(m))).toBe(true);
+  expect(await e01Inventory(page)).toEqual(inventory);
+  await page.reload();await e01Unlock(page,p71Password);
+  expect(await p64Persistent(page)).toEqual(stored);
+  for(const [i,f] of fixtures.entries()){
+   await p64Nav(page,'admin');
+   await page.locator('#adminQuery').fill(f.fields.person);
+   const list=page.locator('#adminList');
+   await expect(list).toContainText(f.fields.person);
+   for(const other of fixtures.filter(x=>x!==f))await expect(list).not.toContainText(other.prefix);
+   await list.getByRole('button',{name:'Recuperar',exact:true}).click();
+   expect(await page.evaluate(()=>currentRecord)).toBe(stored[i].id);
+   await expect(page.locator('#sacrament')).toHaveValue(f.sacrament);
+   for(const [k,v] of Object.entries(f.fields)){
+    const el=page.locator('#'+k);
+    if(typeof v==='boolean'){if(v)await expect(el).toBeChecked();else await expect(el).not.toBeChecked()}
+    else await expect(el).toHaveValue(v);
+   }
+   await p64Click(page,'preview');await expect(page.locator('#paper')).toBeVisible();
+   const preview=await page.locator('#paper').evaluate(p=>({text:p.textContent,markup:p.querySelector('[data-p71]')!==null}));
+   for(const v of f.preview)expect(preview.text.toLocaleLowerCase('es')).toContain(v.toLocaleLowerCase('es'));
+   expect(preview.markup).toBe(false);
+   for(const other of fixtures.filter(x=>x!==f))expect(preview.text).not.toContain(other.prefix);
+  }
+  expect(await p64Persistent(page)).toEqual(stored);
+  await page.evaluate(()=>lockVault());
+  const locked=await page.evaluate(markers=>{
+   const values=[document.body.textContent,...Array.from(document.querySelectorAll('input,textarea,select')).map(x=>x.value)];
+   adminRender();globalRender();
+   return {key:vaultKey===null,rows:vaultRows.length,form:$('form').hidden,query:!$('adminQuery').value,lists:!$('adminList').textContent&&!$('globalResults').textContent,read:adminRows().length,leaks:markers.filter(m=>values.some(v=>v.includes(m))).length};
+  },markers);
+  expect(locked).toEqual({key:true,rows:0,form:true,query:true,lists:true,read:0,leaks:0});
+  expect(markers.every(m=>!events.join('\n').includes(m))).toBe(true);
+  expect(await e01Inventory(page)).toEqual(inventory);
+  await e01Unlock(page,p71Password);expect(await p64Persistent(page)).toEqual(stored);
+  console.log('P71_ADMIN_MODEL_EVIDENCE '+JSON.stringify({group,models:fixtures.map(f=>f.type),count:fixtures.length,storedExact:true,backupExact:true,lockedClean:true,issued:false}));
+ }finally{page.off('dialog',auth);page.off('console',report);page.off('pageerror',err)}
+});
