@@ -54,3 +54,22 @@ Añadidos cinco ensayos a seguridad.spec.cjs. Reutiliza E02.1/2 para cifrado baj
 | P6.2.5 | Decodificación temporal completada pero retrasada artificialmente antes de entregar resultado; bloquear/revocar, comprobar que el callback tardío no repuebla escritorio. Original/config preservados tras acceso. No corte físico de energía. |
 
 Node --check del archivo completo satisfactorio. Se construyó localmente JPEG sintético equivalente con APP1 y Pillow verificó orientación 6, descripción ficticia y decodificación 80x60. No se ejecutaron los cinco ensayos Playwright localmente (Chromium interno faltante); esperar logs. Previstos **429 (68+144+217)**. P6.1 acreditada, P6.2 implementada pendiente CI. Próxima intervención: comprobar 429 y logs de EXIF/miniatura; P6.3 establecer validación histórica y conservación sin modificar recursos productivos, sin repetir manualmente. Conservar bloqueos de fases 3–5; no decidir estados 121–140 antes del dictamen. Sin datos reales, migración principal, limpieza, correlativos, activación V3, fusión ni publicación.
+
+
+## P6.2 — Evidencia automatizada acreditada
+
+Ejecución push 50310652707, job 155187742547, conclusión success: **429/429** (Auditoría 68, Formularios 144, Playwright 217). P6.2.1: JPEG original 4974 bytes, comprimido 791, decodificación orientada 60×80; original conserva marcador EXIF y bytes exactos cuando se rechaza compresión; comprimido sin marcador (612 ms). P6.2.2: rechazo cruce de original y alteración; miniatura cruzada regenerada (290 ms). P6.2.3: miniatura auténtica anterior aceptada con la misma asociación, pese a pasar de dos originales a uno; original vigente sin cambio (272 ms). Hallazgo abierto, no confundir integridad criptográfica con actualidad. P6.2.4 bloqueo de visor/escritorio, cero URL blob observadas (813 ms). P6.2.5 callback tardío rechazado (439 ms). Ninguna ratificación manual adicional.
+
+## P6.3 — Validación fotográfica conservadora aislada
+
+Módulo experimental `auditoria/m2/validacion-foto-p63.js` (sin conexión al candidato V2 ni al archivo habitual). Firma, MIME declarado/canónico, estructura, dimensiones previas a decodificación nativa, límites provisionales (12 MiB por foto, 8192 por lado, 16 M píxeles, 12 entradas, 24 MiB agregados), JPEG/PNG/WebP estáticos. No certifica exhaustivamente formatos, decodificadores ni eliminación universal de metadatos. Una foto histórica discordante, inválida o desconocida queda en cuarentena lógica experimental: se preserva la cadena exacta proporcionada, con SHA-256, sin cargarla en visor ni reinsertarla. Cápsula de custodia independiente AES-GCM/PBKDF2-SHA256 600000 iteraciones, contraseña ficticia confirmada, relectura y reclasificación. Si se excede capacidad se aborta el conjunto, conservando fuente externa intacta. No es migración, ni respaldo de perfil completo, ni decisión sobre material histórico real; no elimina evidencia. Miniatura ligada mediante AAD al registro y huella del inventario original ordenado y autenticado que aporta su llamador; rechaza repetición de miniatura antigua frente al inventario actual, cruce y alteración. No prueba fidelidad visual de la derivación, ni evita rollback de todo el estado.
+
+| Ensayo | Verificación prevista |
+|---|---|
+| P6.3.1 | JPEG/PNG/WebP reales de fixture, firma/MIME, CRC, límites, datos Base64 canónicos y bytes sobrantes. |
+| P6.3.2 | EXIF sintético y SHA-256 exacto, orientación de decodificación nativa. |
+| P6.3.3 | Cápsula cifrada, cuarentena y conservación exacta, rechazo de contraseña/alteraciones/duplicados y exceso. |
+| P6.3.4 | Lectura autenticada de JSON/PDOC V2 ficticios, preservación de foto anómala sin activar ni restaurar; origen intacto. |
+| P6.3.5 | Asociación de miniaturas a inventario vigente; rechazo de replay, cruce, reordenación y manipulación. |
+
+Node --check satisfactorio en módulo y suite. Preflight local con JPEG, PNG y WebP sintéticos generados mediante Pillow. Prueba local con decodificador simulado exclusivamente de fixture verificó cápsula, rechazo de clave incorrecta y AAD; no sustituye el navegador. Pendiente CI **434** (68+144+222). Próxima intervención P6.4 solo después de examinar CI y hallazgos. Sin modificación de interfaces o recursos productivos. Mantener candidatos congelados, bloqueos previos (066, 091, 096, F19, 107, 118, 119, 120; 069 parcial) y estados 121–140 sin dictamen definitivo. Sin datos reales, limpieza, migración principal, correlativos, activación, fusión ni publicación.

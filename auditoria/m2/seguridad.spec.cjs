@@ -1631,3 +1631,101 @@ test('M2 P6.2.5 decodificación tardía de imagen temporal no repuebla escritori
  expect(result).toEqual({locked:true,desk:false,items:0,src:false,file:''});
  await e01Unlock(page,password);expect(await page.evaluate(async()=>({rows:archiveRead(),photos:await photoExport(),config:backupConfig()}))).toEqual({rows:f.rows,photos:f.photos,config:f.config});
 });
+
+/* P6.3: separate experimental validator injected only in disposable test contexts. */
+async function p63Load(page){
+ await page.addScriptTag({content:require('node:fs').readFileSync(require('node:path').join(__dirname,'validacion-foto-p63.js'),'utf8')});
+ await expect.poll(()=>page.evaluate(()=>typeof globalThis.P63PhotoLab?.inspect)).toBe('function');
+}
+test('M2 P6.3.1 admisión estricta: firma y decodificación, CRC, trailing y límites previos',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/');await p63Load(page);
+ const result=await page.evaluate(async()=>{
+  const p=globalThis.P63PhotoLab,c=document.createElement('canvas');c.width=14;c.height=9;c.getContext('2d').fillRect(0,0,14,9);
+  const valid=[];
+  for(const mime of ['image/png','image/jpeg','image/webp']){
+   const raw=c.toDataURL(mime,.9),info=await p.inspect(raw);valid.push({mime:info.mime,encoded:info.encoded,decoded:info.decoded,exact:info.sha256===b64(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes(raw.split(',')[1]))))});
+  }
+  const raw=c.toDataURL('image/png'),a=bytes(raw.split(',')[1]),fail=async fn=>{try{await fn();return false}catch(e){return e.message}};
+  const crcCorrupt=a.slice();crcCorrupt[29]^=1;
+  const trailing=new Uint8Array(a.length+1);trailing.set(a);
+  // Modify only synthetic PNG IHDR width and repair CRC, no allocation/decoding of a huge image.
+  const oversize=a.slice();new DataView(oversize.buffer).setUint32(16,p.limits.maxEdge+1,false);
+  let crc=0xffffffff;for(let i=12;i<29;i++){crc^=oversize[i];for(let j=0;j<8;j++)crc=(crc>>>1)^((crc&1)?0xedb88320:0)}
+  new DataView(oversize.buffer).setUint32(29,(crc^0xffffffff)>>>0,false);
+  const rejected=[
+   await fail(()=>p.inspect(raw.replace('image/png','image/jpeg'))),
+   await fail(()=>p.inspect('data:image/png;base64,AA==')),
+   await fail(()=>p.inspect('data:image/png;base64,'+b64(crcCorrupt))),
+   await fail(()=>p.inspect('data:image/png;base64,'+b64(trailing))),
+   await fail(()=>p.inspect('data:image/png;base64,'+b64(oversize))),
+   await fail(()=>p.preflight(new Uint8Array(p.limits.maxBytes+1),'image/png')),
+   await fail(()=>p.inspect('data:image/png;base64,AB=='))
+  ];
+  return {valid,rejected};
+ });
+ expect(result.valid).toEqual(['image/png','image/jpeg','image/webp'].map(mime=>({mime,encoded:{width:14,height:9},decoded:{width:14,height:9},exact:true})));
+ expect(result.rejected).toEqual(['signature','signature','crc','structure','dimensions','size','base64']);
+});
+test('M2 P6.3.2 JPEG histórico EXIF: firma, dimensiones rotadas y bytes exactos sin transformación',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/');await p63Load(page);
+ const original=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=80;c.height=60;c.getContext('2d').fillRect(0,0,80,60);return c.toDataURL('image/jpeg',.9)});
+ const jpeg=p62ExifJpeg(Buffer.from(original.split(',')[1],'base64')),raw='data:image/jpeg;base64,'+jpeg.toString('base64');
+ const result=await page.evaluate(async raw=>{
+  const original=await P63PhotoLab.inspect(raw),entries=await P63PhotoLab.classify([{id:'p63-exif',raw}]);
+  return {original,raw:entries[0].raw,disposition:entries[0].disposition};
+ },raw);
+ expect(result.original).toEqual({mime:'image/jpeg',bytes:jpeg.length,sha256:require('node:crypto').createHash('sha256').update(jpeg).digest('base64'),encoded:{width:80,height:60},decoded:{width:60,height:80}});
+ expect(result.raw).toBe(raw);expect(result.disposition).toBe('eligible-fixture');
+});
+test('M2 P6.3.3 cápsula de procedencia: válidos y cuarentena exacta, credenciales y límites',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/');await p63Load(page);
+ const result=await page.evaluate(async()=>{
+  const p=P63PhotoLab,c=document.createElement('canvas');c.width=5;c.height=7;c.getContext('2d').fillRect(0,0,5,7);
+  const png=c.toDataURL('image/png'),entries=[
+   {id:'p63-valido',raw:png},{id:'p63-discrepante',raw:png.replace('image/png','image/jpeg')},
+   {id:'p63-inutilizable',raw:'data:image/png;base64,AA=='},{id:'p63-desconocido',raw:'data:image/gif;base64,AA=='},
+   {id:'p63-no-canonico',raw:'data:image/png;base64,AB=='}
+  ],pw='P63 cápsula ficticia independiente 123';
+  const capsule=await p.makeCapsule(entries,pw,pw),opened=await p.readCapsule(capsule,pw),again=await p.classify(entries);
+  const fail=async fn=>{try{await fn();return false}catch{return true}};
+  const altered=JSON.parse(capsule),ct=bytes(altered.ciphertext);ct[0]^=1;altered.ciphertext=b64(ct);
+  return {classes:opened.map(x=>[x.id,x.disposition,x.reason||null]),exact:JSON.stringify(opened.map(({id,raw})=>({id,raw})))===JSON.stringify(entries),rechecked:JSON.stringify(opened)===JSON.stringify(again),
+   hashes:await Promise.all(opened.map(async x=>x.sourceHash===b64(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(x.raw)))))),
+   noPlain:!entries.some(x=>capsule.includes(x.raw))&&!capsule.includes(pw),
+   rejected:[await fail(()=>p.readCapsule(capsule,'credencial ficticia incorrecta')),await fail(()=>p.readCapsule(JSON.stringify(altered),pw)),await fail(()=>p.makeCapsule(entries,pw,'otra confirmación')),await fail(()=>p.makeCapsule([entries[0],entries[0]],pw,pw)),await fail(()=>p.makeCapsule([{id:'p63-demasiado-grande',raw:'X'.repeat(p.limits.maxRaw+1)}],pw,pw))]
+  };
+ });
+ expect(result).toEqual({classes:[['p63-valido','eligible-fixture',null],['p63-discrepante','quarantine','signature'],['p63-inutilizable','quarantine','signature'],['p63-desconocido','quarantine','data-url'],['p63-no-canonico','quarantine','base64']],exact:true,rechecked:true,hashes:[true,true,true,true,true],noPlain:true,rejected:[true,true,true,true,true]});
+});
+test('M2 P6.3.4 JSON/PDOC V2 auténticos: diagnóstico histórico conservador sin aplicar restauración',async({page})=>{
+ const password='P63 origen ficticio independiente',backup='P63 respaldo ficticio independiente',f=await e02Seed(page,password);await p63Load(page);
+ const source=await page.evaluate(async p=>{
+  const id='e02-sac-fixture',data=await photoRead(id);
+  await photoWrite(id,{items:[...data.items,{id:'p63-foto-legada-invalida',kind:photoKinds[0],data:'data:image/png;base64,AA=='}],removed:data.removed},data.stored);
+  return {json:await makeBackup(p),pdoc:await (await blockEncode(p)).text()};
+ },backup);
+ const baseline=await e01Inventory(page);
+ const result=await page.evaluate(async({source,backup})=>{
+  const a=await readBackup(source.json,backup),b=await blockRead(new Blob([source.pdoc]),backup),list=x=>x.photos[0].items.map((item,i)=>({id:'p63-historical-'+i,raw:item.data}));
+  const pw='P63 cápsula fotográfica ficticia',json=await P63PhotoLab.makeCapsule(list(a),pw,pw),pdoc=await P63PhotoLab.makeCapsule(list(b),pw,pw);
+  const x=await P63PhotoLab.readCapsule(json,pw),y=await P63PhotoLab.readCapsule(pdoc,pw);
+  return {same:JSON.stringify(x)===JSON.stringify(y),exact:JSON.stringify(x.map(({id,raw})=>({id,raw})))===JSON.stringify(list(a)),classes:x.map(z=>z.disposition),values:x.map(z=>z.raw),rows:a.rows,config:a.config};
+ },{source,backup});
+ expect(result).toEqual({same:true,exact:true,classes:['eligible-fixture','eligible-fixture','quarantine'],values:[...f.images,'data:image/png;base64,AA=='],rows:f.rows,config:f.config});
+ expect(await e01Inventory(page)).toEqual(baseline);
+});
+test('M2 P6.3.5 miniatura experimental vinculada a inventario actual: replay y alteración rechazados',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/');await p63Load(page);
+ const result=await page.evaluate(async()=>{
+  const p=P63PhotoLab,c=document.createElement('canvas');c.width=8;c.height=8;const ctx=c.getContext('2d');
+  ctx.fillStyle='#145abe';ctx.fillRect(0,0,8,8);const a=c.toDataURL('image/png');ctx.fillStyle='#dc5c42';ctx.fillRect(0,0,8,8);const b=c.toDataURL('image/png');
+  const key=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+  const old=[{id:'p63-img-a',raw:a},{id:'p63-img-b',raw:b}],current=[{id:'p63-img-a',raw:b}],record='p63-record-a';
+  const stale=await p.makeThumb(record,old,a,key),now=await p.makeThumb(record,current,b,key);
+  const corrupted=structuredClone(now),ct=bytes(corrupted.ciphertext);ct[0]^=1;corrupted.ciphertext=b64(ct);
+  const fail=async fn=>{try{await fn();return false}catch{return true}};
+  return {old:await p.readThumb(record,old,stale,key)===a,now:await p.readThumb(record,current,now,key)===b,
+   denied:[await fail(()=>p.readThumb(record,current,stale,key)),await fail(()=>p.readThumb(record,old.slice().reverse(),stale,key)),await fail(()=>p.readThumb('p63-record-b',old,stale,key)),await fail(()=>p.readThumb(record,current,corrupted,key))],cipherOnly:!JSON.stringify(stale).includes(a)&&!JSON.stringify(now).includes(b)};
+ });
+ expect(result).toEqual({old:true,now:true,denied:[true,true,true,true],cipherOnly:true});
+});
