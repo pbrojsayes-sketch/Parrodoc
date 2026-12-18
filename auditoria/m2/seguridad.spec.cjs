@@ -937,3 +937,158 @@ test('M2 D02 residuo fotográfico impide recifrado sin borrar datos ni modificar
  return {denied,raw:await storageGet()===snapshot.raw,keys:JSON.stringify(await storageKeys())===JSON.stringify(keys),active:JSON.stringify(active.items)===JSON.stringify(data.items),orphan:JSON.stringify(orphan.stored)===JSON.stringify(old.stored)};
  },next)).toEqual({denied:true,raw:true,keys:true,active:true,orphan:true});
 });
+
+
+// E01: characterize persistence in disposable Chromium contexts. Read storage directly;
+// storageGet() is intentionally not used by the inventory helper because it may consume a marker.
+async function e01Inventory(page){
+ await page.evaluate(()=>navigator.serviceWorker.ready);
+ await expect.poll(()=>page.evaluate(()=>!!navigator.serviceWorker.controller)).toBe(true);
+ return page.evaluate(async()=>{
+  const db=await photoDB();
+  const entries=await new Promise((resolve,reject)=>{
+   const tx=db.transaction('encrypted','readonly'),items=[],q=tx.objectStore('encrypted').openCursor();
+   q.onsuccess=()=>{const cursor=q.result;if(cursor){items.push([cursor.key,JSON.stringify(cursor.value)]);cursor.continue()}else resolve(items)};
+   q.onerror=()=>reject(q.error);tx.onabort=()=>reject(tx.error);
+  });
+  const dbs=(await indexedDB.databases()).map(x=>({name:x.name,version:x.version})).sort((a,b)=>a.name.localeCompare(b.name));
+  const names=(await caches.keys()).sort(),cache=[];
+  for(const name of names)cache.push({name,paths:(await (await caches.open(name)).keys()).map(r=>new URL(r.url).pathname).sort()});
+  return {dbs,stores:Array.from(db.objectStoreNames).sort(),entries,local:Object.entries(localStorage).sort(),session:Object.entries(sessionStorage).sort(),cache};
+ });
+}
+async function e01Unlock(page,password,create=false){
+ await expect(page.locator('#unlock')).toBeEnabled();
+ await page.locator('#secret').fill(password);
+ if(create)await page.locator('#repeatSecret').fill(password);
+ await page.locator('#unlock').click();
+ await expect(page.locator('#form')).toBeVisible();
+}
+
+test('M2 E01 inventario de almacenamiento activo: sesión, bloqueo y reapertura del mismo perfil ficticio',async({page,context})=>{
+ const password='E01 credencial ficticia activa 123',docMarker='E01 DOCUMENTO FICTICIO 45167',institutionMarker='E01 INSTITUCION FICTICIA 45168';
+ await page.goto('http://127.0.0.1:8765/');await e01Unlock(page,password,true);
+ await page.evaluate(()=>navigator.serviceWorker.ready);
+ await expect.poll(()=>page.evaluate(()=>!!navigator.serviceWorker.controller)).toBe(true);
+ // Use the existing institutional UI and credential check; the record fixture is seeded via persistence functions.
+ await page.locator('#nav button[data-view="settings"]').click();
+ for(const [id,value] of Object.entries({parish:institutionMarker,place:'Lugar ficticio E01',priest:'Sacerdote ficticio E01',contact:'Contacto ficticio E01'}))await page.locator('#'+id).fill(value);
+ const handler=d=>d.type()==='prompt'?d.accept(password):d.accept();page.on('dialog',handler);
+ try{await page.evaluate(()=>$('saveInstitution').onclick());await expect(page.locator('#configStatus')).toContainText('Configuración guardada')}finally{page.off('dialog',handler)}
+ const fixture=await page.evaluate(async marker=>{
+  const base=Object.fromEntries(recordKeys.map(k=>[k,marker+' '+k])),cfg=backupConfig(),date='2026-01-01T12:00:00.000Z';
+  const sac={...base,id:'e01-sac',sacrament:'baptism'},admin={...base,id:'e01-admin',sacrament:'prebaptism'};
+  for(const r of [sac,admin]){
+   const prior={...r};
+   r.revisions=[{kind:r===sac?sacRevKinds[0]:adminRevKinds[0],reason:marker,at:date,before:prior}];
+   r.expeditions=[{id:r.id+'-issue',recordId:r.id,model:r.sacrament,version:1,date:'2026-01-01',at:date,status:'issued',data:prior,institution:cfg,format:'letter-v1',tree:[marker]}];
+  }
+  await persistRows([sac,admin]);
+  const canvas=document.createElement('canvas');canvas.width=2;canvas.height=2;const ctx=canvas.getContext('2d');ctx.fillStyle='#b17e42';ctx.fillRect(0,0,2,2);
+  const image=canvas.toDataURL('image/png');
+  const photo={items:[{id:'e01-photo',kind:photoKinds[0],data:image}],removed:[]};
+  await photoWrite(sac.id,photo,null);const thumb=await miniRead(sac.id);
+  const pk=photoKey(photoSet(),sac.id);
+  return {rows:archiveRead(),photo:await photoExport(),config:backupConfig(),image,thumb:thumb.items[0].data,keys:[storageKey,'@photo-revision',pk,'thumb:'+pk].sort()};
+ },docMarker);
+ const active=await e01Inventory(page);
+ const activeKeys=active.entries.map(([k])=>k).sort();
+ expect(active.dbs).toEqual([{name:'ParroDocPhotos',version:1}]);expect(active.stores).toEqual(['encrypted']);expect(activeKeys).toEqual(fixture.keys);
+ const canonical=JSON.parse(JSON.parse(active.entries.find(([k])=>k==='@vault-v2')[1]));expect(canonical.version).toBe(2);expect(typeof canonical.ciphertext).toBe('string');
+ expect(active.session).toEqual([]);expect(active.cache).toEqual([{name:'parrodoc-rc1-m2-v2',paths:['/','/icon.svg','/index.html','/manifest.webmanifest']}]);
+ const local=Object.fromEntries(active.local);
+ const allowed=['parrodoc.institution.v1','parrodoc.security.idleMinutes','parrodoc.lock-signal.v1','parrodoc.lastBackup'];
+ expect(active.local.every(([key])=>allowed.includes(key))).toBe(true);
+ expect(JSON.parse(local['parrodoc.institution.v1']).parish).toBe(institutionMarker);
+ const serialized=JSON.stringify(active);
+ for(const marker of [password,docMarker,fixture.image,fixture.thumb])expect(serialized.includes(marker)).toBe(false);
+ // Known V2 exposure: institutional configuration is legible outside authentication.
+ expect(serialized.includes(institutionMarker)).toBe(true);
+ await page.evaluate(()=>lockVault());await expect(page.locator('#gate')).toBeVisible();
+ expect(await page.evaluate(()=>!vaultKey&&vaultRaw===null&&vaultRows.length===0)).toBe(true);
+ expect(await e01Inventory(page)).toEqual(active);
+ await page.close();
+ const reopened=await context.newPage();
+ try{
+  await reopened.goto('http://127.0.0.1:8765/');await expect(reopened.locator('#unlock')).toBeEnabled();
+  expect(await reopened.evaluate(()=>!vaultKey&&vaultRaw===null&&vaultRows.length===0)).toBe(true);
+  expect(await e01Inventory(reopened)).toEqual(active);
+  await e01Unlock(reopened,password);
+  expect(await reopened.evaluate(async()=>({rows:archiveRead(),photo:await photoExport(),config:backupConfig()}))).toEqual({rows:fixture.rows,photo:fixture.photo,config:fixture.config});
+  expect(await e01Inventory(reopened)).toEqual(active);
+ }finally{await reopened.close()}
+});
+
+test('M2 E01 marcador institucional pendiente: inventario legible y recuperación al reabrir sin pérdida del archivo',async({page})=>{
+ const password='E01 credencial ficticia marcador 123',recordMarker='E01 REGISTRO FICTICIO 45169',cfgMarker='E01 CONFIGURACION PENDIENTE 45170';
+ await page.goto('http://127.0.0.1:8765/');await e01Unlock(page,password,true);
+ const fixture=await page.evaluate(async({recordMarker,cfgMarker})=>{
+  const row={...Object.fromEntries(recordKeys.map(k=>[k,recordMarker+' '+k])),sacrament:'baptism',id:'e01-marker-row'};
+  await persistRows([row]);
+  const raw=await storageGet(),before=localStorage.getItem(configId),after=JSON.stringify({parish:cfgMarker,logo:'',letterhead:true});
+  // Create the same temporary structure the existing transaction writes, in a disposable fixture.
+  await storagePut(raw,raw,await rcPhotoRevision(),{before,after});
+  return {row,raw,before,after};
+ },{recordMarker,cfgMarker});
+ const pending=await e01Inventory(page),marker=JSON.parse(pending.entries.find(([k])=>k==='@restore-config')[1]);
+ expect(marker).toEqual({raw:fixture.raw,config:fixture.after});
+ expect(Object.fromEntries(pending.local)['parrodoc.institution.v1']??null).toBe(fixture.before);
+ expect(JSON.stringify(pending).includes(cfgMarker)).toBe(true);
+ expect(JSON.stringify(pending).includes(recordMarker)).toBe(false);
+ expect(JSON.stringify(pending).includes(password)).toBe(false);
+ await page.reload();await expect(page.locator('#unlock')).toBeEnabled();
+ const recovered=await e01Inventory(page);
+ expect(recovered.entries.some(([k])=>k==='@restore-config')).toBe(false);
+ expect(Object.fromEntries(recovered.local)['parrodoc.institution.v1']).toBe(fixture.after);
+ expect(JSON.parse(recovered.entries.find(([k])=>k==='@vault-v2')[1])).toEqual(fixture.raw);
+ expect(await page.evaluate(()=>!vaultKey&&vaultRows.length===0)).toBe(true);
+ await e01Unlock(page,password);
+ expect(await page.evaluate(()=>archiveRead())).toEqual([fixture.row]);
+ expect(await page.evaluate(()=>backupConfig())).toEqual(JSON.parse(fixture.after));
+});
+
+test('M2 E01 legado de partidas en claro: inventario antes y cifrado verificado después de crear archivo ficticio',async({page})=>{
+ const password='E01 credencial ficticia legado 123',marker='E01 PARTIDA LEGADA FICTICIA 45171';
+ await page.goto('http://127.0.0.1:8765/');await expect(page.locator('#unlock')).toBeEnabled();
+ const row=await page.evaluate(marker=>{
+  const row={...Object.fromEntries(recordKeys.map(k=>[k,marker+' '+k])),id:'e01-legacy-plain',sacrament:'baptism'};
+  localStorage.setItem(archiveKey,JSON.stringify([row]));return row;
+ },marker);
+ const original=await e01Inventory(page);
+ expect(Object.fromEntries(original.local)['parrodoc.test.baptisms.v1']).toBe(JSON.stringify([row]));
+ expect(original.entries.some(([k])=>k==='@vault-v2')).toBe(false);
+ await e01Unlock(page,password,true);
+ const converted=await e01Inventory(page);
+ expect(Object.fromEntries(converted.local)['parrodoc.test.baptisms.v1']).toBeUndefined();
+ expect(converted.entries.some(([k])=>k==='@vault-v2')).toBe(true);
+ expect(JSON.stringify(converted).includes(marker)).toBe(false);
+ expect(await page.evaluate(()=>archiveRead())).toEqual([row]);
+ await page.reload();await e01Unlock(page,password);
+ expect(await page.evaluate(()=>archiveRead())).toEqual([row]);
+ expect(await e01Inventory(page)).toEqual(converted);
+});
+
+test('M2 E01 legado cifrado V1: duplicado histórico conservado y copia canónica verificada sin borrado',async({page})=>{
+ const password='E01 credencial ficticia archivo V1 123',marker='E01 PARTIDA V1 FICTICIA 45172';
+ await page.goto('http://127.0.0.1:8765/');await expect(page.locator('#unlock')).toBeEnabled();
+ const fixture=await page.evaluate(async({password,marker})=>{
+  const row={...Object.fromEntries(recordKeys.map(k=>[k,marker+' '+k])),id:'e01-legacy-v1',sacrament:'baptism'};
+  const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),key=await derive(password,salt);
+  const ct=await m2EncryptJSON({name:'AES-GCM',iv,additionalData:enc.encode(vaultId)},key,[row]);
+  const raw=JSON.stringify({version:1,salt:b64(salt),iv:b64(iv),ciphertext:b64(new Uint8Array(ct))});
+  localStorage.setItem(vaultId,raw);return {row,raw};
+ },{password,marker});
+ const before=await e01Inventory(page);
+ expect(Object.fromEntries(before.local)['parrodoc.vault.v1']).toBe(fixture.raw);
+ expect(before.entries.some(([k])=>k==='@vault-v2')).toBe(false);
+ await page.reload();await e01Unlock(page,password);
+ const after=await e01Inventory(page);
+ // The currently observed V2 migration retains the encrypted V1 localStorage copy.
+ expect(Object.fromEntries(after.local)['parrodoc.vault.v1']).toBe(fixture.raw);
+ expect(JSON.parse(after.entries.find(([k])=>k==='@vault-v2')[1])).toBe(fixture.raw);
+ expect(JSON.stringify(after).includes(marker)).toBe(false);
+ expect(await page.evaluate(()=>archiveRead())).toEqual([fixture.row]);
+ await page.reload();await e01Unlock(page,password);
+ expect(await page.evaluate(()=>archiveRead())).toEqual([fixture.row]);
+ expect(await e01Inventory(page)).toEqual(after);
+});
