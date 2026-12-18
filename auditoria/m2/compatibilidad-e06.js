@@ -1,5 +1,5 @@
 // E06.1: laboratorio de compatibilidad; sin almacenamiento ni acceso a perfiles.
-// Acepta exclusivamente el conjunto ficticio fijo. No es un importador general.
+// Acepta exclusivamente tres conjuntos ficticios predeterminados. No es un importador general.
 'use strict';
 const {webcrypto:crypto}=require('node:crypto');
 const enc=new TextEncoder(),dec=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true});
@@ -28,11 +28,37 @@ function fixture(){
  const photos=[{recordId:sac.id,items:[{id:'e06-p1',kind:'Partida original',data:'data:image/png;base64,AA=='},{id:'e06-p2',kind:'Anotación marginal',data:'data:image/png;base64,AQ=='}],removed:[{reason:'Prueba E06'}]}];
  return {rows:[sac,admin],config,photos,v1Rows};
 }
+// E06.3: two predetermined synthetic workloads; deterministic PNG bytes with
+// a tEXt chunk to exercise payload size, not representative parish photographs.
+function crc32(a){let c=0xffffffff;for(const b of a){c^=b;for(let i=0;i<8;i++)c=(c>>>1)^((c&1)?0xedb88320:0)}return (c^0xffffffff)>>>0}
+function pngChunk(name,data){
+ const type=Buffer.from(name,'ascii'),length=Buffer.alloc(4),crc=Buffer.alloc(4);
+ length.writeUInt32BE(data.length);crc.writeUInt32BE(crc32(Buffer.concat([type,data])));
+ return Buffer.concat([length,type,data,crc]);
+}
+function capacityImage(n,i){
+ const ihdr=Buffer.alloc(13);ihdr.writeUInt32BE(1,0);ihdr.writeUInt32BE(1,4);ihdr[8]=8;ihdr[9]=2;
+ const pixels=require('node:zlib').deflateSync(Buffer.from([0,100,160,220]),{level:0});
+ const marker=Buffer.from('Comment\0E06 FICTICIO '+n+' '+i+' '+'.'.repeat(8192),'ascii');
+ const png=Buffer.concat([Buffer.from('89504e470d0a1a0a','hex'),pngChunk('IHDR',ihdr),pngChunk('IDAT',pixels),pngChunk('tEXt',marker),pngChunk('IEND',Buffer.alloc(0))]);
+ return 'data:image/png;base64,'+b64(png);
+}
+function capacityFixture(n){
+ assert(n===50||n===100);
+ const config={parish:'INSTITUCION FICTICIA E06 CAPACIDAD '+n,logo:'',letterhead:true},rows=[],photos=[],at='2026-01-01T12:00:00.000Z';
+ for(let i=1;i<=n;i++){
+  const suffix=String(i).padStart(3,'0'),id='e06-cap-'+n+'-'+suffix;
+  const r={...Object.fromEntries(['person','volume','folio','record','act','margin'].map(k=>[k,'E06 FICTICIO '+n+' '+suffix+' '+k])),id,sacrament:'baptism'};
+  if(i%5===0){const prior={...r};r.revisions=[{kind:'Digitación',reason:'Prueba E06 capacidad',at,before:prior}];r.expeditions=[{id:id+'-issue',recordId:id,model:r.sacrament,version:1,date:'2026-01-01',at,status:'issued',data:prior,institution:config,format:'letter-v1',tree:['Documento ficticio E06 capacidad']}]}
+  rows.push(r);photos.push({recordId:id,items:[{id:id+'-photo',kind:'Partida original',data:capacityImage(n,i)}],removed:i%5===0?[{reason:'Prueba E06 capacidad'}]:[]});
+ }
+ return {rows,config,photos};
+}
 const dateValid=s=>typeof s==='string'&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString()===s;
 function logical(format,value){
- const f=fixture();
- if(format==='v1'){assert(eq(value,f.v1Rows));return {rows:value,missing:['backup-created','config','photos','revisions','expeditions','security-history','credentials']}}
+ if(format==='v1'){assert(eq(value,fixture().v1Rows));return {rows:value,missing:['backup-created','config','photos','revisions','expeditions','security-history','credentials']}}
  assert(format==='json'||format==='pdoc');keys(value,['version','created','rows','config','photos']);
+ assert(Array.isArray(value.rows));const f=value.rows.length===2?fixture():capacityFixture(value.rows.length);
  assert(value.version===1&&dateValid(value.created)&&eq(value.rows,f.rows)&&eq(value.config,f.config)&&eq(value.photos,f.photos));
  return {created:value.created,rows:value.rows,config:value.config,photos:value.photos,missing:['security-history','credentials']};
 }
@@ -44,13 +70,18 @@ async function decodeSource(format,input,p){
   else {keys(o,['format','salt','iv','ciphertext']);assert(o.format===JSONFMT)}
   value=await decrypt(await key(p,bytes(o.salt,16)),bytes(o.iv,12),bytes(o.ciphertext),format==='v1'?V1AAD:JSONFMT);
  } else if(format==='pdoc'){
-  assert(raw.endsWith('\n'));const lines=raw.slice(0,-1).split('\n');assert(lines.length===6);
+  assert(raw.endsWith('\n'));const lines=raw.slice(0,-1).split('\n');assert([6,103,203].includes(lines.length));
   const h=parse(lines[0]);keys(h,['format','salt','id']);assert(h.format===BLOCKFMT&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(h.id));
   const k=await key(p,bytes(h.salt,16)),blocks=[],seen=new Set();
   for(let n=0;n<lines.length-1;n++){const o=parse(lines[n+1]);keys(o,['iv','ct']);assert(!seen.has(o.iv));seen.add(o.iv);const b=await decrypt(k,bytes(o.iv,12),bytes(o.ct),h.id+':'+n);keys(b,['type','data']);blocks.push(b)}
-  assert(eq(blocks.map(b=>b.type),['meta','row','photo','row','end'])&&blocks[4].data===4);
+  const last=blocks.length-1;assert(blocks[0].type==='meta'&&blocks[last].type==='end'&&blocks[last].data===last);
   const m=blocks[0].data;keys(m,['version','created','config']);
-  value={version:m.version,created:m.created,rows:[blocks[1].data,blocks[3].data],config:m.config,photos:[blocks[2].data]};
+  const rows=[],photos=[];
+  for(let n=1;n<last;n++){
+   const block=blocks[n];assert(block.type==='row'&&block.data&&typeof block.data.id==='string');rows.push(block.data);
+   if(n+1<last&&blocks[n+1].type==='photo'){const photo=blocks[++n].data;assert(photo&&photo.recordId===block.data.id);photos.push(photo)}
+  }
+  value={version:m.version,created:m.created,rows,config:m.config,photos};
  }else fail();
  return {source:{format,bytes:b64(original),sha256:await hex(original),length:original.length},logical:logical(format,value)};
 }
@@ -80,4 +111,4 @@ async function verifyCapsule(input,p,sourcePassword){
  const independentlyDecoded=await decodeSource(result.source.format,bytes(result.source.bytes),sourcePassword);
  assert(eq(independentlyDecoded,{source:result.source,logical:result.logical}));return result;
 }
-module.exports={fixture,decodeSource,createCapsule,openCapsule,verifyCapsule,LIMIT,CAPLIMIT};
+module.exports={fixture,capacityFixture,decodeSource,createCapsule,openCapsule,verifyCapsule,LIMIT,CAPLIMIT};

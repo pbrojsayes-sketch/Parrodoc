@@ -254,3 +254,26 @@ Nuevo `transaccion-e06.js`, ejecutado exclusivamente en Node contra SQLite tempo
 - Verificación local Node v24: sintaxis módulo/suite, carga del prototipo V3, smoke con JSON sintético de transacción, aborto, dos conexiones CAS, reapertura, manipulación de modo rechazada y reversión exacta. No sustituye CI Node v22/Chromium. Regresión esperada **413** (68+144+201); pendiente hasta leer logs del corte.
 
 **E06 sigue abierta** (E06.1 acreditada, E06.2 implementada pendiente CI). E06.3 ampliará capacidad con fixtures sintéticos parametrizados, inventario y mediciones sin confundir límites defensivos actuales con capacidad productiva. Después E07 físico Windows y E08 dictamen. Se mantiene 5/8 etapas (62,5 %) cerradas experimentalmente. Congelados candidato c22bebe5f57dd716e31cfc1e964ee11e71a47faf, D07 y E05; 066 B, 069 P, 091 B, 096 B, F19 bloqueada. Sin datos reales, cambios productivos, correlativos, migración principal, limpieza, activación V3, fusión ni publicación.
+
+## E06.2 acreditada y E06.3 ampliación de capacidad — 17/12/2026 (El Salvador)
+
+[CI de E06.2](https://github.com/pbrojsayes-sketch/Parrodoc/actions/runs/50224188444), corte d70562006bb7364563309d5e89bb1f6cbd1783cd, job 154898632178, éxito. Logs: 68 auditoría + 144 formularios + 201 Playwright = **413/413**. E06.5 JSON commit/reapertura/reversión 4,8 s; E06.6 PDOC concurrencia/aborto/CAS 6,8 s; E06.7 V1 ausencias/credenciales/manipulación 4,4 s. Se acredita E06.2 exclusivamente en Node/SQLite temporal y contexto de navegador ficticio, no migración real.
+
+### E06.3: capacidad, integridad y fallos de tamaño
+
+Se amplía solo el adaptador experimental para admitir tres fixtures exactos: el original de dos registros, y dos conjuntos predeterminados de 50 y 100 registros sacramentales, con una fotografía sintética única por registro, revisiones/expediciones/rastros de retiro cada cinco registros, configuración ficticia y los dos residuos de procedencia. V1 permanece restringido al fixture original. Ninguna ruta genérica admite archivos o conjuntos arbitrarios. PNG de 1×1 píxel con chunk tEXt sintético de alrededor de 8 KiB para carga de bytes; CRC generado, imagen abierta y verificada localmente (no mide renderizado ni compresión de fotografías reales). PDOC autentica índice e ID, verifica secuencia meta/row/photo opcional asociado/end, final exacto, IV no repetidos y cuenta restringida a 6/103/203 líneas; validación del inventario completo contra fixture. Sin modificar núcleo E05, transacción E06.2, prototipo V3 ni cuatro recursos productivos. Límites defensivos **sin ampliar**: 2 MiB origen, 8 MiB cápsula, 16 MiB estado SQLite.
+
+Siete ensayos añadidos a la suite ya ejecutada: E06.8 cuatro combinaciones 50/100 × JSON/PDOC generados por V2 congelado; comparación de configuración, registros, fotografías, SHA-256 de cada foto y del origen, revisiones, expediciones y retiradas; cápsula y relectura. Con 100 en ambos formatos, se añade aborto después de UPDATE, commit CAS, reapertura y reversión del candidato V3 cuatro dominios en SQLite aislada, verificando original intacto. E06.9 respaldo auténticamente cifrado >2 MiB, rechazo sin sembrar base y límites de lectura de cápsula/estado; E06.10 PDOC auténtico incompleto; E06.11 JSON autenticado con foto discrepante. Los logs CI solo emiten recuentos, tamaños y tiempos (no bytes de documentos ni secretos).
+
+Resultados de smoke **local Node v24** con generador sintético independiente, no Chromium ni PC del operador. Tiempos de extremo a extremo, 100 incluye aborto, commit, reapertura y reversión; no son latencias de UI ni SLA.
+
+| Registros/fotos | Formato | Origen bytes | Cápsula bytes | Estado V3 SQLite (texto JSON) bytes | Total local ms |
+|---:|---|---:|---:|---:|---:|
+| 50/50 | JSON | 779123 | 2165012 | No probado | 762 |
+| 50/50 | PDOC | 787790 | 2180420 | No probado | 690 |
+| 100/100 | JSON | 1559571 | 4332920 | 9416840 | 14136 |
+| 100/100 | PDOC | 1577118 | 4364116 | 9481832 | 14206 |
+
+Respaldo sintético JSON de 2359571 bytes rechazado por límite; PDOC incompleto y JSON con imagen discrepante rechazados. Los tamaños de estado corresponden al texto persistido, no a tamaño de archivo SQLite con páginas/journal. No se certifica capacidad de imágenes de alta resolución, archivo real de gran volumen, RAM de Windows, corte de energía, errores físicos de disco ni coexistencia con el archivo habitual. El límite de 2 MiB sigue siendo provisional y no cubre los respaldos históricos mayores de la campaña F17: no debe interpretarse como umbral productivo.
+
+CI de E06.3 pendiente; previsión **420** (68+144+208). E06.1 y E06.2 acreditadas; E06.3 implementada en espera de CI y revisión de métricas. Avance 5/8 (62,5 %) hasta cierre íntegro de E06. Siguiente: comprobar 420 y métricas, corregir incidencias si existen; evaluar límites y cerrar E06 exclusivamente como candidato experimental, preparar E07 físico Windows con protocolos/entorno desechable y ratificación del operador, después E08. No se requiere prueba manual todavía. Mantener 066 B, 069 P, 091 B, 096 B y F19 bloqueada, candidato c22bebe5f57dd716e31cfc1e964ee11e71a47faf, D07 y E05 intactos. Sin datos reales, correlativos, migración principal, limpieza de origen, activación V3, fusión ni publicación.

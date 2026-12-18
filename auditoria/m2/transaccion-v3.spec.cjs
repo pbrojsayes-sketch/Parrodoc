@@ -926,7 +926,7 @@ test.describe('E05 núcleo de persistencia independiente',()=>{
 
 const e06=require('./compatibilidad-e06.js');
 const e06SourcePw='respaldo ficticio E06 separado',e06CapsulePw='capsula ficticia E06 independiente';
-async function e06Generate(page,format){
+async function e06Generate(page,format,fixture=e06.fixture()){
  const p='clave maestra ficticia E06';
  await page.goto('http://127.0.0.1:8765/');
  await page.locator('#secret').fill(p);await page.locator('#repeatSecret').fill(p);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
@@ -943,7 +943,7 @@ async function e06Generate(page,format){
    if(JSON.stringify(await unseal(encrypted,k))!==JSON.stringify(fixture.v1Rows))throw Error('V1 no reconocido');
   }
   return {encrypted,snapshot:{raw:await storageGet(),keys:await storageKeys(),photo:await rcPhotoRevision(),cfg:localStorage.getItem(configId)}};
- },{fixture:e06.fixture(),format,backup:e06SourcePw});
+ },{fixture,format,backup:e06SourcePw});
 }
 async function e06SourceUnchanged(page,snapshot){
  expect(await page.evaluate(async()=>({raw:await storageGet(),keys:await storageKeys(),photo:await rcPhotoRevision(),cfg:localStorage.getItem(configId)}))).toEqual(snapshot);
@@ -1069,5 +1069,89 @@ test('E06.7 V1: ausencias explícitas, rechazo de credenciales y metadatos manip
   expect(lab.read()).toBe(original);
   expect(await lab.rollback(active.o.revision,c,true)).toBe(true);expect(Buffer.from((await lab.view(c)).o.source,'base64')).toEqual(raw);
  }finally{lab.close()}
+ await e06SourceUnchanged(page,input.snapshot);
+});
+
+const e063Digest=x=>require('node:crypto').createHash('sha256').update(x).digest('hex');
+function e063Inventory(logical){
+ const photoHashes=logical.photos.flatMap(r=>r.items.map(p=>[r.recordId,p.id,e063Digest(Buffer.from(p.data.split(',')[1],'base64'))]));
+ return {records:logical.rows.length,photos:photoHashes.length,revisions:logical.rows.reduce((n,r)=>n+(r.revisions||[]).length,0),expeditions:logical.rows.reduce((n,r)=>n+(r.expeditions||[]).length,0),removed:logical.photos.reduce((n,r)=>n+r.removed.length,0),photoHashes};
+}
+for(const count of [50,100])for(const format of ['json','pdoc'])test('E06.8 capacidad '+count+' '+format+' V2: inventario, huellas y conservación',async({page})=>{
+ test.setTimeout(120000);
+ const fixture=e06.capacityFixture(count),start=performance.now(),input=await e06Generate(page,format,fixture),sourceMs=Math.round(performance.now()-start),raw=e06Bytes(input.encrypted);
+ expect(raw.length).toBeLessThanOrEqual(e06.LIMIT);
+ const begin=performance.now(),decoded=await e06.decodeSource(format,raw,e06SourcePw);
+ expect(decoded.logical.rows).toEqual(fixture.rows);expect(decoded.logical.config).toEqual(fixture.config);expect(decoded.logical.photos).toEqual(fixture.photos);
+ const inventory=e063Inventory(decoded.logical);expect(inventory.records).toBe(count);expect(inventory.photos).toBe(count);
+ expect(inventory.revisions).toBe(count/5);expect(inventory.expeditions).toBe(count/5);expect(inventory.removed).toBe(count/5);
+ expect(new Set(inventory.photoHashes.map(x=>x[2])).size).toBe(count);
+ const capsule=await e06.createCapsule(format,raw,e06SourcePw,e06CapsulePw,e06CapsulePw),restored=await e06.verifyCapsule(capsule,e06CapsulePw,e06SourcePw);
+ expect(restored.source.sha256).toBe(e063Digest(raw));expect(Buffer.from(restored.source.bytes,'base64')).toEqual(raw);
+ expect(e063Inventory(restored.logical)).toEqual(inventory);expect(restored.logical).toEqual(decoded.logical);
+ const verifyMs=Math.round(performance.now()-begin);
+ let transactionMs=null,stateBytes=null;
+ if(count===100){
+  // At the larger workload, prove the actual temporary SQLite state remains
+  // unchanged after an aborted UPDATE, then reopen a successful commit.
+  const c=e062Creds,ref=e062.createLab(),lab=e062.openLab(ref),txstart=performance.now();
+  let active;
+  try{
+   expect(await lab.seed(format,raw,c,true)).toBe(true);
+   const pre=lab.read(),cancel=await lab.prepare(c);
+   expect(await lab.commit(cancel,c,true,true)).toBe(false);expect(lab.read()).toBe(pre);
+   const token=await lab.prepare(c);expect(await lab.commit(token,c,true)).toBe(true);
+   stateBytes=Buffer.byteLength(lab.read());active=await lab.view(c);expect(active.o.mode).toBe('v3');
+   expect(e063Inventory({rows:active.data.records,photos:active.data.photos})).toEqual(inventory);
+   expect(active.data.institution).toEqual(fixture.config);
+   expect(active.provenance.residues).toEqual(restored.residues);
+  }finally{lab.close()}
+  const fresh=e062.openLab(ref);
+  try{
+   expect(await fresh.view(c)).toEqual(active);
+   expect(await fresh.rollback(active.o.revision,c,true)).toBe(true);
+   const result=await fresh.view(c);expect(result.o.mode).toBe('legacy-restored');
+   expect(result.o.source).toBe(raw.toString('base64'));expect(result.o.candidate).toEqual(active.o.candidate);
+   expect(result.provenance).toEqual(active.provenance);
+  }finally{fresh.close()}
+  transactionMs=Math.round(performance.now()-txstart);
+ }
+ await e06SourceUnchanged(page,input.snapshot);
+ console.log('E06_CAPACITY_METRIC '+JSON.stringify({format,count,photos:inventory.photos,revisions:inventory.revisions,expeditions:inventory.expeditions,removed:inventory.removed,sourceBytes:raw.length,capsuleBytes:capsule.length,stateBytes,sourceMs,verifyMs,transactionMs}));
+});
+test('E06.9 capacidad: exceso auténtico de tamaño, estado intacto y límites defensivos',async({page})=>{
+ test.setTimeout(120000);
+ const fixture=e06.capacityFixture(100);fixture.rows[0].margin+='X'.repeat(600000);
+ const input=await e06Generate(page,'json',fixture),raw=e06Bytes(input.encrypted);
+ expect(raw.length).toBeGreaterThan(e06.LIMIT);
+ const ref=e062.createLab(),lab=e062.openLab(ref);
+ try{
+  await expect(e06.decodeSource('json',raw,e06SourcePw)).rejects.toThrow();
+  await expect(lab.seed('json',raw,e062Creds,true)).rejects.toThrow();expect(lab.read()).toBe(null);
+  await expect(e06.openCapsule(new Uint8Array(e06.CAPLIMIT+1),e06CapsulePw)).rejects.toThrow();
+  await expect(e062.verifyRaw('X'.repeat(16*1024*1024+1),e062Creds)).rejects.toThrow();
+ }finally{lab.close()}
+ await e06SourceUnchanged(page,input.snapshot);
+ console.log('E06_CAPACITY_REJECT '+JSON.stringify({authenticSourceBytes:raw.length,limitBytes:e06.LIMIT}));
+});
+test('E06.10 capacidad: PDOC auténtico con fotografía ausente',async({page})=>{
+ test.setTimeout(120000);
+ const fixture=e06.capacityFixture(50);
+ // Source generator authenticates all blocks, but a reduced inventory must not pass.
+ fixture.photos.pop();
+ const input=await e06Generate(page,'pdoc',fixture),raw=e06Bytes(input.encrypted);
+ await expect(e06.decodeSource('pdoc',raw,e06SourcePw)).rejects.toThrow();
+ const ref=e062.createLab(),lab=e062.openLab(ref);
+ try{await expect(lab.seed('pdoc',raw,e062Creds,true)).rejects.toThrow();expect(lab.read()).toBe(null)}finally{lab.close()}
+ await e06SourceUnchanged(page,input.snapshot);
+});
+
+test('E06.11 capacidad: JSON auténtico con inventario de fotografías discrepante',async({page})=>{
+ test.setTimeout(120000);
+ const fixture=e06.capacityFixture(50);
+ fixture.photos[0].items[0].data=fixture.photos[1].items[0].data;
+ const input=await e06Generate(page,'json',fixture),raw=e06Bytes(input.encrypted);
+ expect(raw.length).toBeLessThan(e06.LIMIT);
+ await expect(e06.decodeSource('json',raw,e06SourcePw)).rejects.toThrow();
  await e06SourceUnchanged(page,input.snapshot);
 });
