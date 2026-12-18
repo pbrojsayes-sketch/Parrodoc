@@ -1895,3 +1895,154 @@ test('M2 P6.4.3 caracterización de respaldo sacramental autenticado: estructura
  expect(await e01Inventory(page)).toEqual(baseline);
  console.log('P64_SACRAMENT_BACKUP_CHARACTERIZATION '+JSON.stringify(outcome));
 });
+
+
+/* P6.5 — real consultation routes, controlled asynchronous races, diagnostics.
+   All markers and documentary snapshots are synthetic; no issuance, restore or real profile. */
+const p65Password='P65 clave ficticia independiente';
+async function p65Seed(page){
+ await page.goto('http://127.0.0.1:8765/');await e01Unlock(page,p65Password,true);
+ return page.evaluate(async template=>{
+  const at='2026-01-01T12:00:00.000Z';
+  const cfg={parish:'P65 parroquia ficticia',place:'P65 lugar ficticio',priest:'P65 firmante ficticio',diocese:'',contact:'',locality:'',logo:'',letterhead:true};
+  localStorage.setItem(configId,JSON.stringify(cfg));reloadInstitution();
+  const rows=template.map((r,i)=>{
+   const old={...r,person:'P65 HISTORICO FICTICIO '+i+' '+r.person,id:'p65-fixture-'+i,created:at};
+   const now={...old,person:'P65 ACTUAL FICTICIO '+i+' '+r.person,act:'P65 LITERAL FICTICIO '+i+' '+r.act,margin:'P65 MARGEN FICTICIO '+i+' '+r.margin};
+   now.revisions=[{kind:'Transcripción',reason:'P65 MOTIVO FICTICIO '+i,at,before:old}];
+   now.expeditions=[{id:old.id+'-issue',recordId:old.id,model:r.sacrament,version:1,date:'2026-01-01',at,status:'issued',data:old,institution:cfg,format:'letter-v1',tree:['P65 COPIA HISTORICA FICTICIA '+i]}];
+   return now;
+  });
+  await persistRows(rows);markClean();showView('home');
+  return {rows,config:cfg,markers:rows.flatMap(r=>[r.person,r.act,r.margin,r.revisions[0].before.person,r.revisions[0].reason,r.expeditions[0].tree[0],...(r.spouse?[r.spouse]:[])])};
+ },p64Rows);
+}
+async function p65LockedSnapshot(page,markers){
+ return page.evaluate(markers=>{
+  const samples=[document.body.textContent,...Array.from(document.querySelectorAll('input,textarea,select')).map(x=>x.value)];
+  return {locked:vaultKey===null,rows:vaultRows.length,raw:vaultRaw===null,hidden:$('form').hidden,dialogs:document.querySelectorAll('dialog[open]').length,leaks:markers.filter(m=>samples.some(x=>x.includes(m))).length,cleared:['globalResults','recentDocs','igTitle','igBody','histScope','histList','histDetail','histPaper','revHeading','revDetails','archiveList','storageReport'].every(id=>!$(id).textContent)};
+ },markers);
+}
+const p65FullyLocked={locked:true,rows:0,raw:true,hidden:true,dialogs:0,leaks:0,cleared:true};
+
+test('M2 P6.5.1 consulta sacramental actual e histórica: revocación completa, DOM y reapertura intacta',async({page})=>{
+ const f=await p65Seed(page),r=f.rows[2],previous=r.revisions[0].before.person,events=[];
+ const report=m=>events.push(m.text());const error=e=>events.push(e.message);
+ page.on('console',report);page.on('pageerror',error);
+ try{
+  const before=await e01Inventory(page);
+  await page.locator('#igKind').selectOption('revision');
+  await page.locator('#globalQuery').fill(previous);
+  const result=page.locator('#globalResults');
+  await expect(result).toContainText(r.person);await expect(result).toContainText(r.revisions[0].reason);
+  for(const other of f.rows.filter(x=>x!==r))await expect(result).not.toContainText(other.person);
+  await result.getByRole('button',{name:'Ficha integral',exact:true}).click();
+  await expect(page.locator('#igDialog')).toBeVisible();
+  await expect(page.locator('#igTitle')).toContainText(r.person);
+  await expect(page.locator('#igBody')).toContainText(r.spouse);
+  await expect(page.locator('#igBody')).toContainText(r.act);
+  await expect(page.locator('#igBody')).toContainText(r.margin);
+  await page.locator('#igClose').click();
+  await page.evaluate(id=>histOpen(id),r.id);
+  await expect(page.locator('#histScope')).toContainText(r.person);
+  await expect(page.locator('#histList')).toContainText(previous);
+  await page.locator('#histList').getByRole('button',{name:'Consultar expedición',exact:true}).click();
+  await expect(page.locator('#histDialog')).toBeVisible();
+  await expect(page.locator('#histDetail')).toContainText(previous);
+  await expect(page.locator('#histPaper')).toContainText(r.expeditions[0].tree[0]);
+  await page.evaluate(()=>lockVault());
+  await expect(page.locator('#form')).toBeHidden();
+  expect(await p65LockedSnapshot(page,f.markers)).toEqual(p65FullyLocked);
+  // Invoke the real read routes after completed revocation, without supplying an old key.
+  const denied=await page.evaluate(async id=>{
+   let archiveDenied=false;try{archiveRead()}catch{archiveDenied=true}
+   globalRender();archiveRender();histOpen(id);await histView(id+'-issue');await igOpen(id);await storageRefresh();
+   return {archiveDenied,lists:['globalResults','archiveList','histList','histDetail','histPaper','igBody','storageReport'].every(k=>!$(k).textContent),dialogs:document.querySelectorAll('dialog[open]').length};
+  },r.id);
+  expect(denied).toEqual({archiveDenied:true,lists:true,dialogs:0});
+  expect(f.markers.every(m=>!events.join('\n').includes(m))).toBe(true);
+  expect(await e01Inventory(page)).toEqual(before);
+  await e01Unlock(page,p65Password);expect(await p64Persistent(page)).toEqual(f.rows);
+ }finally{page.off('console',report);page.off('pageerror',error)}
+});
+
+test('M2 P6.5.2 caracterización de bloqueo pendiente en corrección real: deniega escritura, pero quedan consultas internas',async({page})=>{
+ const f=await p65Seed(page),r=f.rows[0];
+ await page.locator('#globalQuery').fill(r.person);
+ await p64Nav(page,'archive');
+ await page.locator('#archiveQuery').fill(r.person);await page.locator('#filterVolume').fill(r.volume);
+ await p64Card(page,r.id).getByRole('button',{name:'Corregir',exact:true}).click();
+ await page.locator('#margin').fill(r.margin+' BORRADOR FICTICIO NO GUARDADO');
+ await page.locator('#revReason').fill('P65 cambio ficticio no autorizado');await page.locator('#date').fill(p64Date);
+ await p64Click(page,'archiveSave');await expect(page.locator('#revDialog')).toBeVisible();
+ await page.locator('#revPassword').fill(p65Password);
+ const before=await e01Inventory(page);
+ const outcome=await page.evaluate(async r=>{
+  const original=derive;let enter,release;const entered=new Promise(resolve=>enter=resolve);
+  derive=async(...args)=>{const key=await original(...args);enter();await new Promise(resolve=>release=resolve);return key};
+  try{
+   const task=$('revConfirm').onclick();await entered;
+   lockVault();
+   const immediately={pending:pendingLock,keyRetained:!!vaultKey,hidden:$('form').hidden,
+    editorCleared:!$('person').value&&!$('act').value&&!$('margin').value&&!$('revPassword').value,
+    queriesRetained:$('globalQuery').value===r.person&&$('archiveQuery').value===r.person&&$('filterVolume').value===r.volume,
+    initialResultsCleared:!$('globalResults').textContent,dialogs:document.querySelectorAll('dialog[open]').length};
+   let sessionDenied=false;try{m2SessionCheck(vaultKey)}catch{sessionDenied=true}
+   let internalReadAccepted=false;try{internalReadAccepted=archiveRead().some(x=>x.id===r.id&&x.person===r.person)}catch{}
+   // A synthetic event on the hidden query, not an ordinary user action or a claimed visible unlock.
+   $('globalQuery').dispatchEvent(new Event('input'));
+   const hiddenResultsRepopulated=$('globalResults').textContent.includes(r.person)&&$('form').hidden;
+   release();await task;
+   return {immediately,sessionDenied,internalReadAccepted,hiddenResultsRepopulated,done:{locked:!vaultKey,pending:pendingLock,rows:vaultRows.length}};
+  }finally{derive=original;if(release)release()}
+ },r);
+ expect(outcome).toEqual({immediately:{pending:true,keyRetained:true,hidden:true,editorCleared:true,queriesRetained:true,initialResultsCleared:true,dialogs:0},sessionDenied:true,internalReadAccepted:true,hiddenResultsRepopulated:true,done:{locked:true,pending:false,rows:0}});
+ expect(await p65LockedSnapshot(page,f.markers)).toEqual(p65FullyLocked);
+ expect(await e01Inventory(page)).toEqual(before);
+ await e01Unlock(page,p65Password);expect(await p64Persistent(page)).toEqual(f.rows);
+ console.log('P65_PENDING_LOCK_CHARACTERIZATION '+JSON.stringify(outcome));
+});
+
+test('M2 P6.5.3 consultas y diagnóstico tardíos no muestran datos tras revocación; mensajes sin marcadores',async({page})=>{
+ const f=await p65Seed(page),r=f.rows[1],marker='P65 EXCEPCION PRIVADA FICTICIA 71325',events=[];
+ const report=m=>events.push(m.text()),error=e=>events.push(e.message),dialog=d=>{events.push(d.message());return d.accept()};
+ page.on('console',report);page.on('pageerror',error);page.on('dialog',dialog);
+ try{
+  await p64Nav(page,'settings');
+  await expect(page.locator('#storageReport')).toContainText('Partidas sacramentales: 4');
+  const normal=await page.locator('#storageReport').textContent();
+  expect([...f.markers,p65Password].every(m=>!normal.includes(m))).toBe(true);
+  // Actual storage report and historical freshness route, with private exception injected at the source.
+  const failures=await page.evaluate(async marker=>{
+   let original=storageAnalyze;storageAnalyze=async()=>{throw Error(marker)};
+   let storageMessage;try{await storageRefresh();storageMessage=$('storageReport').textContent}finally{storageAnalyze=original}
+   showView('issues');await histRender();
+   const get=storageGet;storageGet=async()=>{throw Error(marker)};
+   try{await histRender();return {storageMessage,histMessage:$('histWarning').textContent}}finally{storageGet=get}
+  },marker);
+  expect(failures.storageMessage).toContain('No se pudo verificar');
+  expect(failures.histMessage).toContain('No se pudo verificar');
+  expect(JSON.stringify(failures)).not.toContain(marker);
+  await page.evaluate(()=>histRender());
+  await expect(page.locator('#histList')).toContainText(r.revisions[0].before.person);
+  const before=await e01Inventory(page);
+  const result=await page.evaluate(async id=>{
+   const analyze=storageAnalyze,get=storageGet;
+   let startReport,releaseReport,startReads,releaseReads,reads=0;
+   const reportEntered=new Promise(r=>startReport=r),readsEntered=new Promise(r=>startReads=r),readGate=new Promise(r=>releaseReads=r);
+   storageAnalyze=async()=>{const data=await analyze();startReport();await new Promise(r=>releaseReport=r);return data};
+   try{
+    const report=storageRefresh();await reportEntered; // capture actual completed analysis before applying the artificial delay
+    storageGet=async()=>{const raw=await get();if(++reads===2)startReads();await readGate;return raw};
+    const historical=histView(id+'-issue'),integral=igOpen(id);await readsEntered;
+    lockVault();releaseReads();releaseReport();await Promise.all([historical,integral,report]);
+    return {locked:!vaultKey,readCount:reads,reportEmpty:!$('storageReport').textContent,histEmpty:!$('histDetail').textContent&&!$('histPaper').textContent,integralEmpty:!$('igBody').textContent&&!$('igTitle').textContent,dialogs:document.querySelectorAll('dialog[open]').length};
+   }finally{storageAnalyze=analyze;storageGet=get;releaseReads();if(releaseReport)releaseReport()}
+  },r.id);
+  expect(result).toMatchObject({locked:true,reportEmpty:true,histEmpty:true,integralEmpty:true,dialogs:0});expect(result.readCount).toBeGreaterThanOrEqual(2);
+  expect(await p65LockedSnapshot(page,f.markers)).toEqual(p65FullyLocked);
+  expect([...f.markers,p65Password,marker].every(m=>!events.join('\n').includes(m))).toBe(true);
+  expect(await e01Inventory(page)).toEqual(before);
+  await e01Unlock(page,p65Password);expect(await p64Persistent(page)).toEqual(f.rows);
+ }finally{page.off('console',report);page.off('pageerror',error);page.off('dialog',dialog)}
+});
