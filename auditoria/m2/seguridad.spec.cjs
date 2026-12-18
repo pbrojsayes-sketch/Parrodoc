@@ -1508,3 +1508,126 @@ test('M2 P6.1.4 caracterización: JSON y PDOC autenticados con fotografía no de
  expect(await e01Inventory(page)).toEqual(baseline);
  console.log('P6_BACKUP_IMAGE_CHARACTERIZATION '+JSON.stringify({jsonReaderAccepted:true,pdocReaderAccepted:true,decodable:false,malformedBase64Rejected:true,restoreExecuted:false}));
 });
+
+/* P6.2: lifecycle, metadata and photographic association of frozen V2. */
+function p62ExifJpeg(jpeg){
+ const description=Buffer.from('P6_EXIF_FICTICIO_SIN_DATOS_PERSONALES '+'.'.repeat(4096)+'\0','ascii');
+ const tiff=Buffer.alloc(38+description.length);tiff.write('II',0,'ascii');tiff.writeUInt16LE(42,2);tiff.writeUInt32LE(8,4);
+ tiff.writeUInt16LE(2,8);
+ // ImageDescription (ASCII) and Orientation 6; no GPS or real personal data.
+ tiff.writeUInt16LE(0x010e,10);tiff.writeUInt16LE(2,12);tiff.writeUInt32LE(description.length,14);tiff.writeUInt32LE(38,18);
+ tiff.writeUInt16LE(0x0112,22);tiff.writeUInt16LE(3,24);tiff.writeUInt32LE(1,26);tiff.writeUInt16LE(6,30);tiff.writeUInt32LE(0,34);description.copy(tiff,38);
+ const app=Buffer.concat([Buffer.from('Exif\0\0','ascii'),tiff]),seg=Buffer.alloc(4);seg[0]=0xff;seg[1]=0xe1;seg.writeUInt16BE(app.length+2,2);
+ expect(jpeg[0]).toBe(0xff);expect(jpeg[1]).toBe(0xd8);
+ return Buffer.concat([jpeg.subarray(0,2),seg,app,jpeg.subarray(2)]);
+}
+test('M2 P6.2.1 EXIF ficticio: original exacto, rechazo de compresión y conversión expresamente aceptada',async({page})=>{
+ const password='P6 credencial ficticia EXIF 123',backup='P6 respaldo ficticio EXIF separado',fixture=await e02Seed(page,password);
+ const original=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=80;c.height=60;const x=c.getContext('2d');x.fillStyle='#c46a31';x.fillRect(0,0,80,60);return c.toDataURL('image/jpeg',.9)});
+ const jpeg=p62ExifJpeg(Buffer.from(original.split(',')[1],'base64')),b64jpeg=jpeg.toString('base64'),wanted='data:image/jpeg;base64,'+b64jpeg;
+ const out=await page.evaluate(async b64jpeg=>{
+  const file=new File([bytes(b64jpeg)],'ficticio-exif.jpg',{type:'image/jpeg'}),original=window.confirm;
+  let prompts=0,allow=false;
+  window.confirm=()=>{prompts++;return allow};
+  try{
+   const plain=await photoPrepare(file,false),declined=await photoPrepare(file,true);allow=true;
+   const accepted=await photoPrepare(file,true),im=new Image();im.src=accepted;await im.decode();
+   return {plain,declined,accepted,prompts,dimensions:[im.naturalWidth,im.naturalHeight]};
+  }finally{window.confirm=original}
+ },b64jpeg);
+ expect(out.plain).toBe(wanted);expect(out.declined).toBe(wanted);expect(out.prompts).toBe(2);
+ const compressed=Buffer.from(out.accepted.split(',')[1],'base64');expect(out.accepted).toMatch(/^data:image\/jpeg;base64,/);expect(compressed.length).toBeLessThan(jpeg.length);
+ expect(compressed.includes(Buffer.from('P6_EXIF_FICTICIO_SIN_DATOS_PERSONALES'))).toBe(false);
+ expect(out.dimensions.every(x=>x>0)).toBe(true);
+ // The original, when uncompressed, is also preserved by the actual file UI and V2 backup reader.
+ await page.evaluate(async()=>{showView('sac');currentRecord='e02-sac-fixture';await photoRender()});
+ await page.locator('#photoFiles').setInputFiles({name:'ficticio-exif.jpg',mimeType:'image/jpeg',buffer:jpeg});
+ await page.locator('#photoAdd').click();await expect.poll(()=>page.evaluate(()=>busy)).toBe(false);
+ const persisted=await page.evaluate(async p=>{const live=await photoExport(),copy=await readBackup(await makeBackup(p),p);return {live,copy:copy.photos,rows:copy.rows,config:copy.config}},backup);
+ expect(persisted.live[0].items).toHaveLength(3);expect(persisted.live[0].items[2].data).toBe(wanted);
+ expect(persisted.copy).toEqual(persisted.live);expect(persisted.rows).toEqual(fixture.rows);expect(persisted.config).toEqual(fixture.config);
+ console.log('P6_EXIF_CHARACTERIZATION '+JSON.stringify({originalBytes:jpeg.length,compressedBytes:compressed.length,declinedExact:true,markerRetainedOriginal:true,markerAbsentCompressed:true,compressedDimensions:out.dimensions}));
+});
+test('M2 P6.2.2 asociación autenticada: foto cruzada y alterada rechazadas; miniatura cruzada reconstruida',async({page})=>{
+ const f=await e02Seed(page,'P6 credencial ficticia asociación 123');
+ const result=await page.evaluate(async f=>{
+  const a='e02-sac-fixture',b='p62-sac-fixture-second',row={...Object.fromEntries(recordKeys.map(k=>[k,'P6 FICTICIO '+k])),id:b,sacrament:'baptism'};
+  await persistRows([...archiveRead(),row]);
+  const second={items:[{id:'p62-foto-distinta',kind:photoKinds[0],data:f.images[1]}],removed:[]};
+  await photoWrite(b,second,null);const thumbA=await miniRead(a),thumbB=await miniRead(b),db=await photoDB();
+  const ka=photoKey(photoSet(),a),kb=photoKey(photoSet(),b),ta='thumb:'+ka,tb='thumb:'+kb;
+  const get=k=>new Promise((resolve,reject)=>{const q=db.transaction('encrypted').objectStore('encrypted').get(k);q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)});
+  const put=(k,value)=>new Promise((resolve,reject)=>{const tx=db.transaction('encrypted','readwrite');tx.objectStore('encrypted').put(value,k);tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error)});
+  const deny=async fn=>{try{await fn();return false}catch{return true}};
+  const [pa,pb,otherThumb]=await Promise.all([get(ka),get(kb),get(tb)]),raw=await storageGet(),revision=await rcPhotoRevision();
+  await put(ka,pb);const crossDenied=await deny(()=>photoRead(a));
+  const corrupt=structuredClone(pa);corrupt.ct[0]^=1;await put(ka,corrupt);const alteredDenied=await deny(()=>photoRead(a));await put(ka,pa);
+  await put(ta,otherThumb);const rebuilt=await miniRead(a),saved=await get(ta);
+  const decoded=await m2DecryptJSON({name:'AES-GCM',iv:bytes(saved.iv),additionalData:enc.encode(ta)},vaultKey,saved.ct);
+  const reverseDenied=await deny(()=>m2DecryptJSON({name:'AES-GCM',iv:bytes(saved.iv),additionalData:enc.encode(tb)},vaultKey,saved.ct));
+  return {crossDenied,alteredDenied,reverseDenied,thumbDistinct:JSON.stringify(thumbA)!==JSON.stringify(thumbB),rebuilt:JSON.stringify(rebuilt)===JSON.stringify(thumbA),cached:JSON.stringify(decoded)===JSON.stringify(thumbA),originalA:(await photoRead(a)).items,originalB:(await photoRead(b)).items,rawIntact:await storageGet()===raw,revisionIntact:await rcPhotoRevision()===revision};
+ },f);
+ expect(result).toEqual({crossDenied:true,alteredDenied:true,reverseDenied:true,thumbDistinct:true,rebuilt:true,cached:true,originalA:f.photos[0].items,originalB:[{id:'p62-foto-distinta',kind:'Partida original',data:f.images[1]}],rawIntact:true,revisionIntact:true});
+});
+test('M2 P6.2.3 caracterización: miniatura antigua auténtica con misma asociación puede reaparecer',async({page})=>{
+ const fixture=await e02Seed(page,'P6 credencial ficticia miniatura antigua 123');
+ const result=await page.evaluate(async fixture=>{
+  const id='e02-sac-fixture',key='thumb:'+photoKey(photoSet(),id),db=await photoDB();
+  const get=k=>new Promise((resolve,reject)=>{const q=db.transaction('encrypted').objectStore('encrypted').get(k);q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)});
+  const put=(k,value)=>new Promise((resolve,reject)=>{const tx=db.transaction('encrypted','readwrite');tx.objectStore('encrypted').put(value,k);tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error)});
+  const oldThumb=await miniRead(id),oldCipher=await get(key),before=await photoRead(id);
+  // Legitimate photo update invalidates its old derived cache.
+  const newItems=[{...before.items[0],data:fixture.images[1]}];
+  await photoWrite(id,{items:newItems,removed:before.removed},before.stored);
+  const invalidated=!(await get(key)),newThumb=await miniRead(id);
+  // Replay only a previously genuine encrypted derived artifact, never a real file.
+  await put(key,oldCipher);const observed=await miniRead(id),current=await photoRead(id);
+  return {invalidated,distinct:JSON.stringify(oldThumb)!==JSON.stringify(newThumb),oldAccepted:JSON.stringify(observed)===JSON.stringify(oldThumb),originalCurrent:JSON.stringify(current.items)===JSON.stringify(newItems),oldCount:oldThumb.count,newCount:newThumb.count,observedCount:observed.count};
+ },fixture);
+ expect(result).toEqual({invalidated:true,distinct:true,oldAccepted:true,originalCurrent:true,oldCount:2,newCount:1,observedCount:2});
+ console.log('P6_THUMB_REPLAY_CHARACTERIZATION '+JSON.stringify(result));
+});
+test('M2 P6.2.4 visor y mesa: datos temporales, bloqueo y ausencia de URL Blob fotográfica',async({page})=>{
+ const password='P6 credencial ficticia visor 123',f=await e02Seed(page,password);
+ await page.evaluate(async()=>{showView('sac');currentRecord='e02-sac-fixture';await photoRender()});
+ await page.locator('#photoList img').first().click();await expect(page.locator('#photoViewer')).toBeVisible();await expect(page.locator('#photoImage')).toHaveAttribute('src',f.images[0]);
+ await page.evaluate(()=>lockVault());
+ await expect(page.locator('#form')).toBeHidden();await expect(page.locator('#photoViewer')).toBeHidden();
+ expect(await page.evaluate(()=>({src:$('photoImage').hasAttribute('src'),count:$('photoList').querySelectorAll('img').length,thumbs:document.querySelectorAll('.archiveThumb').length}))).toEqual({src:false,count:0,thumbs:0});
+ await e01Unlock(page,password);
+ await page.evaluate(async()=>{showView('sac');currentRecord='e02-sac-fixture';await photoRender()});
+ const baseline=await e01Inventory(page);
+ const observer=await page.evaluate(()=>{
+  const origCreate=URL.createObjectURL,origRevoke=URL.revokeObjectURL;let create=0,revoke=0;
+  URL.createObjectURL=function(...args){create++;return origCreate.apply(this,args)};
+  URL.revokeObjectURL=function(...args){revoke++;return origRevoke.apply(this,args)};
+  window.__p62URL=()=>{URL.createObjectURL=origCreate;URL.revokeObjectURL=origRevoke;delete window.__p62URL;return {create,revoke}};
+  return true;
+ });
+ expect(observer).toBe(true);
+ try{
+  await page.locator('#deskToggle').click();await expect(page.locator('#deskImage')).toHaveAttribute('src',f.images[0]);
+  await page.locator('#deskFile').setInputFiles({name:'ficticio-temporal.png',mimeType:'image/png',buffer:Buffer.from(f.images[1].split(',')[1],'base64')});
+  await expect.poll(()=>page.evaluate(()=>deskItems.some(p=>p.temporary))).toBe(true);
+  expect(await page.evaluate(()=>deskItems.length)).toBe(3);
+  expect(await e01Inventory(page)).toEqual(baseline);
+  await page.evaluate(()=>lockVault());await expect(page.locator('#form')).toBeHidden();
+  expect(await page.evaluate(()=>({desk:deskOpen,items:deskItems.length,src:$('deskImage').hasAttribute('src'),selector:$('deskSelect').options.length,file:$('deskFile').value,photo:$('photoImage').hasAttribute('src')}))).toEqual({desk:false,items:0,src:false,selector:0,file:'',photo:false});
+ }finally{expect(await page.evaluate(()=>window.__p62URL())).toEqual({create:0,revoke:0})}
+ await e01Unlock(page,password);expect(await page.evaluate(async()=>({rows:archiveRead(),photos:await photoExport(),config:backupConfig()}))).toEqual({rows:f.rows,photos:f.photos,config:f.config});
+});
+test('M2 P6.2.5 decodificación tardía de imagen temporal no repuebla escritorio tras bloqueo',async({page})=>{
+ const password='P6 credencial ficticia carrera de mesa 123',f=await e02Seed(page,password);
+ const result=await page.evaluate(async data=>{
+  showView('sac');currentRecord='e02-sac-fixture';await photoRender();await deskStart();
+  const dt=new DataTransfer();dt.items.add(new File([bytes(data.split(',')[1])],'ficticio-temporal.png',{type:'image/png'}));$('deskFile').files=dt.files;
+  const original=photoPrepare;let start,release;const entered=new Promise(r=>start=r);
+  photoPrepare=async(...args)=>{const output=await original(...args);start();await new Promise(r=>release=r);return output};
+  try{
+   const operation=$('deskFile').onchange();await entered;lockVault();release();await operation;
+   return {locked:!vaultKey,desk:deskOpen,items:deskItems.length,src:$('deskImage').hasAttribute('src'),file:$('deskFile').value};
+  }finally{photoPrepare=original}
+ },f.images[1]);
+ expect(result).toEqual({locked:true,desk:false,items:0,src:false,file:''});
+ await e01Unlock(page,password);expect(await page.evaluate(async()=>({rows:archiveRead(),photos:await photoExport(),config:backupConfig()}))).toEqual({rows:f.rows,photos:f.photos,config:f.config});
+});
