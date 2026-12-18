@@ -1007,3 +1007,67 @@ test('E06.4 cápsula: autenticación independiente, alteración y rechazo de con
  const different=await page.evaluate(async backup=>{const rows=archiveRead();rows[0].person='OTRO FICTICIO NO AUTORIZADO';await persistRows(rows);return makeBackup(backup)},e06SourcePw);
  await expect(e06.createCapsule('json',e06Bytes(different),e06SourcePw,e06CapsulePw,e06CapsulePw)).rejects.toThrow();
 });
+
+const e062=require('./transaccion-e06.js');
+const e062Creds={source:e06SourcePw,capsule:e06CapsulePw,candidate:'candidato V3 ficticio E06 independiente'};
+test('E06.5 JSON V2: commit, cierre/reapertura SQLite y reversión autenticada exacta',async({page})=>{
+ const input=await e06Generate(page,'json'),raw=e06Bytes(input.encrypted),c=e062Creds,ref=e062.createLab(),lab=e062.openLab(ref);
+ let migrated;
+ try{
+  expect(await lab.seed('json',raw,c,true)).toBe(true);
+  const initial=await lab.view(c);expect(initial.o.mode).toBe('legacy');
+  expect(initial.o.source).toBe(raw.toString('base64'));
+  const before=lab.read(),token=await lab.prepare(c);expect(lab.read()).toBe(before);
+  expect(await lab.commit(token,c,true)).toBe(true);expect(await lab.commit(token,c,true)).toBe(false);
+  migrated=await lab.view(c);expect(migrated.o.mode).toBe('v3');expect(migrated.o.parent).toBe(initial.o.revision);
+  expect(migrated.o.source).toBe(initial.o.source);expect(migrated.o.provenance).toBe(initial.o.provenance);
+  expect(migrated.data).toEqual({records:e06.fixture().rows,photos:e06.fixture().photos,institution:e06.fixture().config,'security-history':null});
+  for(const marker of [c.source,c.capsule,c.candidate,e06.fixture().config.parish])expect(lab.read()).not.toContain(marker);
+ }finally{lab.close()}
+ const again=e062.openLab(ref);
+ try{
+  const reopened=await again.view(c);expect(reopened).toEqual(migrated);
+  expect(await again.rollback(reopened.o.revision,c,true)).toBe(true);
+  const restored=await again.view(c);expect(restored.o.mode).toBe('legacy-restored');expect(restored.o.parent).toBe(reopened.o.revision);
+  expect(restored.o.provenance).toBe(reopened.o.provenance);expect(restored.o.candidate).toEqual(reopened.o.candidate);
+  expect(Buffer.from(restored.o.source,'base64')).toEqual(raw);expect(restored.provenance).toEqual(reopened.provenance);
+  expect(await again.rollback(reopened.o.revision,c,true)).toBe(false);
+ }finally{again.close()}
+ const third=e062.openLab(ref);try{expect((await third.view(c)).o.mode).toBe('legacy-restored')}finally{third.close()}
+ await e06SourceUnchanged(page,input.snapshot);
+});
+test('E06.6 PDOC V2: dos conexiones, cancelación, aborto SQLite y CAS sin sobrescritura',async({page})=>{
+ const input=await e06Generate(page,'pdoc'),raw=e06Bytes(input.encrypted),c=e062Creds,ref=e062.createLab(),a=e062.openLab(ref),b=e062.openLab(ref);
+ try{
+  expect(await a.seed('pdoc',raw,c,false)).toBe(false);expect(a.read()).toBe(null);
+  expect(await a.seed('pdoc',raw,c,true)).toBe(true);const before=a.read();expect(b.read()).toBe(before);
+  const cancel=await a.prepare(c);expect(await a.commit(cancel,c,false)).toBe(false);expect(await a.commit(cancel,c,true)).toBe(false);expect(a.read()).toBe(before);
+  const abort=await a.prepare(c);expect(await a.commit(abort,c,true,true)).toBe(false);expect(b.read()).toBe(before);
+  const [first,second]=await Promise.all([a.prepare(c),b.prepare(c)]);expect(a.read()).toBe(before);
+  const results=await Promise.all([a.commit(first,c,true),b.commit(second,c,true)]);
+  expect(results.filter(Boolean)).toHaveLength(1);
+  const current=a.read();expect(current).toBe(b.read());const active=await b.view(c);expect(active.o.mode).toBe('v3');
+  expect(await a.rollback(active.o.revision,c,false)).toBe(false);
+  expect(await a.rollback(active.o.revision,c,true,true)).toBe(false);expect(b.read()).toBe(current);
+  expect(await b.rollback(active.o.revision,c,true)).toBe(true);expect(await a.rollback(active.o.revision,c,true)).toBe(false);
+  expect(Buffer.from((await a.view(c)).o.source,'base64')).toEqual(raw);
+ }finally{a.close();b.close()}
+ await e06SourceUnchanged(page,input.snapshot);
+});
+test('E06.7 V1: ausencias explícitas, rechazo de credenciales y metadatos manipulados',async({page})=>{
+ const input=await e06Generate(page,'v1'),raw=e06Bytes(input.encrypted),c=e062Creds,ref=e062.createLab(),lab=e062.openLab(ref);
+ try{
+  await expect(lab.seed('v1',raw,{...c,candidate:c.capsule},true)).rejects.toThrow();expect(lab.read()).toBe(null);
+  expect(await lab.seed('v1',raw,c,true)).toBe(true);
+  const token=await lab.prepare(c);expect(await lab.commit(token,c,true)).toBe(true);
+  const original=lab.read(),active=await lab.view(c);
+  expect(active.data).toEqual({records:e06.fixture().v1Rows,photos:null,institution:null,'security-history':null});
+  expect(active.provenance.logical.missing).toEqual(['backup-created','config','photos','revisions','expeditions','security-history','credentials']);
+  for(const field of ['source','capsule','candidate'])await expect(lab.view({...c,[field]:'credencial ficticia errónea '+field})).rejects.toThrow();
+  const state=JSON.parse(original);state.mode='legacy-restored';await expect(e062.verifyRaw(JSON.stringify(state),c)).rejects.toThrow();
+  const altered=JSON.parse(original);altered.source=Buffer.from('FICTICIO alterado').toString('base64');await expect(e062.verifyRaw(JSON.stringify(altered),c)).rejects.toThrow();
+  expect(lab.read()).toBe(original);
+  expect(await lab.rollback(active.o.revision,c,true)).toBe(true);expect(Buffer.from((await lab.view(c)).o.source,'base64')).toEqual(raw);
+ }finally{lab.close()}
+ await e06SourceUnchanged(page,input.snapshot);
+});
