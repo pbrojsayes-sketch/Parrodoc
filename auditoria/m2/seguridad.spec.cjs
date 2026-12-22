@@ -2127,7 +2127,8 @@ test('M2 P7.1 matriz administrativa: '+group+' — alta, confidencialidad indivi
   for(const [i,f] of fixtures.entries()){
    if(i)await p64Click(page,'archiveNew');
    await p71Fill(page,f);
-   expect(await page.evaluate(()=>generalValid())).toBe(true);
+   // generalValid delegates to permitValid, whose successful marriage path returns the nonempty spouse string.
+   expect(await page.evaluate(()=>Boolean(generalValid()))).toBe(true);
    await p64Click(page,'archiveSave');
    await expect.poll(()=>page.evaluate(()=>({count:vaultRows.length,busy}))).toEqual({count:i+1,busy:false});
   }
