@@ -2588,3 +2588,130 @@ test('M2 P7.4.2 lectores de historial autenticado: asociaciones y límites de cr
  expect(await e01Inventory(page)).toEqual(baseline);
  console.log('P74_HISTORICAL_READER_CHARACTERIZATION '+JSON.stringify({cases:cases.length,rejected:cases.filter(c=>c.expected==='rejected').length,accepted:cases.filter(c=>c.expected==='accepted-exact').map(c=>c.name),restore:false}));
 });
+
+
+/* P7.5 — historical integrity in disposable, synthetic browser profiles only.
+   Neither the original application nor the production storage protocol is modified. */
+function p75History(){
+ const latest=p74Fixtures(),e=latest[0].expeditions[0];
+ const old=[{...structuredClone(latest[0].revisions[0].before),expeditions:[structuredClone(e)]},structuredClone(latest[1])];
+ e.reprints=[{id:'p75-rp-ficticio',issueId:e.id,recordId:e.recordId,at:'2026-01-04T12:00:00.000Z',mode:'pdf',reason:'Otro motivo',other:p74RpOther,notes:p74Notes2}];
+ e.status='void';e.annulment={id:'p75-an-ficticio',issueId:e.id,recordId:e.recordId,at:'2026-01-05T12:00:00.000Z',reason:p74Reason,why:p74Why,responsible:p74Who};
+ return {old,latest};
+}
+test('M2 P7.5.1 interfaz histórica de solo lectura: apertura del origen no modifica las copias ni permite expedir cambios sin archivar',async({page})=>{
+ const {latest}=p75History(),row=latest[0],old=row.expeditions[0],auth=d=>d.type()==='prompt'?d.accept(p71Password):d.accept();
+ page.on('dialog',auth);
+ try{
+  await p71Start(page);await page.evaluate(rows=>persistRows(rows),latest);
+  const baseline=await e01Inventory(page);
+  await p64Click(page,'histNav');
+  const card=page.locator('#histList article').filter({hasText:old.data.person});
+  await card.getByRole('button',{name:'Consultar expedición',exact:true}).click();
+  await expect(page.locator('#histDialog')).toBeVisible();
+  expect(await page.locator('#histDialog').evaluate(el=>[...el.querySelectorAll('input,textarea,select,[contenteditable]')].filter(x=>!x.disabled&&x.getClientRects().length).length)).toBe(0);
+  for(const label of ['Reimprimir documento','Guardar PDF','Anular expedición'])await expect(page.locator('#histDialog').getByRole('button',{name:label,exact:true})).toHaveCount(0);
+  expect(await page.locator('#histPaper').evaluate(el=>[...el.childNodes].map(issueTree))).toEqual(old.tree);
+  await expect(page.locator('#rpActions')).toContainText(p74Who);
+  await p64Click(page,'histOrigin');
+  await expect(page.locator('#editor')).toBeVisible();await expect(page.locator('#person')).toHaveValue(row.person);
+  expect(await page.evaluate(()=>currentRecord)).toBe(row.id);
+  // A normal attempted edit from the historical origin must not overwrite the current record or its history.
+  await page.locator('#letterBody').fill(row.letterBody+' P75 BORRADOR FICTICIO NO ARCHIVADO');
+  await p64Click(page,'archiveSave');
+  await expect(page.locator('#archiveStatus')).toContainText('La edición de documentos archivados');
+  expect(await e01Inventory(page)).toEqual(baseline);
+  await p64Click(page,'preview');await expect(page.locator('#paper')).toBeVisible();
+  await expect(page.locator('#issueCommit')).toBeHidden();await expect(page.locator('#issueStatus')).toContainText('Hay datos sin confirmar');
+  expect(await p64Persistent(page)).toEqual(latest);
+  await p64Click(page,'daNav');await page.locator('#daQuery').fill(old.data.person);
+  await page.locator('#daList article').filter({hasText:old.data.person}).getByRole('button',{name:'Consultar documento',exact:true}).click();
+  await expect(page.locator('#histDialog')).toBeVisible();expect(await page.locator('#histPaper').evaluate(el=>[...el.childNodes].map(issueTree))).toEqual(old.tree);
+  await expect(page.locator('#histDetail')).toContainText(old.data.person);await expect(page.locator('#histDetail')).toContainText(old.institution.priest);
+  await p64Click(page,'histClose');
+  await p64Nav(page,'admin');await page.locator('#adminQuery').fill(row.person);
+  await page.locator('#adminList').getByRole('button',{name:'Historial · v2',exact:true}).click();
+  await expect(page.locator('#revDialog')).toBeVisible();await expect(page.locator('#revAuth')).toBeHidden();
+  await expect(page.locator('#revDetails')).toContainText(row.revisions[0].before.person);await expect(page.locator('#revDetails')).toContainText(row.person);
+  expect(await page.locator('#revDetails').evaluate(el=>el.querySelectorAll('input,textarea,select,[contenteditable]').length)).toBe(0);
+  await p64Click(page,'revClose');
+  expect(await p64Persistent(page)).toEqual(latest);expect(await e01Inventory(page)).toEqual(baseline);
+  await page.evaluate(()=>lockVault());await e01Unlock(page,p71Password);expect(await p64Persistent(page)).toEqual(latest);
+  console.log('P75_READONLY_HISTORY_EVIDENCE '+JSON.stringify({historicReadOnly:true,ordinaryEditDenied:true,draftIssueDenied:true,currentOrigin:true,archiveExact:true,copyExact:true,voidActionsDenied:true}));
+ }finally{page.off('dialog',auth)}
+});
+
+// This helper is exclusively for the disposable fixture to model external replacement of bytes.
+// The application's ordinary write route is NOT bypassed in any real/operational archive.
+async function p75ExternalRaw(page,raw){
+ await page.evaluate(async raw=>{
+  const db=await photoDB();await new Promise((resolve,reject)=>{const tx=db.transaction('encrypted','readwrite');tx.objectStore('encrypted').put(raw,storageKey);tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);tx.onerror=()=>reject(tx.error)});
+ },raw);
+}
+test('M2 P7.5.2 archivo histórico cifrado: alteración rechazada, cambio concurrente detectado y rollback auténtico caracterizado',async({page})=>{
+ const {old,latest}=p75History();await p71Start(page);
+ await page.evaluate(rows=>persistRows(rows),old);
+ const previous=await page.evaluate(()=>storageGet());
+ await page.evaluate(rows=>persistRows(rows),latest);
+ const current=await page.evaluate(()=>storageGet()),baseline=await e01Inventory(page);
+ expect(previous).not.toBe(current);
+ const evidence=await page.evaluate(async({previous,current})=>{
+  const flip=s=>{const a=bytes(s);a[0]^=1;return b64(a)},env=JSON.parse(current),bad=JSON.stringify({...env,ciphertext:flip(env.ciphertext)});
+  const hash=async raw=>b64(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(raw))));
+  // A witness supplied independently of the fixture's replaced database, not a new V2 field.
+  const witness=await hash(current);
+  let denied=false;try{await unseal(bad,vaultKey)}catch{denied=true}
+  return {bad,denied,oldValid:JSON.stringify(await unseal(previous,vaultKey))!==JSON.stringify(await unseal(current,vaultKey)),
+   latestMatches:await hash(current)===witness,olderDiffers:await hash(previous)!==witness,alteredDiffers:await hash(bad)!==witness};
+ },{previous,current});
+ const {bad,...checks}=evidence;
+ expect(checks).toEqual({denied:true,oldValid:true,latestMatches:true,olderDiffers:true,alteredDiffers:true});
+ // Active session remembers the latest exact bytes; an older authentic replacement is a change.
+ await page.evaluate(id=>histView(id),latest[0].expeditions[0].id);await expect(page.locator('#histDialog')).toBeVisible();
+ await p75ExternalRaw(page,previous);
+ const stale=await page.evaluate(async()=>({history:await histFresh(),archive:await daFresh(),visible:$('histDialog').open,unchangedSession:vaultRows[0].expeditions[0].status==='void'}));
+ expect(stale).toEqual({history:false,archive:false,visible:false,unchangedSession:true});
+ // After full session revocation and a new page, mutated authenticated bytes cannot unlock.
+ await page.evaluate(()=>lockVault());await p75ExternalRaw(page,bad);await page.reload();
+ await expect(page.locator('#unlock')).toBeEnabled();
+ await page.locator('#secret').fill(p71Password);await p64Click(page,'unlock');
+ await expect(page.locator('#gateStatus')).toContainText('No se pudo completar la operación criptográfica');
+ await expect(page.locator('#form')).toBeHidden();
+ expect(await page.evaluate(async()=>({locked:!vaultKey&&vaultRows.length===0,raw:await storageGet(),secret:$('secret').value}))).toEqual({locked:true,raw:bad,secret:''});
+ // Replaying previous genuine bytes on a fresh session does not fail the current V2 authentication.
+ await p75ExternalRaw(page,previous);await page.reload();await e01Unlock(page,p71Password);
+ expect(await p64Persistent(page)).toEqual(old);
+ expect(await page.evaluate(()=>vaultRows[0].expeditions[0].status)).toBe('issued');
+ await page.evaluate(()=>lockVault());await p75ExternalRaw(page,current);await page.reload();await e01Unlock(page,p71Password);
+ expect(await p64Persistent(page)).toEqual(latest);expect(await e01Inventory(page)).toEqual(baseline);
+ console.log('P75_HISTORY_ROLLBACK_CHARACTERIZATION '+JSON.stringify({ciphertextRejected:true,activeSessionChangeDetected:true,freshOldAuthenticAccepted:true,annulmentMissingInOld:true,independentWitnessDetects:true,latestFixtureRecovered:true}));
+});
+
+test('M2 P7.5.3 JSON y PDOC históricos: alteración y truncamiento rechazados, copia anterior auténtica verificable sin restauración',async({page})=>{
+ const {old,latest}=p75History();await p71Start(page);
+ await page.evaluate(rows=>persistRows(rows),old);
+ // Opaque, in-memory synthetic backups; no actual export/download/restore operation.
+ const oldCopies=await page.evaluate(async p=>({json:await makeBackup(p),pdoc:await (await blockEncode(p)).text()}),p71Backup);
+ await page.evaluate(rows=>persistRows(rows),latest);
+ const baseline=await e01Inventory(page);
+ const proof=await page.evaluate(async({p,oldCopies})=>{
+  const json=await makeBackup(p),blob=await blockEncode(p),pdoc=await blob.text(),flip=s=>{const a=bytes(s);a[0]^=1;return b64(a)};
+  const parts=pdoc.trimEnd().split('\n').map(JSON.parse),j=JSON.parse(json),bad=JSON.stringify({...j,ciphertext:flip(j.ciphertext)});
+  const pack=rows=>new Blob([rows.map(x=>JSON.stringify(x)).join('\n')+'\n']);
+  const damaged=structuredClone(parts);damaged[2].ct=flip(damaged[2].ct);
+  const reordered=structuredClone(parts);[reordered[2],reordered[3]]=[reordered[3],reordered[2]];
+  const swapped=structuredClone(parts);swapped[2]=oldCopies.pdoc.trimEnd().split('\n').map(JSON.parse)[2];
+  const reject=async fn=>{try{await fn();return false}catch{return true}};
+  return {latest:[(await readBackup(json,p)).rows,(await blockRead(blob,p)).rows],
+   older:[(await readBackup(oldCopies.json,p)).rows,(await blockRead(new Blob([oldCopies.pdoc]),p)).rows],
+   rejected:[
+    await reject(()=>readBackup(bad,p)),await reject(()=>readBackup(JSON.stringify({...j,ciphertext:j.ciphertext.slice(0,-20)}),p)),
+    await reject(()=>blockRead(pack(damaged),p)),await reject(()=>blockRead(pack(reordered),p)),
+    await reject(()=>blockRead(pack(parts.slice(0,-1)),p)),await reject(()=>blockRead(pack([...parts,parts.at(-1)]),p)),
+    await reject(()=>blockRead(pack(swapped),p))
+   ]};
+ },{p:p71Backup,oldCopies});
+ expect(proof).toEqual({latest:[latest,latest],older:[old,old],rejected:Array(7).fill(true)});
+ expect(await p64Persistent(page)).toEqual(latest);expect(await e01Inventory(page)).toEqual(baseline);
+ console.log('P75_HISTORICAL_BACKUP_INTEGRITY '+JSON.stringify({jsonRejected:2,pdocRejected:5,oldExact:true,latestExact:true,restore:false,inventoryExact:true}));
+});
