@@ -2449,3 +2449,142 @@ test('M2 P7.3 cinco rutas administrativas: expedición ficticia, corrección aut
   console.log('P73_ADMIN_HISTORY_EVIDENCE '+JSON.stringify({models:p73Cases.map(c=>c.model),revisions:6,expeditions:6,negativeUnchanged:true,backupExact:true,independentTrees:true,lockedClean:true,printed:false,downloaded:false}));
  }finally{page.off('dialog',auth);page.off('download',download);page.off('console',message);page.off('pageerror',error)}
 });
+
+
+/* P7.4 — synthetic historical operations, no physical print or PDF download. */
+function p74Fixtures(){
+ const [letter,cert]=[p72Fixtures()[9],p72Fixtures()[23]];
+ const old={...letter,person:'P74 DESTINATARIO HISTORICO FICTICIO'};
+ const now={...old,person:'P74 DESTINATARIO VIGENTE FICTICIO'};
+ const cfg={parish:'P74 PARROQUIA FICTICIA',place:'P74 LUGAR FICTICIO',priest:'P74 FIRMANTE HISTORICO FICTICIO',diocese:'',contact:'',locality:'',logo:'',letterhead:true};
+ const at='2026-01-02T12:00:00.000Z';
+ const issue=(row,model,version,tag)=>({id:row.id+'-issue-'+version,recordId:row.id,model,version,date:row.issueDate,at,status:'issued',data:structuredClone(row),institution:cfg,format:'letter-v1',tree:['P74 COPIA FICTICIA '+tag+' '+row.person]});
+ return [{...now,revisions:[{kind:'Corrección de contenido',reason:'P74 MOTIVO REVISION FICTICIO',at,before:old}],expeditions:[issue(old,'letter:Carta oficial',1,'ANTERIOR'),issue(now,'letter:Carta oficial',2,'VIGENTE')]},{...cert,expeditions:[issue(cert,'certificate:free',1,'CONSTANCIA')]}];
+}
+const p74RpOther='P74 JUSTIFICACION DE SOLICITUD FICTICIA',p74Notes1='P74 OBSERVACIONES IMPRESION FICTICIA',p74Notes2='P74 OBSERVACIONES PDF FICTICIO',p74Why='P74 JUSTIFICACION ANULACION FICTICIA',p74Who='P74 RESPONSABLE DECLARADO FICTICIO';
+const p74Reason='Error en los datos documentales';
+test('M2 P7.4.1 solicitudes administrativas de impresión/PDF y anulación autenticada conservan copia y responsable declarado',async({page,context})=>{
+ test.setTimeout(90000);
+ await page.addInitScript(()=>{window.__p74Printed=[];window.print=()=>{window.__p74Printed.push({tree:[...document.getElementById('rpPrint').childNodes].map(issueTree),visible:!document.getElementById('rpPrint').hidden})}});
+ const prompts=[],downloads=[],events=[];
+ const auth=d=>{if(d.type()==='prompt'){prompts.push(d.message());return d.accept(p71Password)}return d.accept()};
+ const download=d=>downloads.push(d.suggestedFilename()),log=m=>events.push(m.text()),error=e=>events.push(e.message);
+ page.on('dialog',auth);page.on('download',download);page.on('console',log);page.on('pageerror',error);
+ try{
+  await p71Start(page);const initial=p74Fixtures(),original=initial[0].expeditions[0];
+  await page.evaluate(rows=>persistRows(rows),initial);
+  await e01Inventory(page);await context.setOffline(true);expect(await page.evaluate(()=>navigator.onLine)).toBe(false);
+  await p64Click(page,'histNav');
+  const card=page.locator('#histList article').filter({hasText:original.data.person});
+  const open=async label=>{await card.getByRole('button',{name:label,exact:true}).click();await expect(page.locator('#rpDialog')).toBeVisible()};
+  const raw=()=>page.evaluate(()=>storageGet());
+  const before=await raw();
+  await open('Reimprimir documento');await page.locator('#rpNotes').fill('P74 BORRADOR DESCARTADO FICTICIO');await p64Click(page,'rpCancel');
+  expect(await raw()).toBe(before);
+  await open('Reimprimir documento');await page.locator('#rpReason').selectOption('Otro motivo');await p64Click(page,'rpConfirm');
+  await expect(page.locator('#rpStatus')).toContainText('Indica el motivo');expect(await raw()).toBe(before);
+  await page.locator('#rpOther').fill(p74RpOther);await page.locator('#rpNotes').fill(p74Notes1);await p64Click(page,'rpConfirm');
+  await expect.poll(()=>page.evaluate(()=>({busy,count:vaultRows[0].expeditions[0].reprints?.length}))).toEqual({busy:false,count:1});
+  let rows=await p64Persistent(page);
+  const first=rows[0].expeditions[0].reprints[0];
+  expect(first).toMatchObject({issueId:original.id,recordId:original.recordId,mode:'print',reason:'Otro motivo',other:p74RpOther,notes:p74Notes1});
+  let expected=structuredClone(initial);expected[0].expeditions[0].reprints=[first];expect(rows).toEqual(expected);
+  await open('Guardar PDF');await expect(page.locator('#rpMode')).toHaveValue('pdf');await page.locator('#rpReason').selectOption('Envío digital');await page.locator('#rpNotes').fill(p74Notes2);await p64Click(page,'rpConfirm');
+  await expect.poll(()=>page.evaluate(()=>({busy,count:vaultRows[0].expeditions[0].reprints?.length}))).toEqual({busy:false,count:2});
+  rows=await p64Persistent(page);const second=rows[0].expeditions[0].reprints[1];
+  expect(second).toMatchObject({issueId:original.id,recordId:original.recordId,mode:'pdf',reason:'Envío digital',other:'',notes:p74Notes2});
+  expect(first.id).not.toBe(second.id);expected[0].expeditions[0].reprints.push(second);expect(rows).toEqual(expected);
+  expect(await page.evaluate(()=>window.__p74Printed)).toEqual([{tree:original.tree,visible:true},{tree:original.tree,visible:true}]);
+  expect(prompts).toEqual([]);expect(downloads).toEqual([]);
+  const afterRp=await raw();
+  const openAn=async()=>{await card.getByRole('button',{name:'Anular expedición',exact:true}).click();await expect(page.locator('#anDialog')).toBeVisible()};
+  await openAn();await p64Click(page,'anCancel');expect(await raw()).toBe(afterRp);
+  await openAn();await page.locator('#anReason').selectOption(p74Reason);await page.locator('#anWhy').fill(p74Why);await page.locator('#anWho').fill(p74Who);
+  await page.locator('#anPass').fill(p71Password);await p64Click(page,'anConfirm');await expect(page.locator('#anStatus')).toContainText('Completa todos los campos');expect(await raw()).toBe(afterRp);
+  await page.locator('#anAccept').check();await page.locator('#anPass').fill('P74 clave incorrecta ficticia');await p64Click(page,'anConfirm');
+  await expect(page.locator('#anStatus')).toContainText('Contraseña incorrecta');expect(await raw()).toBe(afterRp);
+  await page.locator('#anPass').fill(p71Password);await p64Click(page,'anConfirm');
+  await expect.poll(()=>page.evaluate(()=>({busy,status:vaultRows[0].expeditions[0].status}))).toEqual({busy:false,status:'void'});
+  rows=await p64Persistent(page);const annulment=rows[0].expeditions[0].annulment;
+  expect(annulment).toMatchObject({issueId:original.id,recordId:original.recordId,reason:p74Reason,why:p74Why,responsible:p74Who});
+  expected[0].expeditions[0].status='void';expected[0].expeditions[0].annulment=annulment;expect(rows).toEqual(expected);
+  await expect(card).toContainText('Impresión y reimpresión deshabilitadas');
+  for(const label of ['Reimprimir documento','Guardar PDF','Anular expedición'])await expect(card.getByRole('button',{name:label,exact:true})).toHaveCount(0);
+  await card.getByRole('button',{name:'Consultar expedición',exact:true}).click();
+  await expect(page.locator('#histDialog')).toBeVisible();await expect(page.locator('#rpHistory')).toContainText(p74Notes1);await expect(page.locator('#rpHistory')).toContainText(p74Notes2);
+  await expect(page.locator('#rpActions')).toContainText(p74Who);await expect(page.locator('#rpActions')).toContainText(p74Why);
+  await expect(page.locator('#histPaper')).toContainText(original.tree[0]);await p64Click(page,'histClose');
+  const finalRaw=await raw();
+  const denied=await page.evaluate(async e=>{
+   await rpOpen(e.id,'print');await $('rpConfirm').onclick();await anOpen(e.id);await $('anConfirm').onclick();
+   return {rp:!$('rpDialog').open,an:!$('anDialog').open,printed:window.__p74Printed.length};
+  },original);
+  expect(denied).toEqual({rp:true,an:true,printed:2});expect(await raw()).toBe(finalRaw);
+  await p64Click(page,'rpAll');await page.locator('#rpCat').selectOption('adm');
+  await expect(page.locator('#rpList')).toContainText(p74Notes1);await expect(page.locator('#rpList')).toContainText(p74Notes2);
+  await page.locator('#rpFilterMode').selectOption('pdf');await expect(page.locator('#rpList')).toContainText(p74Notes2);await expect(page.locator('#rpList')).not.toContainText(p74Notes1);
+  await p64Click(page,'rpBack');await p64Click(page,'anAll');await page.locator('#anQuery').fill(p74Who);
+  await expect(page.locator('#anList')).toContainText(p74Who);await expect(page.locator('#anList')).toContainText(p74Why);await expect(page.locator('#anList')).not.toContainText(initial[1].person);
+  const markers=[p74RpOther,p74Notes1,p74Notes2,p74Why,p74Who,original.data.person,original.tree[0]];
+  const inventory=await e01Inventory(page);
+  const proof=await page.evaluate(async({markers,backup})=>{
+   const raw=await storageGet(),json=await makeBackup(backup),blob=await blockEncode(backup),pdoc=await blob.text(),a=await readBackup(json,backup),b=await blockRead(blob,backup);
+   return {a:a.rows,b:b.rows,absent:markers.every(m=>!raw.includes(m)&&!json.includes(m)&&!pdoc.includes(m)),reprintCleanup:$('rpPrint').hidden&&!$('rpPrint').textContent};
+  },{markers,backup:p71Backup});
+  expect(proof).toEqual({a:expected,b:expected,absent:true,reprintCleanup:true});
+  expect(markers.every(m=>!JSON.stringify(inventory).includes(m)&&!events.join('\n').includes(m))).toBe(true);
+  // The local print stub holds a deliberately captured copy for assertions only; it is not V2 state.
+  expect(await page.evaluate(()=>window.__p74Printed.length)).toBe(2);await page.evaluate(()=>{window.__p74Printed=[];lockVault()});
+  expect(await page.evaluate(markers=>{
+   const values=[document.body.textContent,...Array.from(document.querySelectorAll('input,textarea,select')).map(x=>x.value)];
+   return {locked:!vaultKey&&vaultRows.length===0,leaks:markers.filter(m=>values.some(v=>v.includes(m))).length,cleared:['rpList','rpHistory','rpActions','rpPrint','anList','anQuery','histPaper','histDetail','anWho','anWhy','rpOther','rpNotes'].every(k=>!$(k).textContent&&!($(k).value||''))};
+  },markers)).toEqual({locked:true,leaks:0,cleared:true});
+  expect(await e01Inventory(page)).toEqual(inventory);
+  await e01Unlock(page,p71Password);expect(await p64Persistent(page)).toEqual(expected);
+  expect(downloads).toEqual([]);
+  console.log('P74_ADMIN_OPERATIONS_EVIDENCE '+JSON.stringify({requests:2,annulments:1,oldCopyExact:true,othersExact:true,cancelDenied:true,missingDenied:true,wrongPasswordDenied:true,voidActionsDenied:true,backupExact:true,lockedClean:true,offline:true,physicalPrint:false,pdfDownloaded:false,identity:'declared-only'}));
+ }finally{page.off('dialog',auth);page.off('download',download);page.off('console',log);page.off('pageerror',error);await context.setOffline(false)}
+});
+
+test('M2 P7.4.2 lectores de historial autenticado: asociaciones y límites de cronología e identidad declarada',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/');await e01Unlock(page,'P74 clave ficticia de lector',true);
+ const rows=p74Fixtures(),e=rows[0].expeditions[0],at='2026-01-04T12:00:00.000Z';
+ e.reprints=[{id:'p74-rp-fixture',issueId:e.id,recordId:e.recordId,at,mode:'pdf',reason:'Otro motivo',other:p74RpOther,notes:p74Notes2}];
+ e.status='void';e.annulment={id:'p74-an-fixture',issueId:e.id,recordId:e.recordId,at:'2026-01-05T12:00:00.000Z',reason:p74Reason,why:p74Why,responsible:p74Who};
+ const cases=[{name:'valid',expected:'accepted-exact',rows}];
+ const variant=(name,expected,change)=>{const copy=structuredClone(rows);change(copy[0].expeditions[0],copy);cases.push({name,expected,rows:copy})};
+ variant('rp-wrong-issue','rejected',x=>{x.reprints[0].issueId='p74-otro'});
+ variant('rp-wrong-record','rejected',x=>{x.reprints[0].recordId='p74-otro'});
+ variant('rp-duplicate','rejected',x=>{x.reprints.push(structuredClone(x.reprints[0]))});
+ variant('rp-unknown-mode','rejected',x=>{x.reprints[0].mode='desconocido'});
+ variant('rp-missing-other','rejected',x=>{x.reprints[0].other=''});
+ variant('rp-notes-bound','rejected',x=>{x.reprints[0].notes='x'.repeat(2001)});
+ variant('annulment-wrong-record','rejected',x=>{x.annulment.recordId='p74-otro'});
+ variant('annulment-missing-responsible','rejected',x=>{x.annulment.responsible=' '});
+ variant('annulment-unjustified','rejected',x=>{x.annulment.why=''});
+ variant('void-without-event','rejected',x=>{delete x.annulment});
+ variant('active-with-annulment','rejected',x=>{x.status='issued'});
+ variant('rp-after-annulment','accepted-exact',x=>{x.reprints[0].at='2026-01-06T12:00:00.000Z'});
+ variant('annulment-before-issue','accepted-exact',x=>{x.annulment.at='2025-12-31T12:00:00.000Z'});
+ variant('different-declared-responsible','accepted-exact',x=>{x.annulment.responsible='P74 OTRA IDENTIDAD DECLARADA FICTICIA'});
+ const baseline=await e01Inventory(page);
+ const outcomes=await page.evaluate(async cases=>{
+  const p='P74 respaldo ficticio independiente',salt=crypto.getRandomValues(new Uint8Array(16)),key=await derive(p,salt),created='2026-01-06T12:00:00.000Z';
+  const encode=async rows=>{
+   const payload={version:1,created,config:null,rows,photos:[]},iv=crypto.getRandomValues(new Uint8Array(12));
+   const ct=await m2EncryptJSON({name:'AES-GCM',iv,additionalData:enc.encode(backupFormat)},key,payload),json=JSON.stringify({format:backupFormat,salt:b64(salt),iv:b64(iv),ciphertext:b64(new Uint8Array(ct))});
+   const id=crypto.randomUUID(),parts=[JSON.stringify({format:blockFormat,salt:b64(salt),id})+'\n'],blocks=[{type:'meta',data:{version:1,created,config:null}},...rows.map(data=>({type:'row',data})),{type:'end',data:rows.length+1}];
+   for(const [n,block] of blocks.entries()){
+    const iv=crypto.getRandomValues(new Uint8Array(12)),ct=await m2EncryptJSON({name:'AES-GCM',iv,additionalData:enc.encode(id+':'+n)},key,block);
+    parts.push(JSON.stringify({iv:b64(iv),ct:b64(new Uint8Array(ct))})+'\n');
+   }
+   return {json,pdoc:new Blob(parts)};
+  };
+  const check=async(fn,rows)=>{let d;try{d=await fn()}catch{return 'rejected'}return JSON.stringify(d.rows)===JSON.stringify(rows)?'accepted-exact':'changed'};
+  const results=[];for(const c of cases){const a=await encode(c.rows);results.push({name:c.name,json:await check(()=>readBackup(a.json,p),c.rows),pdoc:await check(()=>blockRead(a.pdoc,p),c.rows)})}
+  return results;
+ },cases);
+ expect(outcomes).toEqual(cases.map(c=>({name:c.name,json:c.expected,pdoc:c.expected})));
+ expect(await e01Inventory(page)).toEqual(baseline);
+ console.log('P74_HISTORICAL_READER_CHARACTERIZATION '+JSON.stringify({cases:cases.length,rejected:cases.filter(c=>c.expected==='rejected').length,accepted:cases.filter(c=>c.expected==='accepted-exact').map(c=>c.name),restore:false}));
+});
