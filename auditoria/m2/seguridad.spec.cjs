@@ -2189,3 +2189,130 @@ test('M2 P7.1 matriz administrativa: '+group+' — alta, confidencialidad indivi
   console.log('P71_ADMIN_MODEL_EVIDENCE '+JSON.stringify({group,models:fixtures.map(f=>f.type),count:fixtures.length,storedExact:true,backupExact:true,lockedClean:true,issued:false}));
  }finally{page.off('dialog',auth);page.off('console',report);page.off('pageerror',err)}
 });
+
+
+/* P7.2 — diagnostics over authenticated synthetic backups; no restore/activation. */
+const p72AsOf='2026-12-22';
+function p72Fixtures(){
+ const base={person:'',volume:'',folio:'',record:'',act:'',margin:''};
+ return [...p64Rows.map((r,i)=>({...base,...r,id:'p72-sac-'+i,created:'2026-01-01T12:00:00.000Z'})),
+  ...p71Types.map(p71Fixture).map((f,i)=>({...base,...p71Expected(f),id:'p72-admin-'+i,created:'2026-01-01T12:00:00.000Z'}))];
+}
+function p72BadRows(){
+ const rows=p72Fixtures(),get=t=>structuredClone(rows.find(r=>(r.sacrament==='permission'?'permission:'+r.permitType:r.sacrament==='letter'?'letter:'+r.letterType:r.sacrament==='certificate'?'certificate:'+r.certType:r.sacrament)===t));
+ const cases=[
+  ['talk-invalid-id','prebaptism',{talkIdType:'DUI',talkId:'P72 NO IDENTIFICACION REAL'},'current:talkId:format'],
+  ['talk-unknown-role','prebaptism',{talkRole:'rol-ficticio-desconocido'},'current:talkRole:choice'],
+  ['delegation-date','delegation',{delegateDate:'2025-12-31'},'current:issueDate:after-delegateDate'],
+  ['delegation-witness','delegation',{witnessTwo:''},'current:witnessTwo:required'],
+  ['baptism-missing-parents','permission:baptism',{permitParents:''},'current:permitParents:required'],
+  ['confirmation-bad-prep','permission:confirmation',{permitPrep:'desconocido-ficticio'},'current:permitPrep:choice'],
+  ['marriage-missing-spouse','permission:marriage',{spouse:''},'current:spouse:required'],
+  ['letter-empty-body','letter:Carta oficial',{letterBody:''},'current:letterBody:required'],
+  ['letter-missing-date','letter:Carta de solicitud',{issueDate:''},'current:issueDate:date'],
+  ['sponsor-unconfirmed','certificate:sponsor',{certVerified:''},'current:certVerified:choice'],
+  ['catechesis-unknown-completion','certificate:catechesis',{certCompletion:'desconocido-ficticio'},'current:certCompletion:choice'],
+  ['funeral-after-issue','certificate:funeral',{certFuneralDate:'2026-02-01'},'current:certFuneralDate:after-issueDate'],
+  ['free-empty-text','certificate:free',{certBody:''},'current:certBody:required'],
+  ['sac-empty-name','baptism',{person:''},'current:person:required'],
+  ['sac-empty-folio','confirmation',{folio:''},'current:folio:required'],
+  ['sac-missing-spouse','marriage',{spouse:''},'current:spouse:required'],
+  ['sac-impossible-communion','communion',{communionYear:'2019',communionMonth:'2',communionDay:'30'},'current:communionDay:calendar-or-future']
+ ].map(([name,type,change,code],i)=>({name,code,row:{...get(type),...change,id:'p72-bad-'+i}}));
+ const history={...get('letter:Carta oficial'),id:'p72-bad-history'};
+ history.revisions=[{kind:'Corrección de contenido',reason:'P72 motivo ficticio de revisión',at:'2026-01-02T12:00:00.000Z',before:{...history,letterBody:123}}];
+ cases.push({name:'history-invalid-field-type',code:'revision[0].before:letterBody:type',row:history});
+ return cases;
+}
+
+test('M2 P7.2.1 lectores V2 auténticos: anomalías administrativas semánticas e históricas sin restauración',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/');await e01Unlock(page,'P72 clave ficticia independiente',true);
+ const variants=p72BadRows().filter(x=>!x.name.startsWith('sac-')),valid=p72Fixtures();
+ const baseline=await e01Inventory(page);
+ const results=await page.evaluate(async({valid,variants})=>{
+  const p='P72 respaldo ficticio independiente',salt=crypto.getRandomValues(new Uint8Array(16)),key=await derive(p,salt),created='2026-01-01T12:00:00.000Z';
+  const encoded=async rows=>{
+   const payload={version:1,created,config:null,rows,photos:[]},iv=crypto.getRandomValues(new Uint8Array(12));
+   const ct=await m2EncryptJSON({name:'AES-GCM',iv,additionalData:enc.encode(backupFormat)},key,payload);
+   const json=JSON.stringify({format:backupFormat,salt:b64(salt),iv:b64(iv),ciphertext:b64(new Uint8Array(ct))});
+   const id=crypto.randomUUID(),parts=[JSON.stringify({format:blockFormat,salt:b64(salt),id})+'\n'];
+   const blocks=[{type:'meta',data:{version:1,created,config:null}},...rows.map(data=>({type:'row',data})),{type:'end',data:rows.length+1}];
+   for(const [n,block] of blocks.entries()){
+    const iv=crypto.getRandomValues(new Uint8Array(12)),ct=await m2EncryptJSON({name:'AES-GCM',iv,additionalData:enc.encode(id+':'+n)},key,block);
+    parts.push(JSON.stringify({iv:b64(iv),ct:b64(new Uint8Array(ct))})+'\n');
+   }
+   return {json,pdoc:new Blob(parts)};
+  };
+  const read=async(fn,rows)=>{let data;try{data=await fn()}catch{return 'rejected'}return JSON.stringify(data.rows)===JSON.stringify(rows)?'accepted-exact':'changed'};
+  const inspect=async rows=>{const a=await encoded(rows);return [await read(()=>readBackup(a.json,p),rows),await read(()=>blockRead(a.pdoc,p),rows)]};
+  return {valid:await inspect(valid),anomalies:await inspect(variants.map(x=>x.row)),wrongSubtype:await inspect([{...valid[9],permitType:'desconocido-ficticio',sacrament:'permission'}]),wrongCurrentField:await inspect([{...valid[4],talkId:123}])};
+ },{valid,variants});
+ expect(results).toEqual({valid:['accepted-exact','accepted-exact'],anomalies:['accepted-exact','accepted-exact'],wrongSubtype:['rejected','rejected'],wrongCurrentField:['rejected','rejected']});
+ expect(await e01Inventory(page)).toEqual(baseline);
+ console.log('P72_DOCUMENT_BACKUP_CHARACTERIZATION '+JSON.stringify({valid:valid.length,anomalyCount:variants.length,names:variants.map(x=>x.name),outcomes:results,restore:false}));
+});
+
+async function p72Load(page){
+ await page.addScriptTag({content:require('node:fs').readFileSync(require('node:path').join(__dirname,'diagnostico-documental-p72.js'),'utf8')});
+ await expect.poll(()=>page.evaluate(()=>typeof globalThis.P72DocumentLab?.diagnose)).toBe('function');
+}
+test('M2 P7.2.2 diagnóstico experimental no destructivo de 24 modelos y versiones históricas, sin valores en informe',async({page})=>{
+ await page.goto('http://127.0.0.1:8765/');await p72Load(page);
+ const valid=p72Fixtures(),cases=p72BadRows();
+ const outcome=await page.evaluate(({valid,cases,asOf})=>{
+  const lab=globalThis.P72DocumentLab,freeze=o=>{if(o&&typeof o==='object'){for(const v of Object.values(o))freeze(v);Object.freeze(o)}return o};
+  const goodHistory={...structuredClone(valid.find(r=>r.sacrament==='letter')),id:'p72-good-history'};
+  const previous={...goodHistory,person:'P72 PERSONA HISTORICA FICTICIA'};
+  goodHistory.revisions=[{kind:'Corrección de contenido',at:'2026-01-02T12:00:00.000Z',reason:'P72 MOTIVO RESERVADO FICTICIO',before:previous}];
+  goodHistory.expeditions=[{id:'p72-issue',recordId:goodHistory.id,model:'letter:'+goodHistory.letterType,version:1,date:'2026-01-01',at:'2026-01-01T12:00:00.000Z',status:'issued',data:previous}];
+  const incorrectAssociation=structuredClone(goodHistory);incorrectAssociation.id='p72-other-id';
+  const inputs=freeze([...valid,goodHistory,...cases.map(c=>c.row),incorrectAssociation]);
+  const original=JSON.stringify(inputs),diagnostic=lab.diagnose(inputs,asOf),out=JSON.stringify(diagnostic);
+  const good=diagnostic.slice(0,valid.length+1),bad=diagnostic.slice(valid.length+1,-1),association=diagnostic.at(-1);
+  const duplicates=lab.diagnose([valid[0],valid[0]],asOf).map(x=>x.issues.includes('current:id:duplicate'));
+  const bound=lab.diagnose([{...valid[0],revisions:Array(lab.limits.history+1).fill(null)}],asOf)[0].issues.includes('revisions:limit-or-shape');
+  let rowsBound=false;try{lab.diagnose(Array(lab.limits.rows+1).fill(valid[0]),asOf)}catch(e){rowsBound=e.message==='P72-LIMIT-OR-INPUT'}
+  return {models:lab.models,good:good.map(x=>x.classification),bad:bad.map((x,i)=>({class:x.classification,expected:x.issues.includes(cases[i].code)})),
+   association:association.issues.includes('revision[0]:association')&&association.issues.includes('expedition[0]:association'),
+   unchanged:original===JSON.stringify(inputs),safe:!inputs.some(r=>r.id&&out.includes(r.id)||r.person&&out.includes(r.person))&&!out.includes('P71-FICTICIO')&&!out.includes('example.invalid')&&!out.includes('P72 MOTIVO RESERVADO'),duplicates,bound,rowsBound};
+ },{valid,cases,asOf:p72AsOf});
+ expect(outcome.models).toEqual(['baptism','confirmation','marriage','communion',...p71Types]);
+ expect(outcome.good).toEqual(Array(25).fill('eligible-fixture'));
+ expect(outcome.bad).toEqual(cases.map(()=>({class:'needs-review',expected:true})));
+ expect(outcome).toMatchObject({association:true,unchanged:true,safe:true,duplicates:[true,true],bound:true,rowsBound:true});
+ console.log('P72_EXPERIMENTAL_DIAGNOSTIC '+JSON.stringify({models:24,validRows:25,reviewRows:cases.length+1,exactSource:true,safeCodes:true}));
+});
+
+test('M2 P7.2.3 caracterización transversal: filtro administrativo pendiente de bloqueo y exportaciones denegadas',async({page})=>{
+ const row=p72Fixtures().find(r=>r.sacrament==='letter'),auth=d=>d.accept(),downloads=[];
+ page.on('dialog',auth);page.on('download',d=>downloads.push(d.suggestedFilename()));
+ try{
+  await p71Start(page);await page.evaluate(r=>persistRows([r]),row);
+  await p64Nav(page,'admin');await page.locator('#adminQuery').fill(row.person);
+  await page.locator('#adminList').getByRole('button',{name:'Corregir',exact:true}).click();
+  await page.locator('#letterBody').fill(row.letterBody+' P72 borrador ficticio NO GUARDADO');
+  await page.locator('#revReason').fill('P72 motivo ficticio');await p64Click(page,'archiveSave');
+  await expect(page.locator('#revDialog')).toBeVisible();await page.locator('#revPassword').fill(p71Password);
+  const before=await e01Inventory(page);
+  const outcome=await page.evaluate(async row=>{
+   const original=derive;let start,release;const entered=new Promise(r=>start=r);
+   derive=async(...args)=>{const key=await original(...args);start();await new Promise(r=>release=r);return key};
+   try{
+    const task=$('revConfirm').onclick();await entered;lockVault();
+    const pending=!!pendingLock&&$('form').hidden,filterRetained=$('adminQuery').value===row.person;
+    let cryptoDenied=false;try{m2SessionCheck(vaultKey)}catch{cryptoDenied=true}
+    const listBefore=!$('adminList').textContent,internalIndex=adminIndex().some(r=>r.includes(row.person));
+    $('adminQuery').dispatchEvent(new Event('input'));
+    const hiddenResult=$('adminList').textContent.includes(row.person)&&$('form').hidden;
+    await $('adminCSV').onclick();await $('adminPDF').onclick();
+    const printEmpty=$('paper').hidden&&!$('paper').textContent;
+    release();await task;
+    return {pending,filterRetained,cryptoDenied,listBefore,internalIndex,hiddenResult,printEmpty,finished:!vaultKey&&!pendingLock&&!$('adminQuery').value&&!$('adminList').textContent};
+   }finally{derive=original;if(release)release()}
+  },row);
+  expect(outcome).toEqual({pending:true,filterRetained:true,cryptoDenied:true,listBefore:true,internalIndex:true,hiddenResult:true,printEmpty:true,finished:true});
+  expect(downloads).toEqual([]);expect(await e01Inventory(page)).toEqual(before);
+  await e01Unlock(page,p71Password);expect(await p64Persistent(page)).toEqual([row]);
+  console.log('P72_PENDING_ADMIN_CHARACTERIZATION '+JSON.stringify(outcome));
+ }finally{page.off('dialog',auth)}
+});
