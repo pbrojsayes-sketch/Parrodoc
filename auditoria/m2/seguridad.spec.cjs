@@ -2818,3 +2818,108 @@ test('M2 P8.1.3 metadatos autenticados y esquema de configuración: diferencias 
  expect(await e01Inventory(page)).toEqual(baseline);
  console.log('P81_AUTHENTICATED_SCHEMA_CHARACTERIZATION '+JSON.stringify({cases:proof.map(({name,json,pdoc})=>({name,json,pdoc})),inventoryExact:true,restore:false}));
 });
+
+/* P8.2 — real creation/verification routes in disposable profiles only. Never apply a backup. */
+test('M2 P8.2.1 credenciales originales JSON/PDOC tras cambiar contraseña maestra y verificar sin aplicar',async({page})=>{
+ test.setTimeout(90000);
+ const next='P82 NUEVA CREDENCIAL FICTICIA MAESTRA',preventive='P82 CREDENCIAL FICTICIA PREVENTIVA',independent='P82 CREDENCIAL FICTICIA DE COPIAS';
+ await p71Start(page);
+ const rows=[p72Fixtures()[9]];await page.evaluate(rows=>persistRows(rows),rows);
+ const original=await page.evaluate(()=>({rows:archiveRead(),config:backupConfig(),photos:[]}));
+ await e01Inventory(page);await p64Nav(page,'settings');
+ let rotation=false;
+ const auth=d=>{if(d.type()!=='prompt')return d.accept();const m=d.message();return d.accept(!rotation||m.includes('Confirma la contraseña de acceso')?p71Password:m.includes('respaldo preventivo')?preventive:next)};
+ page.on('dialog',auth);
+ try{
+  const copies=[];
+  // Explicitly enter the then-valid master credential as the copy password in both ordinary creation routes.
+  for(const [format,id] of [['json','backupCreate'],['pdoc','blockBackup']]){
+   await page.locator('#backupPass').fill(p71Password);await page.locator('#backupRepeat').fill(p71Password);
+   const dl=page.waitForEvent('download');await p64Click(page,id);const file=await dl;
+   expect(await file.failure()).toBeNull();await expect.poll(()=>page.evaluate(()=>busy)).toBe(false);
+   expect(file.suggestedFilename()).toMatch(new RegExp('\\.'+format+'$'));
+   copies.push({format,password:p71Password,raw:require('node:fs').readFileSync(await file.path(),'utf8')});
+   for(const id of ['backupPass','backupRepeat','restorePass'])await expect(page.locator('#'+id)).toHaveValue('');
+  }
+  // E02 already exercises independent-password generation; retain authenticated independent copies in memory for the rotation comparison.
+  const independentCopies=await page.evaluate(async p=>({json:await makeBackup(p),pdoc:await (await blockEncode(p)).text()}),independent);
+  for(const format of ['json','pdoc'])copies.push({format,password:independent,raw:independentCopies[format]});
+  rotation=true;const dl=page.waitForEvent('download');await page.evaluate(()=>$('m2ChangePassword').onclick());const file=await dl;
+  expect(await file.failure()).toBeNull();await expect(page.locator('#gate')).toBeVisible();rotation=false;
+  await e01Unlock(page,next);await p64Nav(page,'settings');
+  expect(await p64Persistent(page)).toEqual(rows);
+  const baseline=await e01Inventory(page),outcomes=[];
+  const verify=async value=>{
+   await page.locator('#restorePass').fill(value);await page.evaluate(()=>$('backupVerify').onclick());
+   await expect.poll(()=>page.evaluate(()=>busy)).toBe(false);
+   const result=await page.evaluate(()=>verified?{rows:verified.data.rows,photos:verified.data.photos,config:verified.data.config}:null);
+   await expect(page.locator('#restorePass')).toHaveValue('');return result
+  };
+  for(const [i,copy] of copies.entries()){
+   const input={name:'p82-ficticio-'+i+'.'+copy.format,mimeType:'application/octet-stream',buffer:Buffer.from(copy.raw)};
+   await page.locator('#backupFile').setInputFiles(input);
+   expect(await verify(next)).toBeNull();await expect(page.locator('#backupRestore')).toBeDisabled();
+   expect(await verify(copy.password)).toEqual(original);await expect(page.locator('#backupRestore')).toBeEnabled();
+   // Changing password or choosing another file must discard the verification grant without applying anything.
+   if(i%2===0)await page.locator('#restorePass').fill('P82 ENTRADA FICTICIA NUEVA');
+   else await page.locator('#backupFile').setInputFiles({...input,name:'p82-otra-seleccion.'+copy.format});
+   expect(await page.evaluate(()=>verified)).toBeNull();await expect(page.locator('#backupRestore')).toBeDisabled();
+   outcomes.push({format:copy.format,credential:i<2?'original-master':'independent',newMasterRejected:true,originalAccepted:true,changedInputsInvalidate:true});
+  }
+  await page.locator('#backupFile').setInputFiles([]);await page.locator('#restorePass').fill('');
+  expect(await e01Inventory(page)).toEqual(baseline);expect(await p64Persistent(page)).toEqual(rows);
+  console.log('P82_ORIGINAL_CREDENTIALS '+JSON.stringify({cases:outcomes,activeMasterRotated:true,inventoryExact:true,restore:false}));
+ }finally{page.off('dialog',auth)}
+});
+
+test('M2 P8.2.2 recordatorio y fecha de generación no prueban guardado físico; límites ordinarios de contraseña',async({page})=>{
+ test.setTimeout(90000);
+ await p71Start(page);await page.evaluate(rows=>persistRows(rows),[p72Fixtures()[9]]);
+ await e01Inventory(page);await p64Nav(page,'home');
+ const reminder=await page.evaluate(async()=>{
+  const k='parrodoc.lastBackup',now=Date.now(),day=86400000,out=[];
+  for(const [name,value] of [['missing',null],['older',new Date(now-8*day).toISOString()],['recent',new Date(now-6*day).toISOString()],['future',new Date(now+day).toISOString()],['invalid','P82 fecha ficticia invalida']]){
+   if(value===null)localStorage.removeItem(k);else localStorage.setItem(k,value);
+   dashboardRender();const home=$('homeBackup').textContent,storage=(await storageAnalyze()).report;
+   out.push({name,homeReminder:home.includes('Genera un respaldo externo.'),storageReminder:storage.includes('Aviso: genera un respaldo externo.'),homeMissing:home.includes('Sin respaldo registrado'),storageGenerated:storage.includes('Último respaldo generado:')});
+  }
+  return out;
+ });
+ expect(reminder).toEqual(['missing','older','recent','future','invalid'].map((name,i)=>({name,homeReminder:i<2,storageReminder:i<2,homeMissing:i===0,storageGenerated:true})));
+ await p64Nav(page,'settings');
+ await page.evaluate(()=>{
+  window.__p82Interceptions=[];window.__p82OriginalAnchorClick=HTMLAnchorElement.prototype.click;
+  HTMLAnchorElement.prototype.click=function(){if(this.download&&/^ParroDoc-(respaldo|bloques)-/.test(this.download)){window.__p82Interceptions.push(this.download.endsWith('.pdoc')?'pdoc':'json');return}return window.__p82OriginalAnchorClick.call(this)};
+ });
+ const baseline=await e01Inventory(page),fixed='2020-01-01T00:00:00.000Z';
+ let cancel=false,downloads=0;const onDownload=()=>downloads++;const auth=d=>d.type()==='prompt'?(cancel?d.dismiss():d.accept(p71Password)):d.accept();
+ page.on('dialog',auth);page.on('download',onDownload);
+ try{
+  const attempt=async(id,password,confirmation)=>{
+   await page.evaluate(fixed=>localStorage.setItem('parrodoc.lastBackup',fixed),fixed);
+   await page.locator('#backupPass').fill(password);await page.locator('#backupRepeat').fill(confirmation);
+   await page.evaluate(id=>$(id).onclick(),id);
+   await expect.poll(()=>page.evaluate(()=>busy)).toBe(false);
+   for(const k of ['backupPass','backupRepeat','restorePass'])await expect(page.locator('#'+k)).toHaveValue('');
+   return page.evaluate(()=>({date:localStorage.getItem('parrodoc.lastBackup'),status:$('backupStatus').textContent,intercepted:window.__p82Interceptions.slice()}));
+  };
+  for(const id of ['backupCreate','blockBackup']){
+   expect((await attempt(id,'corta','corta')).date).toBe(fixed);
+   expect((await attempt(id,'P82 FICTICIA VALIDA','P82 FICTICIA DIFERENTE')).date).toBe(fixed);
+   cancel=true;expect((await attempt(id,'P82 FICTICIA VALIDA','P82 FICTICIA VALIDA')).date).toBe(fixed);cancel=false;
+   expect(await page.evaluate(()=>window.__p82Interceptions)).toEqual([]);
+  }
+  const shortUnicode='🔑'.repeat(6),long='P82 '+ 'a'.repeat(125);
+  expect(await page.evaluate(({shortUnicode,long})=>[m2PasswordValid(shortUnicode),m2PasswordValid(long)],{shortUnicode,long})).toEqual([false,false]);
+  // These two boundary cases characterize the existing ordinary backup handlers; do not endorse their weaker policy.
+  for(const [id,password,expected] of [['backupCreate',shortUnicode,['json']],['blockBackup',long,['json','pdoc']]]){
+   const result=await attempt(id,password,password);
+   expect(result.intercepted).toEqual(expected);expect(result.date).not.toBe(fixed);expect(Number.isFinite(Date.parse(result.date))).toBe(true);
+   expect(result.status).toMatch(/generado y verificado/i);expect(result.status).toMatch(/Comprueba/i);
+  }
+  expect(downloads).toBe(0);
+  const after=await e01Inventory(page),omitLast=x=>({...x,local:x.local.filter(([k])=>k!=='parrodoc.lastBackup')});
+  expect(omitLast(after)).toEqual(omitLast(baseline));
+  console.log('P82_GENERATION_CUSTODY '+JSON.stringify({reminder,failedAttempts:6,simulatedAnchorWithoutDownload:2,successfulGenerationRecords:2,physicalDownloadEvents:downloads,ordinaryUnicodeShortAccepted:true,ordinaryOver128Accepted:true,inventoryExceptGenerationDateExact:true,restore:false}));
+ }finally{await page.evaluate(()=>{HTMLAnchorElement.prototype.click=window.__p82OriginalAnchorClick;delete window.__p82OriginalAnchorClick;delete window.__p82Interceptions});page.off('dialog',auth);page.off('download',onDownload)}
+});
