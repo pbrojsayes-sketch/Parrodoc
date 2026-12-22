@@ -2316,3 +2316,136 @@ test('M2 P7.2.3 caracterización transversal: filtro administrativo pendiente de
   console.log('P72_PENDING_ADMIN_CHARACTERIZATION '+JSON.stringify(outcome));
  }finally{page.off('dialog',auth)}
 });
+
+
+/* P7.3 — actual synthetic administrative editions and independent historical copies.
+   Five representative data branches, reusing validated P7.1/P7.2 fixtures. */
+const p73Cases=[
+ {index:4,model:'prebaptism',field:'talkId'},
+ {index:5,model:'delegation',field:'witnessOne'},
+ {index:6,model:'permission:baptism',field:'permitParents'},
+ {index:9,model:'letter:Carta oficial',field:'letterBody'},
+ {index:23,model:'certificate:free',field:'certBody'}
+];
+const p73WithoutHistory=r=>{const {revisions,expeditions,...data}=r;return data};
+async function p73Recover(page,row,action){
+ await p64Nav(page,'admin');await page.locator('#adminQuery').fill(row.person);
+ const list=page.locator('#adminList');await expect(list).toContainText(row.person);
+ await list.getByRole('button',{name:action,exact:true}).click();
+ expect(await page.evaluate(()=>currentRecord)).toBe(row.id);
+}
+async function p73Issue(page,row,version){
+ const count=(row.expeditions||[]).length;
+ await p73Recover(page,row,'Recuperar');
+ await page.locator('#date').fill(row.issueDate);
+ await p64Click(page,'preview');await expect(page.locator('#paper')).toBeVisible();
+ await expect(page.locator('#issueCommit')).toBeVisible();
+ const preview=await page.locator('#paper').evaluate(el=>[...el.childNodes].map(issueTree));
+ await p64Click(page,'issueCommit');
+ await expect.poll(()=>page.evaluate(id=>({busy,count:vaultRows.find(r=>r.id===id)?.expeditions?.length}),row.id)).toEqual({busy:false,count:count+1});
+ const rows=await p64Persistent(page),updated=rows.find(r=>r.id===row.id),e=updated.expeditions[count];
+ expect(e).toMatchObject({recordId:row.id,version,date:row.issueDate,status:'issued',format:'letter-v1'});
+ expect(e.data).toEqual(p73WithoutHistory(row));expect(e.tree).toEqual(preview);
+ expect(e.data.revisions).toBeUndefined();expect(e.data.expeditions).toBeUndefined();
+ expect(updated.expeditions.slice(0,count)).toEqual(row.expeditions||[]);
+ expect(p73WithoutHistory(updated)).toEqual(p73WithoutHistory(row));
+ return updated;
+}
+async function p73Correct(page,row,field,suffix,negative=false){
+ await p73Recover(page,row,'Corregir');
+ for(const id of ['sacrament','permitType','letterType','certType'])expect(await page.locator('#'+id).isDisabled()).toBe(true);
+ const changes={person:row.person+' '+suffix,[field]:row[field]+' '+suffix},reason='P73 MOTIVO CONFIDENCIAL FICTICIO '+suffix;
+ for(const [k,v] of Object.entries(changes))await page.locator('#'+k).fill(v);
+ await page.locator('#revReason').fill(reason);await page.locator('#revKind').selectOption('Corrección de contenido');
+ const raw=await page.evaluate(()=>storageGet());
+ await p64Click(page,'archiveSave');await expect(page.locator('#revDialog')).toBeVisible();
+ await expect(page.locator('#revDetails')).toContainText(reason);
+ if(negative){
+  await p64Click(page,'revClose');expect(await page.evaluate(()=>storageGet())).toBe(raw);
+  await p64Click(page,'archiveSave');await page.locator('#revPassword').fill('P73 clave ficticia incorrecta');
+  await p64Click(page,'revConfirm');await expect(page.locator('#revMessage')).toContainText('Contraseña incorrecta');
+  expect(await page.evaluate(()=>storageGet())).toBe(raw);
+ }
+ await page.locator('#revPassword').fill(p71Password);await p64Click(page,'revConfirm');
+ await expect.poll(()=>page.evaluate(id=>({busy,person:vaultRows.find(r=>r.id===id)?.person}),row.id)).toEqual({busy:false,person:changes.person});
+ const updated=(await p64Persistent(page)).find(r=>r.id===row.id);
+ expect(updated).toMatchObject({...p73WithoutHistory(row),...changes});
+ expect(updated.revisions).toHaveLength((row.revisions||[]).length+1);
+ expect(updated.revisions.slice(0,-1)).toEqual(row.revisions||[]);
+ expect(updated.revisions.at(-1)).toMatchObject({kind:'Corrección de contenido',reason});
+ expect(updated.revisions.at(-1).before).toEqual(p73WithoutHistory(row));
+ expect(updated.expeditions).toEqual(row.expeditions);
+ return updated;
+}
+test('M2 P7.3 cinco rutas administrativas: expedición ficticia, corrección autenticada y copias históricas exactas',async({page})=>{
+ test.setTimeout(120000);
+ await page.addInitScript(()=>{window.__p73Print=0;window.print=()=>{window.__p73Print++}});
+ const auth=d=>d.type()==='prompt'?d.accept(p71Password):d.accept(),downloads=[],events=[];
+ const download=d=>downloads.push(d.suggestedFilename()),message=m=>events.push(m.text()),error=e=>events.push(e.message);
+ page.on('dialog',auth);page.on('download',download);page.on('console',message);page.on('pageerror',error);
+ try{
+  await p71Start(page);
+  const initial=p73Cases.map(c=>p72Fixtures()[c.index]);await page.evaluate(rows=>persistRows(rows),initial);
+  let expected=structuredClone(initial);
+  for(const [i,c] of p73Cases.entries()){
+   const row=expected[i],issued=await p73Issue(page,row,1);
+   expect(issued.expeditions[0].model).toBe(c.model);
+   expected[i]=issued;expect(await p64Persistent(page)).toEqual(expected);
+   const revised=await p73Correct(page,issued,c.field,'P73 V2 FICTICIA M'+i,i===0);
+   expected[i]=revised;expect(await p64Persistent(page)).toEqual(expected);
+  }
+  // A second real expedition and correction of a single synthetic letter:
+  // no repetition of the other modes. The second copy uses a distinct declared signer.
+  const i=3,before=expected[i],signer='P73 NUEVO FIRMANTE FICTICIO';
+  await p64Nav(page,'settings');await page.locator('#priest').fill(signer);await p64Click(page,'saveInstitution');
+  await expect.poll(()=>page.evaluate(()=>backupConfig()?.priest)).toBe(signer);
+  const issued2=await p73Issue(page,before,2);
+  expect(issued2.expeditions[0]).toEqual(before.expeditions[0]);
+  expect(issued2.expeditions[1].institution.priest).toBe(signer);
+  expect(issued2.expeditions[0].institution.priest).not.toBe(signer);
+  expected[i]=issued2;expect(await p64Persistent(page)).toEqual(expected);
+  const current=await p73Correct(page,issued2,'letterBody','P73 V3 FICTICIA');
+  expected[i]=current;expect(await p64Persistent(page)).toEqual(expected);
+  expect(current.expeditions.map(e=>e.version)).toEqual([1,2]);
+  expect(current.revisions.map(h=>h.before.person)).toEqual([initial[i].person,before.person]);
+  expect(current.expeditions.map(e=>e.data.person)).toEqual([initial[i].person,before.person]);
+  expect(current.expeditions[0].tree).not.toEqual(current.expeditions[1].tree);
+
+  const baseline=await e01Inventory(page);
+  const markers=expected.flatMap(r=>[r.person,...r.revisions.flatMap(h=>[h.reason,h.before.person]),...r.expeditions.map(e=>e.data.person)]);
+  const proof=await page.evaluate(async({markers,backup})=>{
+   const raw=await storageGet(),json=await makeBackup(backup),blob=await blockEncode(backup),pdoc=await blob.text();
+   const a=await readBackup(json,backup),b=await blockRead(blob,backup);
+   return {a:a.rows,b:b.rows,absence:markers.every(m=>!raw.includes(m)&&!json.includes(m)&&!pdoc.includes(m)),photos:[a.photos,b.photos]};
+  },{markers,backup:p71Backup});
+  expect(proof).toEqual({a:expected,b:expected,absence:true,photos:[[],[]]});
+  expect(markers.every(m=>!JSON.stringify(baseline).includes(m))).toBe(true);
+  expect(await e01Inventory(page)).toEqual(baseline);
+  expect(await page.evaluate(()=>window.__p73Print)).toBe(0);expect(downloads).toEqual([]);
+  await page.reload();await e01Unlock(page,p71Password);expect(await p64Persistent(page)).toEqual(expected);
+  // View the revisions through the ordinary UI, then independently view both saved expedition trees.
+  await p64Nav(page,'admin');await page.locator('#adminQuery').fill(current.person);
+  await page.locator('#adminList').getByRole('button',{name:'Historial · v3',exact:true}).click();
+  for(const value of [initial[i].person,before.person,current.person,...current.revisions.map(h=>h.reason)])await expect(page.locator('#revDetails')).toContainText(value);
+  await p64Click(page,'revClose');
+  for(const e of current.expeditions){
+   await page.evaluate(id=>histView(id),e.id);await expect(page.locator('#histDialog')).toBeVisible();
+   await expect(page.locator('#histDetail')).toContainText(e.data.person);
+   await expect(page.locator('#histDetail')).toContainText(e.institution.priest);
+   expect(await page.locator('#histPaper').evaluate(el=>[...el.childNodes].map(issueTree))).toEqual(e.tree);
+   await p64Click(page,'histClose');
+  }
+  expect(await p64Persistent(page)).toEqual(expected);
+  expect(await page.evaluate(()=>window.__p73Print)).toBe(0);expect(downloads).toEqual([]);
+  expect(markers.every(m=>!events.join('\n').includes(m))).toBe(true);
+  await page.evaluate(()=>lockVault());
+  const locked=await page.evaluate(markers=>{
+   const values=[document.body.textContent,...Array.from(document.querySelectorAll('input,textarea,select')).map(x=>x.value)];
+   return {locked:!vaultKey&&vaultRows.length===0,clean:markers.every(m=>values.every(v=>!v.includes(m))),history:['revDetails','histPaper','histDetail','histList'].every(k=>!$(k).textContent)};
+  },markers);
+  expect(locked).toEqual({locked:true,clean:true,history:true});
+  expect(await e01Inventory(page)).toEqual(baseline);
+  await e01Unlock(page,p71Password);expect(await p64Persistent(page)).toEqual(expected);
+  console.log('P73_ADMIN_HISTORY_EVIDENCE '+JSON.stringify({models:p73Cases.map(c=>c.model),revisions:6,expeditions:6,negativeUnchanged:true,backupExact:true,independentTrees:true,lockedClean:true,printed:false,downloaded:false}));
+ }finally{page.off('dialog',auth);page.off('download',download);page.off('console',message);page.off('pageerror',error)}
+});
