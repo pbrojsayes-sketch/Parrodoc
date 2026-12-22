@@ -3076,3 +3076,119 @@ test('M2 P8.3.2 preflight de restauración PDOC: maestra vigente, cancelación p
   console.log('P83_PREVENTIVE_GATE '+JSON.stringify({wrongActiveCredentialDenied:true,preventiveCancelled:true,shortDenied:true,mismatchDenied:true,confirmedPreventiveDownloadInCI:true,preventiveExactCurrent:true,distinctIncoming:true,wrongCredentialsRejected:2,finalConfirmationDeclined:true,stagingCalls:0,commitCalls:0,inventoryExact:true,restore:false}));
  }finally{page.off('dialog',handler);page.off('download',onDownload);await page.evaluate(()=>{({seal,photoStageRestore,storagePut}=window.__p83Originals);delete window.__p83Originals;delete window.__p83Calls})}
 });
+
+/* P8.4 — cross-store recovery and conservative marker diagnosis with disposable fixtures. */
+test('M2 P8.4.1 aborto tras escribir configuración: marcador persistente, mensaje de fallo y reintento con estado divergente',async({page})=>{
+ test.setTimeout(90000);
+ const password='P84 CREDENCIAL FICTICIA TRANSACCION',fixture=await e02Seed(page,password);
+ const prepared=await page.evaluate(async()=>{
+  const old=await storageGet(),env=JSON.parse(old),before=localStorage.getItem(configId),rows=archiveRead();
+  rows[0].person='P84 NUEVO REGISTRO FICTICIO';const afterConfig={...backupConfig(),parish:'P84 CONFIGURACION FICTICIA COMPROMETIDA'};
+  const after=JSON.stringify(afterConfig),next=await seal(rows,vaultKey,bytes(env.salt),env.photoSet);
+  await storagePut(next,old,await rcPhotoRevision(),{before,after});
+  return {old,next,before,after,rows,afterConfig};
+ });
+ const pending=await e01Inventory(page),entries=Object.fromEntries(pending.entries);
+ expect(JSON.parse(entries['@vault-v2'])).toBe(prepared.next);expect(JSON.parse(entries['@restore-config'])).toEqual({raw:prepared.next,config:prepared.after});
+ expect(Object.fromEntries(pending.local)['parrodoc.institution.v1']).toBe(prepared.before);
+ // Interrupt the actual startup route only after the cross-store configuration write.
+ await page.addInitScript(()=>{
+  if(sessionStorage.getItem('p84-fault-fixture')!=='1')return;
+  sessionStorage.removeItem('p84-fault-fixture');window.__p84Aborted=0;
+  const original=IDBObjectStore.prototype.delete;
+  IDBObjectStore.prototype.delete=function(...args){
+   const request=original.apply(this,args);
+   if(this.name==='encrypted'&&args[0]==='@restore-config'){window.__p84Aborted++;this.transaction.abort()}
+   return request;
+  };
+ });
+ await page.evaluate(()=>sessionStorage.setItem('p84-fault-fixture','1'));await page.reload();
+ await expect(page.locator('#gateStatus')).toContainText('No se pudo abrir IndexedDB');
+ await expect(page.locator('#gateStatus')).toContainText('No se modificaron los datos.');
+ await expect(page.locator('#unlock')).toBeDisabled();
+ expect(await page.evaluate(()=>({aborts:window.__p84Aborted,locked:!vaultKey,rows:vaultRows.length}))).toEqual({aborts:1,locked:true,rows:0});
+ const afterAbort=await e01Inventory(page);
+ expect(afterAbort.entries).toEqual(pending.entries);
+ expect(Object.fromEntries(afterAbort.local)['parrodoc.institution.v1']).toBe(prepared.after);
+ expect(afterAbort.local.filter(([k])=>k!=='parrodoc.institution.v1')).toEqual(pending.local.filter(([k])=>k!=='parrodoc.institution.v1'));
+ // A local divergent fixture appearing before retry is not checked against a previous config reference.
+ const retry=await page.evaluate(async()=>{
+  localStorage.setItem(configId,JSON.stringify({parish:'P84 CONFIGURACION FICTICIA DIVERGENTE',logo:'',letterhead:true}));
+  let rejected=false;try{await storageGet()}catch{rejected=true}
+  return {rejected,config:localStorage.getItem(configId),aborts:window.__p84Aborted};
+ });
+ expect(retry).toEqual({rejected:true,config:prepared.after,aborts:2});expect(await e01Inventory(page)).toEqual(afterAbort);
+ // One-time fault is gone at the next navigation. Only the deliberately seeded transaction completes.
+ await page.reload();await expect(page.locator('#unlock')).toBeEnabled();
+ const recovered=await e01Inventory(page);expect(recovered.entries).toEqual(pending.entries.filter(([k])=>k!=='@restore-config'));
+ expect(Object.fromEntries(recovered.local)['parrodoc.institution.v1']).toBe(prepared.after);
+ expect(await page.evaluate(()=>!vaultKey&&vaultRows.length===0)).toBe(true);
+ await e01Unlock(page,password);
+ expect(await page.evaluate(async()=>({rows:archiveRead(),photos:await photoExport(),config:backupConfig()}))).toEqual({rows:prepared.rows,photos:fixture.photos,config:prepared.afterConfig});
+ console.log('P84_CROSS_STORE_RECOVERY '+JSON.stringify({configurationAppliedDespiteAbort:true,markerRetained:true,canonicalRetained:true,startupBlocked:true,failureMessageClaimsNoChanges:true,divergentConfigOverwrittenOnRetry:true,markerConsumedOnHealthyRetry:true,rowsPhotosConfigExact:true,realData:false}));
+});
+
+test('M2 P8.4.2 marcadores atípicos V2: presencia falsy ignorada y cadena institucional no JSON aplicada antes del desbloqueo',async({page})=>{
+ test.setTimeout(90000);
+ await p71Start(page);const rows=[p72Fixtures()[9]];await page.evaluate(rows=>persistRows(rows),rows);
+ const baseline=await e01Inventory(page),raw=JSON.parse(Object.fromEntries(baseline.entries)['@vault-v2']);
+ const outcomes=[];
+ // Direct insertion is restricted to intentionally constructed markers in this disposable browser.
+ for(const [name,marker] of [['false',false],['zero',0],['empty',''],['null',null],['true',true],['array',[]]]){
+  await page.evaluate(async marker=>{
+   const db=await photoDB();await new Promise((resolve,reject)=>{const tx=db.transaction('encrypted','readwrite');tx.objectStore('encrypted').put(marker,'@restore-config');tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error)});
+  },marker);
+  const injected=await e01Inventory(page),actual=await page.evaluate(async raw=>{
+   const attempt=async fn=>{try{await fn();return 'accepted'}catch{return 'rejected'}};
+   const read=await attempt(async()=>{if(await storageGet()!==raw)throw Error('P84 different canonical')});
+   const sameStateWrite=await attempt(()=>storagePut(raw,raw));
+   return {read,sameStateWrite,markerRetained:(await storageKeys()).includes('@restore-config')};
+  },raw);
+  const expected=['false','zero','empty','null'].includes(name)?'accepted':'rejected';
+  expect(actual).toEqual({read:expected,sameStateWrite:expected,markerRetained:true});
+  expect(await e01Inventory(page)).toEqual(injected);outcomes.push({name,...actual});
+  await e03Marker(page,null);expect(await e01Inventory(page)).toEqual(baseline);
+ }
+ const malformed='P84 CADENA FICTICIA QUE NO ES JSON';await e03Marker(page,{raw,config:malformed});
+ const pending=await e01Inventory(page);await page.reload();await expect(page.locator('#unlock')).toBeEnabled();
+ const recovered=await e01Inventory(page);expect(recovered.entries).toEqual(pending.entries.filter(([k])=>k!=='@restore-config'));
+ expect(Object.fromEntries(recovered.local)['parrodoc.institution.v1']).toBe(malformed);
+ const beforeAuth=await page.evaluate(()=>{let rejected=false;try{backupConfig()}catch{rejected=true}return {locked:!vaultKey,configParseRejected:rejected}});
+ expect(beforeAuth).toEqual({locked:true,configParseRejected:true});
+ await e01Unlock(page,p71Password);expect(await p64Persistent(page)).toEqual(rows);
+ expect(await page.evaluate(async()=>{try{await storageAnalyze();return false}catch{return true}})).toBe(true);
+ expect(await e01Inventory(page)).toEqual(recovered);
+ console.log('P84_ATYPICAL_MARKERS '+JSON.stringify({outcomes,nonJsonConfigAppliedBeforeAuth:true,markerConsumed:true,rowsReadable:true,storageAnalysisRejected:true,realData:false}));
+});
+
+test('M2 P8.4.3 diagnóstico aislado conservador: presencia real, forma, referencias y falta de autenticación sin mutar origen',async()=>{
+ const lab=require('./diagnostico-marcador-p84.js'),raw='P84 CONTENEDOR FICTICIO NO AUTENTICADO',cfg=JSON.stringify({parish:'P84 CONFIGURACION PRIVADA FICTICIA',logo:'',letterhead:true});
+ const valid={raw,config:cfg},reject='reject',review='needs-review';
+ const cases=[
+  ['absent',false,raw,undefined,'no-pending-marker','absent'],
+  ['false',true,raw,false,reject,'marker-shape'],['zero',true,raw,0,reject,'marker-shape'],
+  ['empty',true,raw,'',reject,'marker-shape'],['null',true,raw,null,reject,'marker-shape'],
+  ['true',true,raw,true,reject,'marker-shape'],['array',true,raw,[],reject,'marker-shape'],
+  ['extra',true,raw,{...valid,extra:'P84 EXTRA FICTICIO'},reject,'marker-keys'],
+  ['wrong-raw',true,raw,{...valid,raw:'P84 OTRA REFERENCIA FICTICIA'},reject,'raw-mismatch'],
+  ['delete-conflict',true,raw,{raw,config:null,deleteArchive:true},reject,'delete-shape'],
+  ['delete-extra',true,null,{raw:null,config:null,deleteArchive:true,extra:1},reject,'marker-keys'],
+  ['delete-flag',true,null,{raw:null,config:null,deleteArchive:false},reject,'delete-shape'],
+  ['restore-absent-canonical',true,null,{raw:null,config:cfg},reject,'restore-without-canonical'],
+  ['malformed-json',true,raw,{raw,config:'P84 NO JSON'},reject,'config-json'],
+  ['config-type',true,raw,{raw,config:{parish:'P84 FICTICIO'}},reject,'config-type'],
+  ['config-field',true,raw,{raw,config:'{"letterhead":"P84 FICTICIO"}'},reject,'config-field'],
+  ['known-shape',true,raw,valid,review,'unauthenticated-restore-marker'],
+  ['changed-config',true,raw,{raw,config:'{"parish":"P84 ALTERADA FICTICIA","logo":"","letterhead":true}'},review,'unauthenticated-restore-marker'],
+  ['null-config',true,raw,{raw,config:null},review,'unauthenticated-restore-marker'],
+  ['delete-consistent',true,null,{raw:null,config:null,deleteArchive:true},review,'unauthenticated-delete-marker'],
+  ['config-extra',true,raw,{raw,config:'{"logo":"","extra":"P84 FICTICIO"}'},review,'config-extra-field'],
+  ['size-limit',true,raw,{raw,config:'x'.repeat(lab.limits.configChars+1)},review,'diagnostic-limit']
+ ];
+ const before=JSON.stringify(cases),reports=cases.map(([name,present,r,marker,classification,code])=>{
+  const result=lab.classify(present,r,marker);expect(result).toEqual({classification,code,applyAllowed:false});return {name,...result};
+ });
+ expect(JSON.stringify(cases)).toBe(before);
+ expect(JSON.stringify(reports)).not.toContain('P84 CONFIGURACION PRIVADA FICTICIA');expect(JSON.stringify(reports)).not.toContain(raw);
+ console.log('P84_ISOLATED_MARKER_DIAGNOSTIC '+JSON.stringify({cases:reports.length,rejected:reports.filter(x=>x.classification===reject).length,needsReview:reports.filter(x=>x.classification===review).length,absent:1,applyAllowed:0,unchanged:true}));
+});

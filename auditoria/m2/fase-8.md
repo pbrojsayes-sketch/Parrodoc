@@ -129,3 +129,40 @@ Ejecución prevista: 68 lógica + 144 formularios + 247 navegador = 459. Sintaxi
 Separar autenticación criptográfica, estructura/referencias, diagnóstico de datos actuales e históricos, revisión autorizada y activación. No etiquetar una copia antigua auténtica como actual o sin anomalías; presentar resultados sin datos privados, preservar originales/copia preventiva y documentar decisiones. El estado «respaldo válido» de V2 no incluye todavía diagnósticos experimentales ni consentimiento sobre cada anomalía. Las verificaciones no demuestran ausencia de valores privados en cualquier ruta de error ni custodia física. Mejoras se diseñarán únicamente en candidato separado; 139/F19 y demás bloqueos subsisten. No activar correlativos, realizar migración principal, limpiar residuos reales, fusionar ni publicar.
 
 Próxima P8.4: recuperación transaccional y marcadores, tras contrastar el resultado de P8.3.
+
+
+### Resultado P8.3 contrastado con CI (22/12/2026)
+
+Commit `899fcc104f3a18c6d4355de08031efb703dd8de6`, [CI 51117050173](https://github.com/pbrojsayes-sketch/Parrodoc/actions/runs/51117050173), job 157852407303: success; registros directos 68 lógica + 144 formularios + 247 navegador = **459/459**. P8.3.1/2 PASS (3.6/1.3 s).
+- P83_VERIFICATION_GATE: 24 combinaciones de archivo y formato, 20 rechazos (ciphertext alterado y nueve anomalías estructurales en ambos formatos), 4 aceptaciones (una válida y otra con anomalías autenticadas por formato); las cinco comprobaciones adicionales detectan campo requerido, tipo histórico, firma de foto, firma de logo y tipo de membrete. Diagnósticos separados, no integrados; conservación exacta sin restauración.
+- P83_PREVENTIVE_GATE: contraseña entrante denegada para autorizar archivo activo; cancelación, longitud insuficiente y repetición distinta denegadas; copia preventiva JSON de ensayo coincide exactamente con origen vigente, no con PDOC entrante, rechaza ambas credenciales distintas, se declina confirmación final; cero staging/commit e inventario exacto. Descarga en CI no acredita custodia física.
+- Comparación contra P8.2: sólo fase-8.md y seguridad.spec.cjs cambiados. Cierre de P8.3 exclusivamente como auditoría; estados definitivos 171–176 hasta P8.6. No equiparar estructura y autenticación con validación semántica completa, ni descarga con custodia comprobada.
+
+## 5. P8.4 — Recuperación transaccional y marcadores inconsistentes
+
+Requisitos literales:
+
+| Número | Requisito | Foco |
+|---|---|---|
+| 177 | Auditar la seguridad del mecanismo persistente de recuperación transaccional. | Evidencia previa E01/E03/C04, análisis de frontera entre almacenes, fallo después de escribir configuración y recuperación en reintento. |
+| 178 | Rechazar marcadores inconsistentes o manipulados. | Contrastar rechazos previos con tipos atípicos y configuración no JSON; diagnóstico experimental conservador, no afirmar remediación en V2. |
+
+### Reuso y modelo del mecanismo congelado
+
+E01.2 y E03.1–4 ya verificaron marcador pendiente, rechazo de referencia/tipo incoherente, sustitución institucional con referencia consistente, guardas CAS y aborto atómico al escribir archivo y marcador en la misma transacción IndexedDB. C04 observó recuperación de configuración pendiente y revocación de pestañas. El borrado ficticio interrumpido y la recuperación tras fallo de limpieza ya se ensayaron; no repetir ni generalizar a limpieza real. F19, 107/118/119/120 y 139 siguen abiertas como puertas obligatorias. 117 V es auditoría anterior del marcador, no su corrección.
+
+V2 crea archivo canónico cifrado y marcador `@restore-config` en una transacción IndexedDB; storageGet compara la referencia del marcador y el archivo actual y comprueba que config sea string o null. Después escribe/retira configuración en localStorage y elimina marcador en IndexedDB. Estas dos escrituras pertenecen a almacenes diferentes. Si la transacción IndexedDB aborta después de la operación de localStorage, la reversión de IndexedDB no revierte por sí misma dicha operación. Es un estado a caracterizar, no prueba de pérdida de todos los datos. El marcador legado no autentica por separado la configuración; comparar raw con contenedor cifrado no autentica contenido adicional. No sustituir o limpiar marcadores reales antes de preservar estados.
+
+### Pruebas nuevas (pendientes de CI integrado)
+
+- P8.4.1: preparar una transición de archivo y marcador con filas, fotografía, miniatura, revisiones, expediciones, foto retirada y configuración ficticias; inyectar aborto IndexedDB en la eliminación del marcador durante el arranque real, después de que el otro almacén se haya escrito. Verificar si archivo/marcador persisten, configuración cambió y acceso permanece bloqueado con mensaje de error; inyectar conflicto de configuración ficticio antes de segundo intento, observar si se sobreescribe; suprimir fallo y comprobar reapertura exacta del fixture y consumo del marcador. El mensaje «No se modificaron los datos» se contrasta explícitamente con el inventario, no se toma literalmente como garantía. No recrea corte eléctrico físico ni toca perfil habitual.
+- P8.4.2: presencia real de 6 marcadores atípicos (false, 0, cadena vacía, null, true, array) en entorno descartable. Contrastar lectura y escritura de mismo contenedor, conservación o rechazo; retirar únicamente el marcador deliberadamente insertado por la prueba para volver a línea base. Después introducir una cadena institucional no JSON con referencia coincidente y observar recuperación anterior a autenticación, estado de parseo, lectura de filas y análisis de almacenamiento; se preserva el fixture anómalo durante el resto del ensayo. No limpiar datos reales.
+- P8.4.3: `diagnostico-marcador-p84.js`, diagnóstico puro separado: 22 casos, presencia, tipos, claves de forma, referencia, borrado consistente/inconsistente, JSON y tipos de campos institucionales, límites provisionales y referencia coincidente con configuración distinta. Emite únicamente clasificación/código/applyAllowed=false, sin devolver contenedor, configuración ni secreto. No autentica marcador V2 ni los repara; tampoco permite aplicar si estructura y referencia parecen correctas. Una observación de ausencia real no autoriza sustitución. Smoke local exacto: 15 reject, 6 needs-review, 1 no-pending-marker, 0 applyAllowed, fuente intacta. Tamaño máximo analizado de configuración 1 MiB en caracteres de JavaScript únicamente como límite de diagnóstico de laboratorio, no tamaño productivo ni límite de archivo V2.
+
+Ejecución prevista: 68 lógica + 144 formularios + 250 navegador/ensayos Playwright = 462. Node --check de módulo y suite, más smoke local de las 22 variantes satisfactorios; la inyección real simulada en Chromium y el conjunto integrado esperan CI. Si resultan contraejemplos, conservar evidencia y registrar B/P según literal en P8.6, no presentar PASS como reparación de V2.
+
+### Propuesta de mejora separada (no integrada)
+
+Preferir candidato que reúna estado canónico, configuración, inventario/manifestación de fotos y metadatos transaccionales bajo un estado autenticado y una sola decisión de commit. El candidato experimental E05 ya usa snapshot de seis dominios; E06 verifica procedencia y abortos/reapertura en prototipo aislado de cuatro dominios. Consultar sus límites antes de extrapolar. Para cualquier almacenamiento transitorio remanente: distinguir presencia real y tipo, validar esquema y asociación exacta del origen y destino, autenticar operación y configuración junto con referencia/revisión, exigir guardia de sesión/generación y diagnóstico de contenido, conservar estado y detenerse ante duda, no aplicar ni consumir automáticamente un marcador legado sin autenticación propia. Referencia coincidente y autenticación de un contenedor no son por sí solas evidencia de frescura (P7.5) o autorización de restauración. No sustituir V2 ni crear un nuevo protocolo de producción mediante este diagnóstico. No modificar los cinco candidatos congelados, datos reales, limpieza, correlativos, migración principal, fusión ni publicación.
+
+Próxima P8.5: interrupción y concurrencia, tras comprobar P8.4.
