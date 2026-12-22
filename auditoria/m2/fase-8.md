@@ -91,3 +91,41 @@ Ejecución prevista: 68 lógica + 144 formularios + 245 navegador = 457. Sintaxi
 Un eventual candidato separado debería armonizar la validación de longitud y explicar la diferencia entre usar la contraseña maestra y una independiente, señalar explícitamente que el cambio de maestra no altera copias previas, validar el campo de fecha local antes de suprimir el aviso, y rotular «último respaldo generado (guardado externo no comprobado)». No modificar el candidato congelado ni habilitar restauración real. Las brechas de P8.1 y los bloqueos acumulados siguen siendo condicionantes.
 
 Próxima P8.3, tras comprobar P8.2: autorización adicional, estructura, diagnóstico y copia preventiva, sin aplicar datos reales.
+
+
+### Resultado P8.2 contrastado con CI (22/12/2026)
+
+Commit `01d0ecd71c068a771ed0d6bbb38feede5dfccafc`, [CI 51115108805](https://github.com/pbrojsayes-sketch/Parrodoc/actions/runs/51115108805), job 157845471088: success; logs directos 68 lógica + 144 formularios + 245 navegador = **457/457**. P8.2.1 y P8.2.2 PASS (2.7/1.1 s).
+- P82_ORIGINAL_CREDENTIALS: tras rotar la maestra en fixture, los cuatro respaldos anteriores (JSON y PDOC, maestra original e independiente) rechazan la maestra nueva y aceptan su credencial original; cambio de entrada invalida la verificación, inventario exacto, ninguna restauración aplicada.
+- P82_GENERATION_CUSTODY: ambos recordatorios aparecen si falta fecha o tiene >7 días, no con fecha reciente, futura o inválida. Seis intentos cancelados/incorrectos conservan fecha; dos generaciones verificadas con clic de descarga interceptado registran fecha, con cero eventos de descarga. Los dos casos de políticas dispares (seis caracteres suplementarios en JSON y >128 puntos de código en PDOC) son aceptados por manejadores ordinarios, no por validador de maestra. No es recomendación de seguridad. Inventario excepto fecha de generación exacto. No se acredita custodia real.
+- El commit sólo modifica fase-8.md y seguridad.spec.cjs; candidatos funcionales no cambiados. P8.2 concluida como caracterización y procedimiento; no reclasificar 166–170 hasta dictamen P8.6 ni afirmar que las brechas de políticas han sido corregidas.
+
+## 4. P8.3 — Autorización y validación anterior a la sustitución
+
+Aprovechar E02/E03, P6.3, P6.4, P7.2/4/5, P8.1/2, pruebas offline de restauración JSON/PDOC y C04 de revocación y caída de configuración. No repetir restauraciones físicas ni integrar diagnósticos experimentales P6.3/P7.2 en V2. No aplicar ninguna copia en esta intervención; reservar fallos de staging/commit a P8.4/5.
+
+| Requisito literal | Foco adicional |
+|---|---|
+| 171. Exigir autenticación adicional antes de sustituir el archivo activo. | Ruta normal con copia entrante distinta de origen: credencial de copia no autoriza operación sobre archivo activo, se exige maestra vigente y confirmaciones. |
+| 172. Autenticar criptográficamente el respaldo antes de activarlo. | Copia íntegra frente a ciphertext alterado a través de verificación UI; no se habilita restauración tras rechazo y el manejador deniega sin objeto verificado. P7.5/P8.2 distinguen autenticación de frescura. |
+| 173. Validar su estructura, versión y referencias internas. | Versión, unicidad de registros, modelo, vínculos fotográficos, vinculación histórica y tipos conocidos de configuración; comprobar habilitación y rechazo en UI, no sólo lector. |
+| 174. Comprobar la integridad de registros, documentos e historiales. | Contrastar carga autenticada con diagnóstico semántico separado y preservar origen; comprobar campo obligatorio y tipo histórico. No confundir integridad criptográfica/estructural con validez documental, autoría o exactitud histórica. |
+| 175. Comprobar la integridad de fotografías y configuración institucional. | Vínculos y tipos básicos versus imagen no decodificable, tipo de membrete y diagnóstico P6.3 aislado para foto y logotipo. No borrar/anular contenido por diagnóstico. |
+| 176. Generar un respaldo preventivo protegido antes de la restauración. | Interrumpir ruta ordinaria antes de staging: cancelación, longitud y confirmación, copia preventiva JSON exacta del conjunto vigente aun con PDOC entrante distinto; denegar contraseña entrante/maestra si la preventiva es independiente. |
+
+### Observación estática del contrato V2
+
+La verificación selecciona archivo, descifra/valida mediante readBackupFile, asocia resultado a raw/configuración de sesión y sólo después habilita restaurar. Al iniciar restauración exige objeto verificado y snapshot de origen, confirmación, storageAuth y m2Consume vinculados a sesión/acción/objeto; solicita y confirma contraseña preventiva, genera JSON desde el snapshot activo y vuelve a leerlo; solicita guardar/confirmar antes de preparar conjunto fotográfico nuevo y transacción del archivo. La finalización transaccional y notificación de bloqueo son materias P8.4/5; no inferir su garantía de pruebas de preflight. Una confirmación humana o evento de descarga de la copia preventiva no certifica custodia externa física. Una verificación exitosa no autoriza por sí sola sustituir.
+
+### Pruebas nuevas (pendientes de CI)
+
+- P8.3.1 — 12 variantes por formato en UI: válida, ciphertext alterado, nueve anomalías estructurales (versión, ID duplicado, modelo, foto huérfana, foto en administrativo, ID duplicado de fotografía, referencia de revisión, referencia de expedición y tipo conocido de institución) y una variante con anomalías semánticas autenticadas. Comparar que se habilite/deshabilite coherentemente la restauración, rechazo directo del manejador sin objeto verificado, texto de estado sin valores ficticios privados en rutas fallidas. En la variante autenticada con anomalías, caracterizar aceptación por V2 y detectar separadamente campo requerido, tipo histórico, firma de foto/logotipo no decodificables y tipo de membrete. Sólo invocar diagnósticos existentes P6.3/P7.2 dentro del perfil descartable; conservar carga exacta y almacenamiento, no aplicar ni descargar. Se esperan 4 lecturas aceptadas (2 válidas, 2 con anomalías) y 20 denegadas; un PASS no convierte las anomalías en controles instalados.
+- P8.3.2 — snapshot vigente con partida, documento, historial (revisión, expediciones, reimpresión y anulación), foto, baja y configuración; PDOC entrante de dos modelos y contenido distinto. Probar contraparte de la autorización con contraseña de copia en lugar de maestra vigente, cancelar contraseña preventiva, rechazar breve/no coincidente, y declinar confirmación final después de descargar copia preventiva de prueba. Comprobar contenido exacto del origen y rechazo de otras dos credenciales, inventario y verificación entrante íntegros; sentinelas locales para impedir sellado, staging fotográfico y commit si se invocaran. Ningún cambio de archivo activo ni restauración. Evento de descarga en CI no acredita custodia del titular.
+
+Ejecución prevista: 68 lógica + 144 formularios + 247 navegador = 459. Sintaxis comprobada mediante node --check; navegador pendiente de CI. No actualizar matriz literal ni dictamen de requisitos 171–176 antes de contrastar evidencia.
+
+### Puertas de continuidad
+
+Separar autenticación criptográfica, estructura/referencias, diagnóstico de datos actuales e históricos, revisión autorizada y activación. No etiquetar una copia antigua auténtica como actual o sin anomalías; presentar resultados sin datos privados, preservar originales/copia preventiva y documentar decisiones. El estado «respaldo válido» de V2 no incluye todavía diagnósticos experimentales ni consentimiento sobre cada anomalía. Las verificaciones no demuestran ausencia de valores privados en cualquier ruta de error ni custodia física. Mejoras se diseñarán únicamente en candidato separado; 139/F19 y demás bloqueos subsisten. No activar correlativos, realizar migración principal, limpiar residuos reales, fusionar ni publicar.
+
+Próxima P8.4: recuperación transaccional y marcadores, tras contrastar el resultado de P8.3.

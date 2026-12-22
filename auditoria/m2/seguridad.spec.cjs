@@ -2923,3 +2923,156 @@ test('M2 P8.2.2 recordatorio y fecha de generación no prueban guardado físico;
   console.log('P82_GENERATION_CUSTODY '+JSON.stringify({reminder,failedAttempts:6,simulatedAnchorWithoutDownload:2,successfulGenerationRecords:2,physicalDownloadEvents:downloads,ordinaryUnicodeShortAccepted:true,ordinaryOver128Accepted:true,inventoryExceptGenerationDateExact:true,restore:false}));
  }finally{await page.evaluate(()=>{HTMLAnchorElement.prototype.click=window.__p82OriginalAnchorClick;delete window.__p82OriginalAnchorClick;delete window.__p82Interceptions});page.off('dialog',auth);page.off('download',onDownload)}
 });
+
+/* P8.3 — ordinary verification/preflight routes only; isolated diagnostics, no applied restore. */
+async function p83Fixture(page,rows,tag){
+ return page.evaluate(({rows,tag})=>{
+  const c=document.createElement('canvas');c.width=tag==='vigente'?12:13;c.height=9;const ctx=c.getContext('2d');
+  ctx.fillStyle=tag==='vigente'?'#17655a':'#a13d58';ctx.fillRect(0,0,c.width,c.height);const logo=c.toDataURL('image/png');
+  ctx.fillStyle='#355198';ctx.fillRect(0,0,c.width,c.height);const image=c.toDataURL('image/png');
+  const config={...Object.fromEntries(configKeys.map(k=>[k,'P83 INSTITUCION FICTICIA '+tag+' '+k])),logo,letterhead:true};
+  const photo={recordId:rows.find(r=>Object.hasOwn(sacramentNames,r.sacrament)).id,items:[{id:'p83-foto-'+tag,kind:photoKinds[0],data:image,created:'2026-01-01T12:00:00.000Z'}],removed:[{id:'p83-baja-'+tag,kind:photoKinds[1],reason:'P83 MOTIVO FICTICIO '+tag,date:'2026-01-02T12:00:00.000Z'}]};
+  return {version:1,created:'2026-01-03T12:00:00.000Z',rows,config,photos:[photo]};
+ },{rows,tag});
+}
+async function p83Encode(page,cases,p){
+ return page.evaluate(async({cases,p})=>{
+  const out=[];
+  for(const {name,data} of cases){
+   const salt=crypto.getRandomValues(new Uint8Array(16)),key=await derive(p,salt),iv=crypto.getRandomValues(new Uint8Array(12));
+   const ct=await m2EncryptJSON({name:'AES-GCM',iv,additionalData:enc.encode(backupFormat)},key,data);
+   const json=JSON.stringify({format:backupFormat,salt:b64(salt),iv:b64(iv),ciphertext:b64(new Uint8Array(ct))});
+   const id=crypto.randomUUID(),parts=[JSON.stringify({format:blockFormat,salt:b64(salt),id})+'\n'];
+   const blocks=[{type:'meta',data:{version:data.version,created:data.created,config:data.config}},...data.rows.map(data=>({type:'row',data})),...data.photos.map(data=>({type:'photo',data}))];blocks.push({type:'end',data:blocks.length});
+   for(const [n,block] of blocks.entries()){
+    const iv=crypto.getRandomValues(new Uint8Array(12)),ct=await m2EncryptJSON({name:'AES-GCM',iv,additionalData:enc.encode(id+':'+n)},key,block);
+    parts.push(JSON.stringify({iv:b64(iv),ct:b64(new Uint8Array(ct))})+'\n');
+   }
+   out.push({name,json,pdoc:parts.join('')});
+  }
+  return out;
+ },{cases,p});
+}
+test('M2 P8.3.1 verificación UI JSON/PDOC: rechazos estructurales y autenticación, diagnóstico de anomalías aceptadas sin aplicar',async({page})=>{
+ test.setTimeout(90000);
+ await p71Start(page);await page.evaluate(rows=>persistRows(rows),[p72Fixtures()[23]]);
+ await p63Load(page);await p72Load(page);await p64Nav(page,'settings');
+ const payload=await p83Fixture(page,[p72Fixtures()[0],p75History().latest[0]],'entrante'),cases=[{name:'valid',data:payload}];
+ const variant=(name,change)=>{const data=structuredClone(payload);change(data);cases.push({name,data})};
+ variant('version',d=>d.version=2);
+ variant('duplicate-row',d=>d.rows.push(structuredClone(d.rows[0])));
+ variant('unknown-model',d=>d.rows[0].sacrament='p83-desconocido');
+ variant('orphan-photo',d=>d.photos[0].recordId='p83-otro');
+ variant('admin-photo',d=>d.photos[0].recordId=d.rows[1].id);
+ variant('duplicate-photo-id',d=>d.photos[0].items.push(structuredClone(d.photos[0].items[0])));
+ variant('revision-association',d=>d.rows[1].revisions[0].before.id='p83-otro');
+ variant('expedition-association',d=>d.rows[1].expeditions[0].recordId='p83-otro');
+ variant('institution-type',d=>d.config.parish=123);
+ variant('authenticated-anomalies',d=>{
+  d.rows[0].person='';
+  d.rows[1].revisions[0].before.letterBody=123;
+  d.photos[0].items[0].data='data:image/png;base64,AA==';
+  d.config.logo='data:image/png;base64,AA==';d.config.letterhead='P83 TIPO INSTITUCIONAL FICTICIO';
+ });
+ const files=await p83Encode(page,cases,p71Backup),flip=s=>{const b=Buffer.from(s,'base64');b[0]^=1;return b.toString('base64')};
+ const j=JSON.parse(files[0].json);j.ciphertext=flip(j.ciphertext);
+ const blocks=files[0].pdoc.trimEnd().split('\n').map(JSON.parse);blocks[1].ct=flip(blocks[1].ct);
+ files.splice(1,0,{name:'ciphertext-changed',json:JSON.stringify(j),pdoc:blocks.map(x=>JSON.stringify(x)).join('\n')+'\n'});
+ const baseline=await e01Inventory(page),result=[];
+ let dialogs=0,downloads=0;const auth=d=>{dialogs++;return d.dismiss()},download=()=>downloads++;
+ page.on('dialog',auth);page.on('download',download);
+ try{
+  for(const f of files)for(const format of ['json','pdoc']){
+   await page.locator('#backupFile').setInputFiles({name:'p83-ficticio.'+format,mimeType:'application/octet-stream',buffer:Buffer.from(f[format])});
+   await expect(page.locator('#backupRestore')).toBeDisabled();
+   await page.locator('#restorePass').fill(p71Backup);await page.evaluate(()=>$('backupVerify').onclick());
+   const shouldAccept=['valid','authenticated-anomalies'].includes(f.name);
+   const state=await page.evaluate(()=>({accepted:!!verified,disabled:$('backupRestore').disabled,message:$('backupStatus').textContent}));
+   expect({accepted:state.accepted,disabled:state.disabled},f.name+'/'+format).toEqual({accepted:shouldAccept,disabled:!shouldAccept});
+   if(!shouldAccept){
+    expect(state.message).not.toContain('Respaldo válido');
+    expect(state.message).not.toContain('P83 INSTITUCION FICTICIA');
+    if(f.name==='ciphertext-changed'){
+     // The ordinary handler must also refuse direct invocation without a verification object.
+     await page.evaluate(()=>$('backupRestore').onclick());expect(await page.evaluate(()=>verified)).toBeNull();await expect(page.locator('#backupRestore')).toBeDisabled();
+    }
+   }else{
+    expect(state.message).toContain('Respaldo válido');
+    expect(await page.evaluate(()=>verified.data)).toEqual(cases.find(c=>c.name===f.name).data);
+    if(f.name==='authenticated-anomalies'){
+     const diagnostic=await page.evaluate(async asOf=>{
+      const d=verified.data,original=JSON.stringify(d),rowCodes=P72DocumentLab.diagnose(d.rows,asOf);
+      const imageCode=async raw=>{try{await P63PhotoLab.inspect(raw);return 'eligible-fixture'}catch(e){return e.message}};
+      const report={docRequired:rowCodes[0].issues.includes('current:person:required'),historicalType:rowCodes[1].issues.includes('revision[0].before:letterBody:type'),photo:await imageCode(d.photos[0].items[0].data),logo:await imageCode(d.config.logo),letterheadType:typeof d.config.letterhead==='boolean',exact:original===JSON.stringify(d)};
+      return report;
+     },p72AsOf);
+     expect(diagnostic).toEqual({docRequired:true,historicalType:true,photo:'signature',logo:'signature',letterheadType:false,exact:true});
+    }
+   }
+   await expect(page.locator('#restorePass')).toHaveValue('');
+   result.push({case:f.name,format,accepted:state.accepted});
+  }
+  await page.locator('#backupFile').setInputFiles([]);await expect(page.locator('#backupRestore')).toBeDisabled();
+  expect(dialogs).toBe(0);expect(downloads).toBe(0);expect(await e01Inventory(page)).toEqual(baseline);
+  console.log('P83_VERIFICATION_GATE '+JSON.stringify({cases:result,accepted:result.filter(x=>x.accepted).length,rejected:result.filter(x=>!x.accepted).length,isolatedDiagnostics:['required-field','historical-type','photo-signature','logo-signature','letterhead-type'],unchanged:true,restore:false}));
+ }finally{page.off('dialog',auth);page.off('download',download)}
+});
+
+test('M2 P8.3.2 preflight de restauración PDOC: maestra vigente, cancelación preventiva y copia JSON exacta del origen antes de confirmar',async({page})=>{
+ test.setTimeout(90000);
+ await p71Start(page);
+ const current=await p83Fixture(page,[p72Fixtures()[0],p75History().latest[0]],'vigente');
+ const incoming=await p83Fixture(page,[p72Fixtures()[1],p72Fixtures()[23]],'entrante');
+ const activeMaster=p71Password,copyPassword='P83 RESPALDO FICTICIO ENTRANTE',preventivePassword='P83 RESPALDO FICTICIO PREVENTIVO';
+ await page.evaluate(async d=>{localStorage.setItem(configId,JSON.stringify(d.config));reloadInstitution();await persistRows(d.rows);for(const x of d.photos)await photoWrite(x.recordId,x,null)},current);
+ const [source]=await p83Encode(page,[{name:'incoming',data:incoming}],copyPassword);
+ await e01Inventory(page);await p64Nav(page,'settings');
+ await page.locator('#backupFile').setInputFiles({name:'p83-entrante.pdoc',mimeType:'application/octet-stream',buffer:Buffer.from(source.pdoc)});
+ await page.locator('#restorePass').fill(copyPassword);await page.evaluate(()=>$('backupVerify').onclick());await expect(page.locator('#backupRestore')).toBeEnabled();
+ expect(await page.evaluate(()=>verified.data)).toEqual(incoming);
+ const baseline=await e01Inventory(page);
+ // Safety sentinels only in this isolated browser: never allow the destructive stage to run.
+ await page.evaluate(()=>{
+  window.__p83Calls={seal:0,photo:0,commit:0};
+  window.__p83Originals={seal,photoStageRestore,storagePut};
+  seal=async()=>{window.__p83Calls.seal++;throw Error('P83 STAGING PROHIBITED')};
+  photoStageRestore=async()=>{window.__p83Calls.photo++;throw Error('P83 PHOTO STAGING PROHIBITED')};
+  storagePut=async()=>{window.__p83Calls.commit++;throw Error('P83 COMMIT PROHIBITED')};
+ });
+ let mode='wrong-active',events=[],downloads=0;
+ const handler=d=>{
+  const m=d.message();
+  if(d.type()==='confirm'){if(m.includes('Comprueba que guardaste')){events.push('final');return d.dismiss()}events.push('initial');return d.accept()}
+  if(m.includes('Confirma la contraseña de acceso')){events.push('active');return d.accept(mode==='wrong-active'?copyPassword:activeMaster)}
+  if(m.includes('Repite la contraseña preventiva')){events.push('repeat');return d.accept(mode==='mismatch'?'P83 OTRA CONTRASEÑA FICTICIA':preventivePassword)}
+  if(m.includes('respaldo preventivo')){events.push('preventive');return mode==='cancel-preventive'?d.dismiss():d.accept(mode==='short'?'corta':preventivePassword)}
+  events.push('unexpected');return d.dismiss();
+ };
+ const onDownload=()=>downloads++;
+ page.on('dialog',handler);page.on('download',onDownload);
+ try{
+  const run=async()=>{events=[];await page.evaluate(()=>$('backupRestore').onclick());await expect.poll(()=>page.evaluate(()=>busy)).toBe(false)};
+  for(const [scenario,expected] of [
+   ['wrong-active',['initial','active']],
+   ['cancel-preventive',['initial','active','preventive']],
+   ['short',['initial','active','preventive']],
+   ['mismatch',['initial','active','preventive','repeat']]
+  ]){
+   mode=scenario;await run();expect(events).toEqual(expected);expect(downloads).toBe(0);
+   expect(await e01Inventory(page)).toEqual(baseline);await expect(page.locator('#backupRestore')).toBeEnabled();
+   expect(await page.evaluate(()=>window.__p83Calls)).toEqual({seal:0,photo:0,commit:0});
+  }
+  mode='final-cancel';const pending=page.waitForEvent('download');await run();const file=await pending;
+  expect(events).toEqual(['initial','active','preventive','repeat','final']);expect(downloads).toBe(1);
+  expect(await file.failure()).toBeNull();expect(file.suggestedFilename()).toMatch(/^ParroDoc-respaldo-.*\.json$/);
+  const raw=require('node:fs').readFileSync(await file.path(),'utf8');
+  const proof=await page.evaluate(async({raw,copyPassword,preventivePassword,activeMaster})=>{
+   const d=await readBackup(raw,preventivePassword),denied=async p=>{try{await readBackup(raw,p);return false}catch{return true}};
+   return {rows:d.rows,photos:d.photos,config:d.config,rejectIncoming:await denied(copyPassword),rejectMaster:await denied(activeMaster)};
+  },{raw,copyPassword,preventivePassword,activeMaster});
+  expect(proof).toEqual({rows:current.rows,photos:current.photos,config:current.config,rejectIncoming:true,rejectMaster:true});
+  expect(await page.evaluate(()=>verified.data)).toEqual(incoming);
+  expect(await page.evaluate(()=>window.__p83Calls)).toEqual({seal:0,photo:0,commit:0});expect(await e01Inventory(page)).toEqual(baseline);
+  console.log('P83_PREVENTIVE_GATE '+JSON.stringify({wrongActiveCredentialDenied:true,preventiveCancelled:true,shortDenied:true,mismatchDenied:true,confirmedPreventiveDownloadInCI:true,preventiveExactCurrent:true,distinctIncoming:true,wrongCredentialsRejected:2,finalConfirmationDeclined:true,stagingCalls:0,commitCalls:0,inventoryExact:true,restore:false}));
+ }finally{page.off('dialog',handler);page.off('download',onDownload);await page.evaluate(()=>{({seal,photoStageRestore,storagePut}=window.__p83Originals);delete window.__p83Originals;delete window.__p83Calls})}
+});
