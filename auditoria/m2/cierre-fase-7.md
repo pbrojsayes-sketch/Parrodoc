@@ -91,3 +91,10 @@ Doble frente **seguridad de respaldos y restauración**. Reutilizar E02/E03/E06,
 | P8.6 | 161–180 | Dictamen individual, puertas, comparación congelada y recomendación siguiente. |
 
 No requiere nueva campaña manual de P7.6. El CI del commit de documentación se ejecutará automáticamente; no se acredita antes de leer logs. **Se solicita aceptación expresa del cierre condicionado antes de abrir fase 8.** Sin datos reales, limpieza, migración principal, activación funcional, correlativos, fusión o publicación.
+
+
+## 5. Aceptación expresa y apertura de fase 8
+
+22/12/2026, El Salvador. Titular: «Acepto el cierre condicionado de la fase 7. Continuemos con la fase 8.»
+
+Regresión del cierre documental P7.6, commit `901ce07bf47e886a55743f2f01ad9213aa87dab4`: [CI 51111361549](https://github.com/pbrojsayes-sketch/Parrodoc/actions/runs/51111361549), job 157832265362, resultado satisfactorio leído en registro: 68 pruebas de lógica, 144 de formularios y 240 Playwright (452/452). No nuevas pruebas físicas. Se acepta el dictamen sin eliminar condiciones ni bloqueos, y se autoriza abrir exclusivamente la auditoría de fase 8 de acuerdo con el plan de §4. No autoriza modificar candidatos funcionales, operar con datos reales, integrar, migrar, limpiar, activar, fusionar ni publicar.

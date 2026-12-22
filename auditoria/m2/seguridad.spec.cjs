@@ -2715,3 +2715,106 @@ test('M2 P7.5.3 JSON y PDOC históricos: alteración y truncamiento rechazados, 
  expect(await p64Persistent(page)).toEqual(latest);expect(await e01Inventory(page)).toEqual(baseline);
  console.log('P75_HISTORICAL_BACKUP_INTEGRITY '+JSON.stringify({jsonRejected:2,pdocRejected:5,oldExact:true,latestExact:true,restore:false,inventoryExact:true}));
 });
+
+/* P8.1 — characterize the existing V2 backup contract, never apply an imported archive. */
+test('M2 P8.1.1 copia mixta de 24 modelos: JSON y PDOC exactos, originales e historiales, sin miniaturas derivadas',async({page})=>{
+ test.setTimeout(90000);
+ const latest=p75History().latest,rows=p72Fixtures().map(r=>latest.find(x=>x.id===r.id)||r);
+ await p71Start(page);
+ const fixture=await page.evaluate(async rows=>{
+  const png=(w,h,color)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const ctx=c.getContext('2d');ctx.fillStyle=color;ctx.fillRect(0,0,w,h);return c.toDataURL('image/png')};
+  const config={...Object.fromEntries(configKeys.map(k=>[k,'P81 INSTITUCION VIGENTE FICTICIA '+k])),logo:png(8,8,'#17655a'),letterhead:false};
+  const past={...Object.fromEntries(configKeys.map(k=>[k,'P81 INSTITUCION HISTORICA FICTICIA '+k])),logo:png(9,9,'#661755'),letterhead:true};
+  const row=rows.find(r=>r.sacrament==='baptism'),old={...row,person:'P81 FICTICIO BAUTISMO ANTERIOR'},at='2026-01-02T12:00:00.000Z';
+  row.revisions=[{kind:sacRevKinds[0],reason:'P81 MOTIVO SACRAMENTAL FICTICIO',at,before:old}];
+  row.expeditions=[{id:'p81-exp-sac',recordId:row.id,model:'baptism',version:1,date:'2026-01-01',at,status:'issued',data:{...old,issueDate:'2026-01-01'},institution:past,format:'letter-v1',tree:['P81 COPIA SACRAMENTAL FICTICIA '+old.person]}];
+  localStorage.setItem(configId,JSON.stringify(config));reloadInstitution();await persistRows(rows);
+  const item=(id,kind,data)=>({id,kind,data,created:at}),removed=(id)=>({id,kind:photoKinds[0],reason:'P81 RETIRO FOTOGRAFICO FICTICIO '+id,date:at});
+  const photos=[
+   {recordId:row.id,items:[item('p81-p1',photoKinds[0],png(12,12,'#d14430')),item('p81-p2',photoKinds[1],png(13,13,'#3044d1'))],removed:[removed('p81-r1')]},
+   {recordId:rows.find(r=>r.sacrament==='confirmation').id,items:[],removed:[removed('p81-r2')]},
+   {recordId:rows.find(r=>r.sacrament==='communion').id,items:[item('p81-p3',photoKinds[2],png(14,14,'#44d130'))],removed:[]}
+  ];
+  for(const x of photos)await photoWrite(x.recordId,x,null);
+  const mini=await miniRead(row.id);
+  return {rows,config,photos,mini,photoExported:await photoExport()};
+ },rows);
+ expect(fixture.rows).toHaveLength(24);expect(fixture.photoExported).toEqual(fixture.photos);expect(fixture.mini.count).toBe(2);
+ expect(fixture.mini.items[0].data).toMatch(/^data:image\/jpeg;base64,/);
+ const baseline=await e01Inventory(page);
+ expect(baseline.entries.some(([k])=>String(k).startsWith('thumb:'))).toBe(true);
+ const proof=await page.evaluate(async p=>{
+  const json=await makeBackup(p),blob=await blockEncode(p),pdoc=await blob.text(),j=JSON.parse(json),[header,...blocks]=pdoc.trimEnd().split('\n').map(JSON.parse),key=await derive(p,bytes(header.salt)),decoded=[];
+  for(const [n,o] of blocks.entries())decoded.push(await m2DecryptJSON({name:'AES-GCM',iv:bytes(o.iv),additionalData:enc.encode(header.id+':'+n)},key,bytes(o.ct)));
+  return {raw:[json,pdoc],jsonKeys:Object.keys(j).sort(),headerKeys:Object.keys(header).sort(),blockKeys:blocks.map(o=>Object.keys(o).sort()),decoded,values:[await readBackup(json,p),await readBackupFile(new Blob([json]),p),await blockRead(blob,p),await readBackupFile(blob,p)]};
+ },p71Backup);
+ expect(proof.jsonKeys).toEqual(['ciphertext','format','iv','salt']);expect(proof.headerKeys).toEqual(['format','id','salt']);
+ expect(proof.blockKeys).toEqual(Array.from({length:29},()=>['ct','iv']));
+ for(const data of proof.values){expect(Object.keys(data).sort()).toEqual(['config','created','photos','rows','version']);expect(Number.isFinite(Date.parse(data.created))).toBe(true);expect(data).toEqual({version:1,created:data.created,rows:fixture.rows,config:fixture.config,photos:fixture.photos})}
+ const blocks=[{type:'meta',data:{version:1,created:proof.values[2].created,config:fixture.config}}];
+ for(const row of fixture.rows){blocks.push({type:'row',data:row});const photo=fixture.photos.find(x=>x.recordId===row.id);if(photo)blocks.push({type:'photo',data:photo})}
+ blocks.push({type:'end',data:blocks.length});expect(proof.decoded).toEqual(blocks);
+ const markers=[p71Password,p71Backup,...fixture.rows.map(r=>r.person),...Object.values(fixture.config).filter(v=>typeof v==='string'),...fixture.photos.flatMap(x=>[...x.items.map(i=>i.data),...x.removed.map(i=>i.reason)]),'P81 INSTITUCION HISTORICA FICTICIA','P81 FICTICIO BAUTISMO ANTERIOR','P81 MOTIVO SACRAMENTAL FICTICIO','P74 COPIA FICTICIA',p74Who,p74Notes2].filter(Boolean);
+ for(const raw of proof.raw)for(const marker of markers)expect(raw).not.toContain(marker);
+ for(const data of proof.values)expect(JSON.stringify(data)).not.toContain(fixture.mini.items[0].data);
+ expect(await e01Inventory(page)).toEqual(baseline);expect(await p64Persistent(page)).toEqual(fixture.rows);
+ console.log('P81_MIXED_BACKUP_EVIDENCE '+JSON.stringify({models:24,sacramental:4,administrative:20,photoAssociations:3,originals:3,removalEntries:2,encryptedBlocks:29,revisions:2,expeditions:4,derivedThumbnailExcluded:true,readers:4,inventoryExact:true,restore:false}));
+});
+
+test('M2 P8.1.2 envolturas públicas y detección por contenido: extras ignorados y sensibilidad del despachador PDOC',async({page})=>{
+ await p71Start(page);await page.evaluate(rows=>persistRows(rows),[p72Fixtures()[9]]);
+ const baseline=await e01Inventory(page);
+ const proof=await page.evaluate(async p=>{
+  const json=await makeBackup(p),pdoc=await (await blockEncode(p)).text(),j=JSON.parse(json),parts=pdoc.trimEnd().split('\n').map(JSON.parse),pack=a=>new Blob([a.map(x=>JSON.stringify(x)).join('\n')+'\n']);
+  const validJ=await readBackup(json,p),validP=await blockRead(new Blob([pdoc]),p),marker='P81 EXTRA PUBLICO FICTICIO',extra=structuredClone(parts);
+  extra[0].extra=marker;extra[1].extra=marker;
+  const spaced=new Blob([JSON.stringify(parts[0]).replace('"format":','"format": ')+'\n'+parts.slice(1).map(x=>JSON.stringify(x)).join('\n')+'\n']);
+  const attempt=async(fn,expected)=>{try{return JSON.stringify(await fn())===JSON.stringify(expected)?'accepted-exact':'changed'}catch{return 'rejected'}};
+  return {jsonOtherSuffix:await attempt(()=>readBackupFile(new File([json],'fiction.pdoc'),p),validJ),pdocOtherSuffix:await attempt(()=>readBackupFile(new File([pdoc],'fiction.json'),p),validP),jsonExtra:await attempt(()=>readBackup(JSON.stringify({...j,extra:marker}),p),validJ),pdocExtra:await attempt(()=>blockRead(pack(extra),p),validP),pdocWhitespaceDirect:await attempt(()=>blockRead(spaced,p),validP),pdocWhitespaceDispatch:await attempt(()=>readBackupFile(spaced,p),validP)};
+ },p71Backup);
+ expect(proof).toEqual({jsonOtherSuffix:'accepted-exact',pdocOtherSuffix:'accepted-exact',jsonExtra:'accepted-exact',pdocExtra:'accepted-exact',pdocWhitespaceDirect:'accepted-exact',pdocWhitespaceDispatch:'rejected'});
+ expect(await e01Inventory(page)).toEqual(baseline);
+ console.log('P81_ENVELOPE_CHARACTERIZATION '+JSON.stringify({...proof,restore:false,inventoryExact:true}));
+});
+
+test('M2 P8.1.3 metadatos autenticados y esquema de configuración: diferencias caracterizadas sin restaurar',async({page})=>{
+ test.setTimeout(90000);
+ await p71Start(page);
+ const baseline=await e01Inventory(page);
+ const proof=await page.evaluate(async({p,row})=>{
+  const created='2026-01-01T12:00:00.000Z',config={...Object.fromEntries(configKeys.map(k=>[k,'P81 FICTICIO '+k])),logo:'',letterhead:true},base={version:1,created,rows:[row],config,photos:[]};
+  const absent=(o,k)=>{const v={...o};delete v[k];return v},A='accepted-exact',R='rejected',E='accepted-empty-photos';
+  const cases=[
+   ['valid',base,A,A],
+   ['version-other',{...base,version:2},R,R],
+   ['created-invalid',{...base,created:'fecha-ficticia-invalida'},A,R],
+   ['created-absent',absent(base,'created'),A,R],
+   ['photos-absent',absent(base,'photos'),A,E],
+   ['extra-root',{...base,extra:'P81 FICTICIO'},A,R,{extra:'P81 FICTICIO'}],
+   ['extra-row',{...base,rows:[{...row,extra:'P81 FICTICIO'}]},A,A],
+   ['config-null',{...base,config:null},A,A],
+   ['config-partial',{...base,config:{logo:'',letterhead:true}},A,A],
+   ['config-type',{...base,config:{...config,parish:123}},R,R],
+   ['logo-absent',{...base,config:absent(config,'logo')},R,R],
+   ['logo-external',{...base,config:{...config,logo:'https://invalid.example/ficticio.png'}},R,R],
+   ['logo-undecodable',{...base,config:{...config,logo:'data:image/png;base64,AA=='}},A,A],
+   ['letterhead-type',{...base,config:{...config,letterhead:'P81 FICTICIO'}},A,A],
+   ['config-extra',{...base,config:{...config,extra:'P81 FICTICIO'}},A,A]
+  ];
+  const canonical=o=>JSON.stringify(o,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
+  const result=[];
+  for(const [name,d,expectJ,expectP,extra] of cases){
+   const salt=crypto.getRandomValues(new Uint8Array(16)),key=await derive(p,salt),iv=crypto.getRandomValues(new Uint8Array(12)),ct=await m2EncryptJSON({name:'AES-GCM',iv,additionalData:enc.encode(backupFormat)},key,d);
+   const j=JSON.stringify({format:backupFormat,salt:b64(salt),iv:b64(iv),ciphertext:b64(new Uint8Array(ct))});
+   const id=crypto.randomUUID(),parts=[JSON.stringify({format:blockFormat,salt:b64(salt),id})+'\n'];
+   const list=[{type:'meta',data:{version:d.version,created:d.created,config:d.config,...extra}},...d.rows.map(data=>({type:'row',data})),...(d.photos||[]).map(data=>({type:'photo',data}))];list.push({type:'end',data:list.length});
+   for(const [n,b] of list.entries()){const v=crypto.getRandomValues(new Uint8Array(12)),c=await m2EncryptJSON({name:'AES-GCM',iv:v,additionalData:enc.encode(id+':'+n)},key,b);parts.push(JSON.stringify({iv:b64(v),ct:b64(new Uint8Array(c))})+'\n')}
+   const attempt=async(fn,expected,tag=A)=>{try{return canonical(await fn())===canonical(expected)?tag:'changed'}catch{return R}};
+   result.push({name,json:await attempt(()=>readBackup(j,p),d),pdoc:await attempt(()=>blockRead(new Blob(parts),p),{...d,photos:d.photos||[]},d.photos===undefined?E:A),expected:[expectJ,expectP]});
+  }
+  return result;
+ },{p:p71Backup,row:p72Fixtures()[9]});
+ expect(proof).toHaveLength(15);for(const c of proof)expect([c.json,c.pdoc],c.name).toEqual(c.expected);
+ expect(await e01Inventory(page)).toEqual(baseline);
+ console.log('P81_AUTHENTICATED_SCHEMA_CHARACTERIZATION '+JSON.stringify({cases:proof.map(({name,json,pdoc})=>({name,json,pdoc})),inventoryExact:true,restore:false}));
+});
