@@ -166,3 +166,29 @@ Ejecución prevista: 68 lógica + 144 formularios + 250 navegador/ensayos Playwr
 Preferir candidato que reúna estado canónico, configuración, inventario/manifestación de fotos y metadatos transaccionales bajo un estado autenticado y una sola decisión de commit. El candidato experimental E05 ya usa snapshot de seis dominios; E06 verifica procedencia y abortos/reapertura en prototipo aislado de cuatro dominios. Consultar sus límites antes de extrapolar. Para cualquier almacenamiento transitorio remanente: distinguir presencia real y tipo, validar esquema y asociación exacta del origen y destino, autenticar operación y configuración junto con referencia/revisión, exigir guardia de sesión/generación y diagnóstico de contenido, conservar estado y detenerse ante duda, no aplicar ni consumir automáticamente un marcador legado sin autenticación propia. Referencia coincidente y autenticación de un contenedor no son por sí solas evidencia de frescura (P7.5) o autorización de restauración. No sustituir V2 ni crear un nuevo protocolo de producción mediante este diagnóstico. No modificar los cinco candidatos congelados, datos reales, limpieza, correlativos, migración principal, fusión ni publicación.
 
 Próxima P8.5: interrupción y concurrencia, tras comprobar P8.4.
+
+
+### Resultado P8.4 contrastado con CI (23/12/2026)
+
+Commit a0c3c47a499439475d28e21da6ab514760b0b910, [CI 51118559626](https://github.com/pbrojsayes-sketch/Parrodoc/actions/runs/51118559626), job 157857726387: success; 68 lógica + 144 formularios + 250 navegador/ensayos Playwright = **462/462**. P8.4.1–3 PASS (481/582/125 ms).
+- P84_CROSS_STORE_RECOVERY: al abortar la transacción IndexedDB después de aplicar configuración, persisten marcador y archivo canónico; arranque bloqueado, aunque el mensaje afirma que no se modificaron datos. Se sobreescribe una configuración divergente en reintento; retirada del marcador en reintento sin fallo y reapertura exacta de filas, fotos y configuración. No es una transacción atómica entre ambos almacenes.
+- P84_ATYPICAL_MARKERS: cuatro valores falsy presentes (false, 0, cadena vacía, null) fueron ignorados en lectura y escritura de mismo estado, conservando el marcador; true y array rechazados. Una cadena de configuración no JSON con referencia canónica coincidente fue aplicada antes de autenticación y se consumió el marcador. Filas legibles, análisis de almacenamiento rechazado.
+- P84_ISOLATED_MARKER_DIAGNOSTIC: 22 casos, 15 reject, 6 needs-review, 1 ausencia; ninguna aplicación permitida, entrada inalterada. Sin integración. PASS acredita observaciones, no seguridad del marcador legado. Mantener 177/178 condicionados a resolución de hallazgos y dictamen P8.6.
+
+## 6. P8.5 — Restauración repetida, concurrencia e interrupciones
+
+| Número | Requisito literal |
+|---|---|
+| 179 | Comprobar recuperación repetida, concurrencia e interrupciones. |
+| 180 | Garantizar que una restauración fallida no exponga datos ni destruya el archivo válido. |
+
+### Pruebas nuevas y alcance
+
+Se reutiliza prueba anterior de rechazo estructural y autorización previa (P8.3), recuperación entre almacenes (P8.4) y guardas anteriores E03/C04. Las dos pruebas nuevas invocan manejadores ordinarios con respaldos autenticados, en orígenes/perfiles descartables de CI, jamás sobre archivo parroquial habitual. No se usa una verificación simulada. Semilla y revisión concurrente se preparan con las funciones de persistencia; las interrupciones son inyecciones reproducibles, no cortes de suministro reales.
+
+- P8.5.1 — PDOC entrante con dos fotografías vinculadas: descargar preventivo JSON del archivo vigente (partida, historial administrativo, foto/baja, miniatura y configuración), introducir fallo sintético desconocido en segunda escritura fotográfica tras primera etapa real. Contrastar inventario exacto del archivo válido, ausencia de marcador, conservación de una etapa cifrada y no exposición del dato fotográfico ni motivo en esa entrada o del mensaje privado de fallo en estado/consola/error. Reabrir, verificar de nuevo e intentar restaurar sin inyección: comprobar nuevo conjunto, filas, fotos, bajas y configuración exactas, legibilidad de ambas copias preventivas y conservación de residuos anteriores. No limpiar residuos; registrar que la etapa abandonada permanece y que la comprobación de cadenas no demuestra ausencia de datos en cualquier canal.
+- P8.5.2 — Dos pestañas de mismo origen con JSON y PDOC diferentes, verificadas sobre el mismo vigente. Pausar A después de su etapa fotográfica real; B intenta restaurar y debe ser denegada antes de autorización o descarga por exclusión crítica. Después B realiza una revisión documental ficticia mediante persistRows (no interfaz de edición); al reanudar A debe rechazarse su snapshot obsoleto sin sobrescribir el ganador. B intenta con verificación antigua, debe denegarse antes de diálogo; reverifica, autoriza y restaura PDOC. Comparar el preventivo con el ganador concurrente, reapertura exacta de B, bloqueo de A y preservación de residuos cifrados. Inspeccionar ausencia de marcador pendiente tras éxito.
+
+Ejecución prevista: 68 lógica + 144 formularios + 252 navegador/ensayos Playwright = 464. Sintaxis de las pruebas nuevas comprobada localmente; aún no contrastadas en CI. Los resultados satisfactorios tampoco resolverían automáticamente 177/178, la autenticidad/frescura V2, ni F19. La copia preventiva de CI no acredita custodia física por el titular. El diagnóstico de residuos no autoriza su limpieza. No activar correlativos, migración principal, fusión, publicación ni modificar recursos funcionales o candidatos congelados.
+
+Próxima P8.6: contrastar CI de P8.5, actualizar matriz literal 161–180 y emitir dictamen condicionado de cierre, diferenciando evidencia, limitaciones y bloqueos reales antes de fase posterior.

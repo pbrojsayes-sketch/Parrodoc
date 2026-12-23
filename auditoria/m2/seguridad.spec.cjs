@@ -3192,3 +3192,121 @@ test('M2 P8.4.3 diagnóstico aislado conservador: presencia real, forma, referen
  expect(JSON.stringify(reports)).not.toContain('P84 CONFIGURACION PRIVADA FICTICIA');expect(JSON.stringify(reports)).not.toContain(raw);
  console.log('P84_ISOLATED_MARKER_DIAGNOSTIC '+JSON.stringify({cases:reports.length,rejected:reports.filter(x=>x.classification===reject).length,needsReview:reports.filter(x=>x.classification===review).length,absent:1,applyAllowed:0,unchanged:true}));
 });
+
+/* P8.5 — ordinary restore handlers, only on disposable fictional profiles. */
+const p85Copy='P85 RESPALDO FICTICIO ENTRANTE',p85Preventive='P85 RESPALDO FICTICIO PREVENTIVO';
+const p85Payload=d=>({rows:d.rows,photos:d.photos,config:d.config});
+const p85Read=page=>page.evaluate(async()=>({rows:await unseal(await storageGet(),vaultKey),photos:await photoExport(),config:backupConfig()}));
+async function p85Seed(page){
+ await p71Start(page);
+ const data=await p83Fixture(page,[p72Fixtures()[0],p75History().latest[0]],'vigente');
+ await page.evaluate(async d=>{localStorage.setItem(configId,JSON.stringify(d.config));reloadInstitution();await persistRows(d.rows);for(const x of d.photos)await photoWrite(x.recordId,x,null);await miniRead(d.photos[0].recordId)},data);
+ return data;
+}
+async function p85Verify(page,source,format,data){
+ await p64Nav(page,'settings');
+ await page.locator('#backupFile').setInputFiles({name:'p85-ficticio.'+format,mimeType:'application/octet-stream',buffer:Buffer.from(source[format])});
+ await page.locator('#restorePass').fill(p85Copy);await page.evaluate(()=>$('backupVerify').onclick());
+ await expect(page.locator('#backupRestore')).toBeEnabled();expect(await page.evaluate(()=>verified.data)).toEqual(data);
+}
+const p85Authorize=d=>d.type()==='prompt'?d.accept(d.message().includes('Confirma la contraseña de acceso')?p71Password:p85Preventive):d.accept();
+async function p85Download(file,page,expected){
+ expect(await file.failure()).toBeNull();expect(file.suggestedFilename()).toMatch(/^ParroDoc-respaldo-.*\.json$/);
+ const raw=require('node:fs').readFileSync(await file.path(),'utf8');
+ await p85CheckCopy(page,raw,expected);return raw;
+}
+async function p85CheckCopy(page,raw,expected){
+ expect(await page.evaluate(async({raw,p})=>{const d=await readBackup(raw,p);return {rows:d.rows,photos:d.photos,config:d.config}},{raw,p:p85Preventive})).toEqual(p85Payload(expected));
+}
+test('M2 P8.5.1 fallo durante restauración: staging parcial cifrado, copia preventiva, reinicio y reintento exacto',async({page})=>{
+ test.setTimeout(90000);
+ const current=await p85Seed(page);
+ const incoming=await p83Fixture(page,[p72Fixtures()[1],p72Fixtures()[3],p72Fixtures()[23]],'entrante');
+ incoming.photos.push(await page.evaluate(id=>{const c=document.createElement('canvas');c.width=11;c.height=10;c.getContext('2d').fillRect(0,0,c.width,c.height);return {recordId:id,items:[{id:'p85-ficticio-segundo',kind:photoKinds[0],data:c.toDataURL('image/png'),created:'2026-01-01T12:00:00.000Z'}],removed:[]}},incoming.rows[1].id));
+ const [source]=await p83Encode(page,[{name:'incoming',data:incoming}],p85Copy);
+ await p85Verify(page,source,'pdoc',incoming);
+ const before=await e01Inventory(page),oldSet=await page.evaluate(()=>photoSet()),oldObject=Object.fromEntries(before.entries);
+ expect((await page.evaluate(()=>storageAnalyze())).orphans).toEqual([]);
+ await page.evaluate(()=>{
+  const original=photoWrite;window.__p85Calls=0;window.__p85Set=null;
+  photoWrite=async(id,data,expected,set)=>{if(set&&set!==photoSet()){window.__p85Set=set;if(++window.__p85Calls===2)throw Error('P85 PRIVADO FICTICIO FALLO DE STAGING')}return original(id,data,expected,set)};
+ });
+ const diagnostics=[];const capture=m=>diagnostics.push(m.text()),captureError=e=>diagnostics.push(e.message);
+ page.on('console',capture);page.on('pageerror',captureError);page.on('dialog',p85Authorize);
+ try{
+  const pending=page.waitForEvent('download');await page.evaluate(()=>$('backupRestore').onclick());const copy=await pending;
+  const preventiveRaw=await p85Download(copy,page,current);
+  await expect(page.locator('#backupStatus')).toContainText('Operación no completada');await expect(page.locator('#backupStatus')).not.toContainText('P85 PRIVADO FICTICIO');
+  const fault=await page.evaluate(()=>({calls:window.__p85Calls,set:window.__p85Set,active:photoSet()}));
+  expect(fault.calls).toBe(2);expect(fault.set).not.toBe(oldSet);expect(fault.active).toBe(oldSet);
+  const abandoned=fault.set+'|'+incoming.photos[0].recordId,after=await e01Inventory(page),objects=Object.fromEntries(after.entries);
+  expect(after.entries.filter(([k])=>k!==abandoned)).toEqual(before.entries);
+  expect(after.entries.length).toBe(before.entries.length+1);expect(after.local).toEqual(before.local);
+  expect(objects['@restore-config']).toBeUndefined();expect(objects[abandoned]).toBeDefined();
+  expect(objects[abandoned]).not.toContain(incoming.photos[0].items[0].data);expect(objects[abandoned]).not.toContain(incoming.photos[0].removed[0].reason);
+  expect(await page.evaluate(async({id,set})=>{const d=await photoRead(id,set);return {items:d.items,removed:d.removed}},{id:incoming.photos[0].recordId,set:fault.set})).toEqual({items:incoming.photos[0].items,removed:incoming.photos[0].removed});
+  expect(await p85Read(page)).toEqual(p85Payload(current));expect((await page.evaluate(()=>storageAnalyze())).orphans).toEqual([abandoned]);
+  await page.reload();await e01Unlock(page,p71Password);expect(await p85Read(page)).toEqual(p85Payload(current));
+  expect((await e01Inventory(page)).entries).toEqual(after.entries);
+  await p85Verify(page,source,'pdoc',incoming);
+  const pendingRetry=page.waitForEvent('download');await page.evaluate(()=>$('backupRestore').onclick());const retryCopy=await pendingRetry;
+  await expect(page.locator('#gateStatus')).toContainText('Restauración completada');await expect(page.locator('#form')).toBeHidden();
+  await e01Unlock(page,p71Password);await p85Download(retryCopy,page,current);
+  expect(await p85Read(page)).toEqual(p85Payload(incoming));
+  const finalSet=await page.evaluate(()=>photoSet());expect(finalSet).not.toBe(oldSet);expect(finalSet).not.toBe(fault.set);
+  const end=Object.fromEntries((await e01Inventory(page)).entries);
+  expect(end['@restore-config']).toBeUndefined();expect(end[abandoned]).toBe(objects[abandoned]);
+  for(const [k,v] of Object.entries(oldObject))if(k.includes('|'))expect(end[k]).toBe(v);
+  expect((await page.evaluate(()=>storageAnalyze())).orphans).toEqual(expect.arrayContaining([abandoned,oldSet+'|'+current.photos[0].recordId,'thumb:'+oldSet+'|'+current.photos[0].recordId]));
+  await p85CheckCopy(page,preventiveRaw,current);
+  expect(diagnostics.join('\n')).not.toContain('P85 PRIVADO FICTICIO FALLO DE STAGING');
+  console.log('P85_FAILED_RESTORE_RETRY '+JSON.stringify({firstPhotoStaged:true,secondPhotoFailed:true,canonicalConfigAndPreviousPhotosExact:true,stagedCiphertextNotPlainPhotoOrReason:true,genericFailure:true,reopenedOriginalExact:true,preventiveCopies:2,preventiveExactCurrent:true,retryRestoredExact:true,oldAndAbandonedResidueRetained:true,markerAbsent:true,realData:false}));
+ }finally{page.off('console',capture);page.off('pageerror',captureError);page.off('dialog',p85Authorize)}
+});
+test('M2 P8.5.2 restauración concurrente JSON/PDOC: exclusión crítica, cambio legítimo, verificación caducada y reintento',async({page,context})=>{
+ test.setTimeout(90000);
+ const current=await p85Seed(page);
+ const aData=await p83Fixture(page,[p72Fixtures()[1],p72Fixtures()[23]],'entrante-a'),bData=await p83Fixture(page,[p72Fixtures()[3],p72Fixtures()[9]],'entrante-b');
+ const [aSource,bSource]=await p83Encode(page,[{name:'a',data:aData},{name:'b',data:bData}],p85Copy);
+ await p85Verify(page,aSource,'json',aData);
+ const b=await context.newPage();await b.goto('http://127.0.0.1:8765/');await e01Unlock(b,p71Password);await p85Verify(b,bSource,'pdoc',bData);
+ const before=await e01Inventory(b),oldSet=await b.evaluate(()=>photoSet()),oldObject=Object.fromEntries(before.entries);
+ await page.evaluate(()=>{
+  const original=photoStageRestore;window.__p85StageSet=null;window.__p85Release=null;
+  photoStageRestore=async(...args)=>{await original(...args);window.__p85StageSet=args[1];await new Promise(r=>window.__p85Release=r)};
+ });
+ let bPrompts=0,bDownloads=0,allowB=false;
+ const bAuth=d=>{bPrompts++;return allowB?p85Authorize(d):d.dismiss()},bDownload=()=>bDownloads++;
+ page.on('dialog',p85Authorize);b.on('dialog',bAuth);b.on('download',bDownload);
+ let aRun=null,staged=null;
+ try{
+  const aPending=page.waitForEvent('download');
+  aRun=page.evaluate(()=>$('backupRestore').onclick());
+  await expect.poll(()=>page.evaluate(()=>!!window.__p85Release)).toBe(true);
+  staged=await page.evaluate(()=>window.__p85StageSet);const aCopy=await aPending;await p85Download(aCopy,b,current);
+  const abandoned=staged+'|'+aData.photos[0].recordId,mid=await e01Inventory(b);
+  expect(mid.entries.filter(([k])=>k!==abandoned)).toEqual(before.entries);expect(mid.entries.length).toBe(before.entries.length+1);expect(mid.local).toEqual(before.local);
+  await b.evaluate(()=>$('backupRestore').onclick());await expect(b.locator('#backupStatus')).toContainText('Otra operación crítica está en curso.');
+  expect(bPrompts).toBe(0);expect(bDownloads).toBe(0);expect(await e01Inventory(b)).toEqual(mid);
+  // Valid ordinary archival revision via the real persistence function, not another critical operation.
+  const changed=structuredClone(current);changed.rows[0].person='P85 CAMBIO CONCURRENTE FICTICIO';
+  await b.evaluate(rows=>persistRows(rows),changed.rows);const winner=await e01Inventory(b);
+  expect(Object.fromEntries(winner.entries)['@vault-v2']).not.toBe(oldObject['@vault-v2']);expect(winner.entries.filter(([k])=>k!=='@vault-v2')).toEqual(mid.entries.filter(([k])=>k!=='@vault-v2'));
+  await page.evaluate(()=>window.__p85Release());await aRun;aRun=null;
+  await expect(page.locator('#backupStatus')).toContainText('Los registros, fotografías o configuración cambiaron');
+  expect(await e01Inventory(b)).toEqual(winner);expect(await p85Read(b)).toEqual(p85Payload(changed));
+  await b.evaluate(()=>$('backupRestore').onclick());await expect(b.locator('#backupStatus')).toContainText('Verifica nuevamente el respaldo');
+  expect(bPrompts).toBe(0);expect(bDownloads).toBe(0);expect(await e01Inventory(b)).toEqual(winner);
+  await p85Verify(b,bSource,'pdoc',bData);allowB=true;
+  const bPending=b.waitForEvent('download');await b.evaluate(()=>$('backupRestore').onclick());const bCopy=await bPending;
+  await expect(b.locator('#gateStatus')).toContainText('Restauración completada');await expect(page.locator('#form')).toBeHidden();
+  expect(bPrompts).toBe(5);expect(bDownloads).toBe(1);
+  await e01Unlock(b,p71Password);await p85Download(bCopy,b,changed);expect(await p85Read(b)).toEqual(p85Payload(bData));
+  const end=Object.fromEntries((await e01Inventory(b)).entries);
+  expect(end['@restore-config']).toBeUndefined();expect(end[abandoned]).toBe(Object.fromEntries(winner.entries)[abandoned]);
+  for(const [k,v] of Object.entries(oldObject))if(k.includes('|'))expect(end[k]).toBe(v);
+  expect(await b.evaluate(()=>photoSet())).not.toBe(staged);expect(await b.evaluate(()=>photoSet())).not.toBe(oldSet);
+  expect((await b.evaluate(()=>storageAnalyze())).orphans).toEqual(expect.arrayContaining([abandoned,oldSet+'|'+current.photos[0].recordId]));
+  console.log('P85_CONCURRENT_RESTORE '+JSON.stringify({criticalSecondRejectedBeforePrompts:true,ordinaryConcurrentRevisionWon:true,firstRestoreRejectedAfterStage:true,staleVerifiedRejectedBeforePrompts:true,preventiveExactConcurrentWinner:true,reverifiedSecondRestoreExact:true,otherTabLocked:true,oldAndAbandonedResidueRetained:true,markerAbsent:true,realData:false}));
+ }finally{if(aRun){await page.evaluate(()=>window.__p85Release?.()).catch(()=>{});await aRun.catch(()=>{})}page.off('dialog',p85Authorize);b.off('dialog',bAuth);b.off('download',bDownload)}
+});
