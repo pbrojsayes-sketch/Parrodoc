@@ -73,3 +73,29 @@ Referencias precisas por función (index.html salvo indicación; el JSON conserv
 P9.1 concluida **como inventario estático**, no prueba de ausencia de XSS ni aprobación de CSP. No actualizar matriz literal; 181–184 se dictaminarán en P9.6 junto a evidencia dinámica. No se solicitaron pruebas manuales. P9.2 debe priorizar caracteres y texto libre (reusar P6.4/P7.1), marcadores sintéticos inocuos, rechazo de atributos/etiquetas/protocolos no permitidos en issueNode y rutas de foto/logo, sin enviar peticiones externas ni usar archivos reales. P9.3 focalizará lectores de respaldos y render de vistas/consultas, con puertas de revisión. P9.4/5 diseñará CSP aislada y verificará compatibilidad; no introducir política en index.html o sw.js congelados, no publicar.
 
 El diagnóstico P84, V2 y demás candidatos permanecen separados. 139,178, F19 y bloqueos previos siguen condicionando toda promoción.
+
+
+### Resultado P9.1 contrastado con CI (24/12/2026)
+
+Commit ef7682a7f46b9c879518b80e378d03afde77775f, [CI 51473491139](https://github.com/pbrojsayes-sketch/Parrodoc/actions/runs/51473491139), job 159068307527, success: 68 lógica + 144 formularios + 252 Playwright = **464/464**. La comprobación local del inventario reproducible verificó 40/40 blobs; la regresión no ejecuta el nuevo escáner automáticamente, y no reemplaza su comprobación local ni prueba ausencia de inyección.
+
+## 2. P9.2 — Entradas especiales, elementos, atributos y protocolos
+
+| Nº | Requisito literal | Foco de la intervención |
+|---|---|---|
+| 185 | Verificar el tratamiento seguro de caracteres especiales. | Reusar P6.4/P7.1; caracteres mixtos, entidades literales, Unicode y salto/espacio internos en dos rutas UI. |
+| 186 | Probar entradas que contengan etiquetas HTML maliciosas. | Marcadores sintéticos inocuos de etiquetas en documento sacramental y carta: comprobar texto en lugar de nodos activos. |
+| 187 | Probar atributos de eventos y scripts maliciosos. | Testigo local que sólo incrementa variable ficticia si se ejecutara; etiquetas/atributos de árbol histórico, estilos inválidos, sin inserción activa ni ejecución intencional. |
+| 188 | Rechazar direcciones y protocolos ejecutables no autorizados. | Contrastar guardas de issueNode y validación directa de logo/foto; no realizar tráfico externo ni leer archivo local. |
+
+### 2.1 Ensayos nuevos (pendientes de CI)
+
+- P9.2.1 (P92_LITERAL_UI): dos altas ficticias por UI ordinaria (una carta y una partida sacramental), texto especial interno con entidades literales, símbolos, diacrítico combinado, emoji, NBSP, espacios y salto de línea, etiquetas span/img/script/svg y atributos de evento con un único testigo local inocuo. Comprobar persistencia exacta de campos, vista previa como texto (no nodos ni atributos de evento) y testigo sin ejecución, tampoco expedición, impresión o descarga. No repetir los 24 modelos de P6.4/P7.1 ni equiparar un testigo a cobertura exhaustiva. Los marcadores no contienen solicitudes de red, exfiltración ni cambios persistentes diferentes del fixture.
+- P9.2.2 (P92_DETACHED_TREE): invocación directa de issueNode en un navegador descartable, sin aplicar un respaldo ni insertar el árbol en la página. Once etiquetas fuera de lista y cinco estilos no permitidos (clave, URL/expresión/import en valor, tipo inválido), nueve fuentes de imagen no autorizadas; una etiqueta válida con campos extra de eventos, atributos, identificación, URL y srcdoc que deben ser ignorados, texto inerte exacto, dos controles positivos de estilo permitido y raster sintético. Se usa un centinela pasivo de asignación src sólo durante la prueba: registra cualquier intento no raster válido y suprime side effects sin lanzar error, para no permitir tráfico externo; el rechazo debe provenir del código V2. Se restaura el descriptor original al terminar. No atribuir seguridad universal de CSS a cinco variantes. Inventario exacto, sin persistir árbol ni abrir documento real.
+- P9.2.3 (P92_PROTOCOL_SCHEMA): invocación directa del validador de respaldo con nueve pares logo/foto de protocolos o tipos/direcciones fuera del contrato (javascript inerte, HTML, SVG, HTTPS/HTTP ficticios, blob, file ficticio, relativa a protocolo y prefijo con espacio). No se carga ni descodifica cada URL, no se selecciona archivo, no se aplica ni restaura. Controles: raster válido y comparación de prefijo con base64 inválido (esperado carácter no permitido rechazado en foto, permitido en logo por prefijo); raster no decodificable (ambos aceptados, brecha ya observada P8.1/P8.3). Verificar entrada e inventario inalterados. Un rechazo del validador estructural no demuestra control integral de protocolos en todas las rutas, ni verificación completa de decodificación. No corregir datos ni promover V2.
+
+Reutilizar el inventario P9.1, las pruebas de literalidad P6.4/P7.1 y diagnóstico P6.3 sin integrar. El escáner de P9.1 sigue fijado a su corte anterior: este commit añade pruebas, no cambia los recursos funcionales inventariados. Las rutas de lectura reales de JSON y PDOC, búsqueda, render histórico y documentos importados se reservan para P9.3 para evitar repetir ensayos. No activar CSP todavía.
+
+Ejecución prevista: 68 lógica + 144 formularios + 255 Playwright = **467**. Sintaxis de los tres ensayos nuevos comprobada localmente con node --check. Navegador integrado pendiente de GitHub Actions; no asumir PASS antes de leer logs. No se solicitó intervención manual. No se altera matriz literal ni condiciones previas de promoción (139,178,F19 y demás bloqueos).
+
+Próxima P9.3: confirmar CI y probar lectores/representación de respaldos autenticados con contenido ficticio, sin restaurar datos reales.

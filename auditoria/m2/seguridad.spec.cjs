@@ -3310,3 +3310,107 @@ test('M2 P8.5.2 restauración concurrente JSON/PDOC: exclusión crítica, cambio
   console.log('P85_CONCURRENT_RESTORE '+JSON.stringify({criticalSecondRejectedBeforePrompts:true,ordinaryConcurrentRevisionWon:true,firstRestoreRejectedAfterStage:true,staleVerifiedRejectedBeforePrompts:true,preventiveExactConcurrentWinner:true,reverifiedSecondRestoreExact:true,otherTabLocked:true,oldAndAbandonedResidueRetained:true,markerAbsent:true,realData:false}));
  }finally{if(aRun){await page.evaluate(()=>window.__p85Release?.()).catch(()=>{});await aRun.catch(()=>{})}page.off('dialog',p85Authorize);b.off('dialog',bAuth);b.off('download',bDownload)}
 });
+
+/* P9.2 — inert synthetic probes in disposable Chromium profiles only.
+ * No real backup import, external requests, printing or execution of user-supplied code.
+ * The sole tripwire merely increments a local test variable if a regression interprets text as markup.
+ */
+const p92Trip='globalThis.__p92Tripwire++';
+const p92Literal='P92 TEXTO FICTICIO & &amp; < > " \' ñ e\u0301 🔐\u00a0interior  doble\n'+
+ '<span data-p92-probe="tag">P92 ETIQUETA</span> '+
+ '<img data-p92-probe="event" src="data:image/png;base64,AA==" onerror="'+p92Trip+'"> '+
+ '<script data-p92-probe="script">'+p92Trip+'</script> '+
+ '<svg data-p92-probe="svg" onload="'+p92Trip+'"></svg>';
+async function p92Paper(page,values){
+ await p64Click(page,'preview');await expect(page.locator('#paper')).toBeVisible();
+ const proof=await page.locator('#paper').evaluate(async p=>{
+  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+  return {text:p.textContent,injected:p.querySelectorAll('[data-p92-probe],script,svg,iframe,object,embed,[onerror],[onload],[onclick]').length,tripwire:globalThis.__p92Tripwire};
+ });
+ for(const value of values)expect(proof.text).toContain(value);
+ expect(proof.injected).toBe(0);expect(proof.tripwire).toBe(0);
+}
+test('M2 P9.2.1 entradas UI: caracteres exactos y markup/eventos/script ficticios inertes en carta y partida',async({page})=>{
+ test.setTimeout(90000);
+ await page.addInitScript(()=>{globalThis.__p92Tripwire=0});
+ const auth=d=>d.type()==='prompt'?d.accept(p71Password):d.accept();page.on('dialog',auth);
+ let downloads=0;const onDownload=()=>downloads++;page.on('download',onDownload);
+ try{
+  await p71Start(page);
+  const letter=p71Fixture(p71Types.find(t=>t.startsWith('letter:')),0);
+  letter.fields.person='P92 DESTINATARIO FICTICIO';letter.fields.letterSubject='P92 ASUNTO & < > " \' ñ e\u0301';
+  letter.fields.letterBody=p92Literal;
+  await p71Fill(page,letter);await p64Click(page,'archiveSave');
+  await expect.poll(()=>page.evaluate(()=>({rows:vaultRows.length,busy}))).toEqual({rows:1,busy:false});
+  const initial=await p64Persistent(page);expect(initial[0]).toMatchObject(p71Expected(letter));
+  await p92Paper(page,[letter.fields.letterSubject,p92Literal]);
+  expect(await p64Persistent(page)).toEqual(initial);
+  await p64Nav(page,'sac');
+  const sac={...p64Rows[0],person:'P92 BAUTISMO FICTICIO',act:'P92 BAUTISMO FICTICIO — '+p92Literal,margin:'P92 MARGEN &amp; < > " \' ñ e\u0301'};
+  await p64Fill(page,sac);await p64Click(page,'archiveSave');
+  await expect.poll(()=>page.evaluate(()=>({rows:vaultRows.length,busy}))).toEqual({rows:2,busy:false});
+  const active=await p64Persistent(page);expect(active[0]).toEqual(initial[0]);expect(active[1]).toMatchObject(sac);
+  await p92Paper(page,[sac.act,sac.margin]);
+  expect(await p64Persistent(page)).toEqual(active);
+  expect(active.every(r=>!r.expeditions?.length)).toBe(true);expect(downloads).toBe(0);
+  console.log('P92_LITERAL_UI '+JSON.stringify({models:2,exactPersisted:true,exactPreviewSubstring:true,markupNodes:0,tripwire:0,issued:false,downloads,realData:false}));
+ }finally{page.off('dialog',auth);page.off('download',onDownload)}
+});
+test('M2 P9.2.2 árbol histórico desconectado: etiquetas, atributos y propiedades URL/CSS no autorizados',async({page})=>{
+ await p71Start(page);const baseline=await e01Inventory(page);
+ const result=await page.evaluate(({literal,trip})=>{
+  globalThis.__p92Tripwire=0;
+  const make=(tag,more={})=>({tag,style:{},children:[],...more}),attempt=fn=>{try{fn();return 'accepted'}catch(e){return e.message}};
+  const tags=['SCRIPT','SVG','IFRAME','OBJECT','EMBED','STYLE','FORM','A','VIDEO','img','CUSTOM-P92'];
+  const rejectedTags=tags.map(tag=>[tag,attempt(()=>issueNode(make(tag)))]);
+  const extra={onclick:trip,onload:trip,onerror:trip,attributes:{onclick:trip},href:'javascript:void(0)',srcdoc:'P92 FICTICIO',id:'p92-probe-extra'};
+  const node=issueNode(make('DIV',{...extra,children:[literal]}));
+  node.click();node.dispatchEvent(new Event('load'));node.dispatchEvent(new Event('error'));
+  const extrasIgnored=['onclick','onload','onerror','href','srcdoc','id'].every(k=>!node.hasAttribute(k));
+  const inert={tag:node.tagName,exact:node.textContent===literal,children:node.childNodes.length,nodeType:node.firstChild.nodeType,markup:node.querySelectorAll('[data-p92-probe],script,svg,img').length,extrasIgnored,connected:node.isConnected};
+  const styles=[
+   ['unknown-property',{'background-image':'none'}],
+   ['url-token',{color:'url(data:text/plain,P92)'}],
+   ['expression-token',{width:'expression(P92)'}],
+   ['import-token',{color:'@import P92'}],
+   ['non-string',{color:123}]
+  ].map(([name,style])=>[name,attempt(()=>issueNode(make('DIV',{style})))]);
+  const allowedStyle=issueNode(make('DIV',{style:{color:'rgb(1, 2, 3)'},children:['P92 FICTICIO']}));
+  const canvas=document.createElement('canvas');canvas.width=3;canvas.height=2;canvas.getContext('2d').fillRect(0,0,3,2);
+  const valid=canvas.toDataURL('image/png');
+  const urls=['javascript:void(0)','data:text/html;base64,UA==','data:image/svg+xml;base64,PHN2Zy8+','https://p92.invalid/ficticio','http://p92.invalid/ficticio','blob:http://127.0.0.1:8765/p92-ficticio','file:///P92-no-existe','//p92.invalid/ficticio',' data:image/png;base64,AA=='];
+  // Passive sentinel: record unexpected assignments but suppress their network side effects.
+  // The application itself must reject; a suppressed assignment never throws.
+  const descriptor=Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,'src'),assignments=[];
+  let urlResults,positive;
+  Object.defineProperty(HTMLImageElement.prototype,'src',{...descriptor,set(value){assignments.push(value===valid?'valid':'unexpected');if(value===valid)descriptor.set.call(this,value)}});
+  try{
+   urlResults=urls.map(raw=>attempt(()=>issueNode(make('IMG',{src:raw}))));
+   const im=issueNode(make('IMG',{src:valid,onerror:trip,attributes:{onerror:trip}}));
+   positive={tag:im.tagName,srcExact:im.getAttribute('src')===valid,eventIgnored:!im.hasAttribute('onerror'),connected:im.isConnected};
+  }finally{Object.defineProperty(HTMLImageElement.prototype,'src',descriptor)}
+  return {rejectedTags,inert,styles,allowedStyle:allowedStyle.style.color,urlResults,positive,assignments,tripwire:globalThis.__p92Tripwire};
+ },{literal:p92Literal,trip:p92Trip});
+ expect(result.rejectedTags).toEqual(['SCRIPT','SVG','IFRAME','OBJECT','EMBED','STYLE','FORM','A','VIDEO','img','CUSTOM-P92'].map(t=>[t,'Copia de expedición inválida']));
+ expect(result.inert).toEqual({tag:'DIV',exact:true,children:1,nodeType:3,markup:0,extrasIgnored:true,connected:false});
+ expect(result.styles).toEqual(['unknown-property','url-token','expression-token','import-token','non-string'].map(t=>[t,'Estilo inválido']));
+ expect(result.allowedStyle).toBe('rgb(1, 2, 3)');
+ expect(result.urlResults).toEqual(Array(9).fill('Logotipo inválido'));expect(result.assignments).toEqual(['valid']);
+ expect(result.positive).toEqual({tag:'IMG',srcExact:true,eventIgnored:true,connected:false});expect(result.tripwire).toBe(0);
+ expect(await e01Inventory(page)).toEqual(baseline);
+ console.log('P92_DETACHED_TREE '+JSON.stringify({tagsRejected:11,stylesRejected:5,protocolsRejected:9,extraAttributesIgnored:true,textNodeExact:true,positiveRasterAndStyle:true,unexpectedSrcAssignments:0,tripwire:0,inventoryExact:true,realData:false}));
+});
+test('M2 P9.2.3 validación estructural directa de foto y logo: protocolos denegados, límite del prefijo raster',async({page})=>{
+ await p71Start(page);
+ const data=await p83Fixture(page,[p72Fixtures()[0]],'vigente'),baseline=await e01Inventory(page);
+ const result=await page.evaluate(data=>{
+  const source=JSON.stringify(data),attempt=d=>{const before=JSON.stringify(d);let status;try{validateBackup(d);status='accepted'}catch(e){status=e.message}return {status,unchanged:JSON.stringify(d)===before}};
+  const urls=['javascript:void(0)','data:text/html;base64,UA==','data:image/svg+xml;base64,PHN2Zy8+','https://p92.invalid/ficticio','http://p92.invalid/ficticio','blob:http://127.0.0.1:8765/p92-ficticio','file:///P92-no-existe','//p92.invalid/ficticio',' data:image/png;base64,AA=='];
+  const check=raw=>{const logo=structuredClone(data),photo=structuredClone(data);logo.config.logo=raw;photo.photos[0].items[0].data=raw;return {logo:attempt(logo),photo:attempt(photo)}};
+  return {valid:attempt(data),protocols:urls.map(check),invalidBase64:check('data:image/png;base64,%%%'),nonDecodableRaster:check('data:image/png;base64,AA=='),sourceExact:JSON.stringify(data)===source};
+ },data);
+ const accept={status:'accepted',unchanged:true},rejectLogo={status:'Configuración inválida',unchanged:true},rejectPhoto={status:'Fotografía o vínculo inválido',unchanged:true};
+ expect(result).toEqual({valid:accept,protocols:Array(9).fill({logo:rejectLogo,photo:rejectPhoto}),invalidBase64:{logo:accept,photo:rejectPhoto},nonDecodableRaster:{logo:accept,photo:accept},sourceExact:true});
+ expect(await e01Inventory(page)).toEqual(baseline);
+ console.log('P92_PROTOCOL_SCHEMA '+JSON.stringify({protocolPairsRejected:9,positiveRaster:true,logoMalformedBase64Accepted:true,photoMalformedBase64Rejected:true,nonDecodableRasterAcceptedByBoth:true,sourceAndInventoryExact:true,restore:false,realData:false}));
+});
