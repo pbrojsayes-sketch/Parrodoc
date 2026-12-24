@@ -3716,3 +3716,128 @@ for(const mode of ['static-hashes','page-hashes'])test('M2 P9.5.2 '+mode+': índ
   console.log('P95_PRINT_STYLES '+JSON.stringify({mode,index:proofs[0],report:proofs[1],authorizedPreviews:2,printStubCalls:2,physicalPrint:false,actualPDF:false,cleanup:true,unchangedPayload:true,realData:false}));
  }finally{page.off('dialog',auth);await lab.close()}
 });
+
+// P10.4 — differential SW characterization, no edits to frozen V2, no real data.
+const {createP104Lab}=require('./diagnostico-sw-p104.cjs');
+async function p104Ready(page,lab){
+ await page.evaluate(()=>navigator.serviceWorker.ready);
+ await expect.poll(()=>page.evaluate(()=>!!navigator.serviceWorker.controller),{timeout:15000}).toBe(true);
+ expect(await page.evaluate(async()=>({scope:(await navigator.serviceWorker.ready).scope,script:navigator.serviceWorker.controller.scriptURL}))).toEqual({scope:lab.base,script:lab.base+'sw.js'});
+}
+async function p104Cache(page,lab){
+ return page.evaluate(async name=>{
+  const cache=await caches.open(name),items=[];
+  for(const req of await cache.keys()){
+   const response=await cache.match(req),hash=new Uint8Array(await crypto.subtle.digest('SHA-256',await response.arrayBuffer()));
+   items.push({path:new URL(req.url).pathname,status:response.status,sha256:[...hash].map(b=>b.toString(16).padStart(2,'0')).join('')});
+  }
+  return items.sort((a,b)=>a.path.localeCompare(b.path));
+ },lab.cache);
+}
+async function p104Revision(page){
+ return page.evaluate(()=>document.querySelector('meta[name="p104-lab-revision"]')?.content||'A');
+}
+async function p104Snapshot(page){
+ const {dbs,stores,entries,local}=await e01Inventory(page);
+ return require('node:crypto').createHash('sha256').update(JSON.stringify({dbs,stores,entries,local})).digest('hex');
+}
+async function p104Update(page,target){
+ // The listener is installed before update() to observe the new install even if fast.
+ return page.evaluate(async target=>{
+  const reg=await navigator.serviceWorker.ready;
+  return new Promise((resolve,reject)=>{
+   let finished=false,worker;
+   const done=(err,state)=>{if(finished)return;finished=true;clearTimeout(timer);reg.removeEventListener('updatefound',watch);if(worker)worker.removeEventListener('statechange',check);if(err)reject(err);else resolve(state)};
+   const check=()=>{if(worker?.state===target)done(null,worker.state);else if(target==='activated'&&worker?.state==='redundant')done(Error('P104 update unexpectedly redundant'))};
+   const watch=()=>{if(reg.installing){worker=reg.installing;worker.addEventListener('statechange',check);check()}};
+   const timer=setTimeout(()=>done(Error('P104 update lifecycle timeout')),20000);
+   reg.addEventListener('updatefound',watch);watch();reg.update().catch(()=>done(Error('P104 registration update failed')));
+  });
+ },target);
+}
+
+test('M2 P10.4.1 SW exacto: ámbito de subdirectorio, inventario de bytes y rutas no precacheadas',async({page,context})=>{
+ test.setTimeout(60000);
+ const lab=await createP104Lab();
+ let peer;
+ try{
+  await page.goto(lab.base);await p104Ready(page,lab);
+  expect(await p104Cache(page,lab)).toEqual(lab.inventory('A'));
+  expect(await page.evaluate(()=>caches.keys())).toEqual([lab.cache]);
+  const probes=await page.evaluate(async base=>{
+   const results=[];
+   for(const [url,method] of [[base+'probe','GET'],[base+'probe','POST'],[new URL('/outside/probe',base).href,'GET'],[base+'missing.txt','GET']]){
+    const response=await fetch(url,{method});
+    results.push([response.status,await response.text()]);
+   }
+   return results;
+  },lab.base);
+  expect(probes).toEqual([[200,'P104 probe GET'],[200,'P104 probe POST'],[200,'P104 outside probe'],[404,'not found']]);
+  expect(lab.requests.some(x=>x.method==='POST'&&x.path==='/p104/probe')).toBe(true);
+  // Non-navigation misses are not written into the cache; navigation 404 is masked by the existing shell fallback.
+  expect(await p104Cache(page,lab)).toEqual(lab.inventory('A'));
+  const missing=await page.goto(lab.base+'missing');expect(missing.fromServiceWorker()).toBe(true);expect(missing.status()).toBe(200);
+  await expect(page.locator('#gate')).toBeVisible();await p104Ready(page,lab);
+  expect(lab.requests.some(x=>x.method==='GET'&&x.path==='/p104/missing')).toBe(true);
+  expect(await p104Cache(page,lab)).toEqual(lab.inventory('A'));
+  peer=await context.newPage();const outside=await peer.goto(lab.origin+'/outside/page');
+  expect(outside.fromServiceWorker()).toBe(false);
+  expect(await peer.evaluate(()=>navigator.serviceWorker.controller===null)).toBe(true);
+  // Scope bounds control, not same-origin storage: the outside page can enumerate the cache namespace.
+  expect(await peer.evaluate(()=>caches.keys())).toContain(lab.cache);
+  console.log('P104_SCOPE '+JSON.stringify({frozenResources:4,sha256Exact:true,scope:'/p104/',nonAssetGetPostNetworkOnly:true,nonNavigation404:true,navigation404ShellFallback:true,outsideUncontrolled:true,sameOriginCacheVisible:true,noDynamicCache:true,realData:false}));
+ }finally{if(peer)await peer.close();await lab.close()}
+});
+
+test('M2 P10.4.2 SW actualización: recursos sin cambio de worker, instalación fallida, cachés y pestañas mixtas',async({page,context})=>{
+ test.setTimeout(90000);
+ const lab=await createP104Lab(),password='P104 contraseña exclusivamente ficticia 123';
+ let second;
+ try{
+  await page.goto(lab.base);await p104Ready(page,lab);await e01Unlock(page,password,true);
+  const fixture=await page.evaluate(async()=>{
+   const marker='P104 PARTIDA FICTICIA CONSERVACION',id='p104-ficticio';
+   const canvas=document.createElement('canvas');canvas.width=3;canvas.height=2;const ctx=canvas.getContext('2d');ctx.fillStyle='#527a48';ctx.fillRect(0,0,3,2);const image=canvas.toDataURL('image/png');
+   const row={id,sacrament:'baptism',...Object.fromEntries(recordKeys.map(k=>[k,marker]))};
+   await persistRows([row]);await photoWrite(id,{items:[{id:'p104-foto-ficticia',kind:photoKinds[0],data:image}],removed:[]},null);await miniRead(id);
+   return {marker,id,image};
+  });
+  const initial=await p104Snapshot(page);
+  expect(await p104Revision(page)).toBe('A');expect(await p104Cache(page,lab)).toEqual(lab.inventory('A'));
+  await page.evaluate(()=>{globalThis.p104OldController=navigator.serviceWorker.controller});
+  // Seed cache names only in this disposable origin, including a same-prefix cache representing a different scope.
+  const cacheNames=['parrodoc-p104-obsolete','parrodoc-p104-other-scope','p104-unrelated'];
+  await page.evaluate(async names=>{for(const name of names)await (await caches.open(name)).put(location.origin+'/p104-sentinel',new Response('P104 synthetic sentinel'))},cacheNames);
+  const withSentinels=[lab.cache,...cacheNames].sort();
+  expect(await page.evaluate(async()=>(await caches.keys()).sort())).toEqual(withSentinels);
+  lab.setStage('assets');second=await context.newPage();
+  await second.goto(lab.base);await p104Ready(second,lab);expect(await p104Revision(second)).toBe('B');
+  // A document can be B online while the unchanged worker/cache still returns A.
+  expect(await p104Cache(second,lab)).toEqual(lab.inventory('A'));
+  expect(await page.evaluate(()=>navigator.serviceWorker.controller===p104OldController)).toBe(true);
+  await context.setOffline(true);const offlineA=await second.reload();
+  expect(offlineA.fromServiceWorker()).toBe(true);expect(await p104Revision(second)).toBe('A');
+  await context.setOffline(false);
+  expect(await p104Snapshot(page)).toBe(initial);
+  lab.setStage('bad');expect(await p104Update(page,'redundant')).toBe('redundant');
+  expect(lab.requests.some(x=>x.stage==='bad'&&x.path==='/p104/icon.svg')).toBe(true);
+  expect(await page.evaluate(()=>navigator.serviceWorker.controller===p104OldController)).toBe(true);
+  expect(await p104Cache(page,lab)).toEqual(lab.inventory('A'));
+  expect(await page.evaluate(async()=>(await caches.keys()).sort())).toEqual(withSentinels);
+  expect(await p104Snapshot(page)).toBe(initial);
+  lab.setStage('B');expect(await p104Update(page,'activated')).toBe('activated');
+  await expect.poll(()=>page.evaluate(()=>navigator.serviceWorker.controller!==p104OldController),{timeout:15000}).toBe(true);
+  expect(await p104Revision(page)).toBe('A'); // old document still loaded with new controlling worker.
+  expect(await p104Cache(page,lab)).toEqual(lab.inventory('B'));
+  expect(await page.evaluate(async()=>(await caches.keys()).sort())).toEqual([lab.cache,'p104-unrelated'].sort());
+  expect(await page.evaluate(async()=>await (await (await caches.open('p104-unrelated')).match(location.origin+'/p104-sentinel')).text())).toBe('P104 synthetic sentinel');
+  expect(await p104Snapshot(page)).toBe(initial);
+  // Reload of second tab while offline uses B from the refreshed, same-name cache. No real data used.
+  await context.setOffline(true);const offlineB=await second.reload();expect(offlineB.fromServiceWorker()).toBe(true);
+  await p104Ready(second,lab);expect(await p104Revision(second)).toBe('B');
+  await e01Unlock(second,password);
+  const intact=await second.evaluate(async f=>({row:vaultRows.some(r=>r.id===f.id&&r.person===f.marker),photo:(await photoRead(f.id)).items.some(x=>x.data===f.image)}),fixture);
+  expect(intact).toEqual({row:true,photo:true});expect(await p104Snapshot(second)).toBe(initial);
+  console.log('P104_UPDATE '+JSON.stringify({assetsOnlyOnlineBOfflineA:true,failedInstallOldCacheExact:true,failedInstallOldController:true,successfulRefreshSameCache:true,oldDocumentNewController:true,obsoleteRemoved:true,samePrefixOtherScopeRemoved:true,unrelatedPreserved:true,offlineNewB:true,encryptedStorageExact:true,rowAndPhotoExact:true,realData:false}));
+ }finally{await context.setOffline(false);if(second)await second.close();await lab.close()}
+});
