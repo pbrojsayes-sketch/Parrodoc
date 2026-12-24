@@ -9,9 +9,14 @@ const PREFIX='/p104',CACHE='parrodoc-rc1-m2-v2';
 const digest=b=>crypto.createHash('sha256').update(b).digest('hex');
 async function createP104Lab(){
  const exact=verifyP95Resources(),base=exact.get('/index.html').data;
- const source=base.toString('utf8');
- if(!source.includes('</head>')||source.includes('p104-lab-revision'))throw Error('P104 fixture insertion guard');
- const later=Buffer.from(source.replace('</head>','<meta name="p104-lab-revision" content="B"></head>'),'utf8');
+ // Frozen V2 uses implicit head/body tags. Insert one inert marker just after
+ // the unique title closer, in the parser's head context, preserving all bytes.
+ const anchor=Buffer.from('</title>'),marker=Buffer.from('<meta name="p104-lab-revision" content="B">');
+ const at=base.indexOf(anchor);
+ if(at<0||base.indexOf(anchor,at+anchor.length)!==-1||base.includes(Buffer.from('p104-lab-revision')))throw Error('P104 fixture insertion guard');
+ const pos=at+anchor.length;
+ const later=Buffer.concat([base.subarray(0,pos),marker,base.subarray(pos)]);
+ if(later.length!==base.length+marker.length||!Buffer.concat([later.subarray(0,pos),later.subarray(pos+marker.length)]).equals(base))throw Error('P104 revision bytes mismatch');
  const icon=Buffer.concat([exact.get('/icon.svg').data,Buffer.from('\n<!-- P104 disposable revision B -->\n')]);
  const oldWorker=exact.get('/sw.js').data;
  const worker=label=>Buffer.concat([oldWorker,Buffer.from('\n// P104 INERT LAB '+label+'\n')]);
