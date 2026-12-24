@@ -3850,3 +3850,96 @@ test('M2 P10.4.2 SW actualización: recursos sin cambio de worker, instalación 
   console.log('P104_UPDATE '+JSON.stringify({assetsOnlyOnlineBOfflineA:true,serverTransportCutVerified:true,failedInstallOldCacheExact:true,failedInstallOldController:true,successfulRefreshSameCache:true,oldDocumentNewController:true,obsoleteRemoved:true,samePrefixOtherScopeRemoved:true,unrelatedPreserved:true,offlineNewB:true,encryptedStorageExact:true,rowAndPhotoExact:true,realData:false}));
  }finally{lab.setDisconnected(false);await context.setOffline(false);if(second)await second.close();await lab.close()}
 });
+
+
+// P10.5 — hard transport cut plus egress observation. Reuse P104's tested
+// origin and transport control; no duplicate backups, issuances or update simulations.
+test('M2 P10.5 V2: bloqueo y reapertura con transporte interrumpido, escritura local y reconexión sin sincronización',async({page,context})=>{
+ test.setTimeout(90000);
+ const lab=await createP104Lab(),pass='P105 acceso exclusivamente ficticio 123',marker='P105 PERSONA FICTICIA SIN SINCRONIZACION',draft='P105 BORRADOR FICTICIO NO ARCHIVADO';
+ const paths=new Set(['/p104/','/p104/index.html','/p104/manifest.webmanifest','/p104/icon.svg','/p104/sw.js','/favicon.ico','/p104/favicon.ico']);
+ let phase='startup',httpObserved=0,workerObserved=0,probeObserved=0,blocked=0,unexpected=0,webSockets=0;
+ const isHttp=req=>/^https?:/i.test(req.url());
+ const permitted=req=>{
+  const u=new URL(req.url());
+  return u.origin===lab.origin&&req.method()==='GET'&&!req.postData()&&!u.search&&(paths.has(u.pathname)||(phase==='control'&&u.pathname==='/p104/probe'));
+ };
+ const observe=req=>{
+  if(!isHttp(req))return;
+  httpObserved++;if(req.serviceWorker())workerObserved++;
+  if(permitted(req)){if(new URL(req.url()).pathname==='/p104/probe')probeObserved++}
+  else unexpected++;
+ };
+ const guard=async route=>{const req=route.request();if(isHttp(req)&&!permitted(req)){blocked++;return route.abort('blockedbyclient')}return route.continue()};
+ const dialog=d=>d.type()==='prompt'?d.accept(pass):d.accept();
+ const locked=async()=>{
+  await expect(page.locator('#gate')).toBeVisible();
+  await expect(page.locator('#form')).toBeHidden();
+  await expect(page.locator('#person')).toHaveValue('');
+  expect(await page.evaluate(()=>vaultKey===null&&vaultRaw===null&&vaultRows.length===0&&Array.from(document.querySelectorAll('input[type=password]')).every(x=>x.value===''))).toBe(true);
+ };
+ context.on('request',observe);await context.route('**/*',guard);
+ await context.routeWebSocket('**/*',ws=>{webSockets++;ws.close()});
+ page.on('dialog',dialog);
+ try{
+  // Validate monitoring with a harmless local GET before the fictitious archive exists.
+  await page.goto(lab.base);await p104Ready(page,lab);
+  phase='control';
+  expect(await page.evaluate(async()=>await (await fetch('./probe')).text())).toBe('P104 probe GET');
+  expect(probeObserved).toBeGreaterThan(0);expect(workerObserved).toBeGreaterThan(0);
+  phase='online';await e01Unlock(page,pass,true);
+  await p64Nav(page,'settings');
+  for(const [k,v] of Object.entries({parish:'P105 parroquia ficticia',place:'P105 lugar ficticio',priest:'P105 ministro ficticio'}))await page.locator('#'+k).fill(v);
+  await p64Click(page,'saveInstitution');await expect.poll(()=>page.evaluate(()=>backupConfig()?.parish)).toBe('P105 parroquia ficticia');
+  await expect.poll(()=>page.evaluate(()=>busy)).toBe(false);
+  // Ensure browser requests cannot obtain the HTML from the network during this phase.
+  phase='offline';lab.setDisconnected(true);expect(await lab.proveDisconnected()).toBe(true);
+  await context.setOffline(true);expect(await page.evaluate(()=>navigator.onLine)).toBe(false);
+  const cached=await page.reload();expect(cached.fromServiceWorker()).toBe(true);await p104Ready(page,lab);
+  await e01Unlock(page,pass);
+  // A single real UI write and photo exercises the local data flow under monitoring.
+  await p64Nav(page,'sac');await p64Click(page,'archiveNew');
+  for(const [k,v] of Object.entries({person:marker,volume:'VII',folio:'023',record:'0042',act:'P105 transcripción de ensayo',date:'2026-01-01'}))await page.locator('#'+k).fill(v);
+  await p64Click(page,'archiveSave');await expect.poll(()=>page.evaluate(()=>vaultRows.length)).toBe(1);
+  await expect(page.locator('#photoAdd')).toBeEnabled();
+  await page.locator('#photoFiles').setInputFiles({name:'p105-foto-ficticia.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=','base64')});
+  await p64Click(page,'photoAdd');await expect(page.locator('#photoList img')).toHaveCount(1);
+  await expect.poll(()=>page.evaluate(()=>busy)).toBe(false);
+  await page.evaluate(async()=>{await miniRead(vaultRows[0].id)});
+  const original=await page.evaluate(async()=>({rows:await unseal(await storageGet(),vaultKey),photos:await photoExport(),config:backupConfig()}));
+  expect(original.rows).toHaveLength(1);expect(original.photos).toHaveLength(1);
+  const before=await p104Snapshot(page);
+  // Manual lock and wrong/right credential, all under the verified transport cut.
+  await page.locator('#lockNow').click();await locked();expect(await p104Snapshot(page)).toBe(before);
+  await page.locator('#secret').fill(pass+' incorrecta');await page.locator('#unlock').click();
+  await expect(page.locator('#gateStatus')).toContainText('No se pudo abrir el archivo');
+  await locked();expect(await p104Snapshot(page)).toBe(before);await e01Unlock(page,pass);
+  // Trigger the actual inactivity guard at its configured boundary, not a physical stopwatch measurement.
+  await p64Nav(page,'sac');await p64Click(page,'archiveNew');await page.locator('#person').fill(draft);
+  await page.evaluate(()=>{lastActivity=Date.now()-m2IdleLimit;idleCheck()});
+  await locked();await expect(page.locator('#gateStatus')).toContainText('cambios sin guardar');
+  expect(await p104Snapshot(page)).toBe(before);await e01Unlock(page,pass);
+  expect(await page.evaluate(async()=>({rows:await unseal(await storageGet(),vaultKey),photos:await photoExport(),config:backupConfig()}))).toEqual(original);
+  // Reconnections may make the app run its online listener; observe all requests before/during/after.
+  phase='reconnected';lab.setDisconnected(false);await context.setOffline(false);
+  await expect.poll(()=>page.evaluate(()=>navigator.onLine)).toBe(true);
+  await p64Nav(page,'archive');await page.locator('#archiveQuery').fill(marker);
+  await expect(page.locator('#archiveList')).toContainText(marker);
+  await page.locator('#archiveList').getByRole('button',{name:'Recuperar partida',exact:true}).click();
+  await expect(page.locator('#person')).toHaveValue(marker);await expect(page.locator('#photoList img')).toHaveCount(1);
+  await page.locator('#date').fill('2026-01-01');await p64Click(page,'preview');await expect(page.locator('#paper')).toContainText(marker);
+  expect(await page.evaluate(async()=>({rows:await unseal(await storageGet(),vaultKey),photos:await photoExport(),config:backupConfig()}))).toEqual(original);
+  expect(await p104Snapshot(page)).toBe(before);
+  expect(await p104Cache(page,lab)).toEqual(lab.inventory('A'));
+  // Prove observation remains operative after reconnection. This is an explicit synthetic probe, not app sync.
+  phase='control';expect(await page.evaluate(async()=>await (await fetch('./probe')).text())).toBe('P104 probe GET');
+  expect(probeObserved).toBeGreaterThanOrEqual(2);phase='done';
+  // The loopback server independently reports only route/method metadata, no bodies or identifiers.
+  expect(lab.requests.every(r=>r.method==='GET'&&(paths.has(r.path)||r.path==='/p104/probe'))).toBe(true);
+  expect({unexpected,blocked,webSockets}).toEqual({unexpected:0,blocked:0,webSockets:0});
+  console.log('P105_OFFLINE_ISOLATION '+JSON.stringify({transportCutVerified:true,cachedReload:true,wrongCredentialDenied:true,manualLock:true,idleBoundaryLock:true,draftDiscarded:true,offlineWritePhoto:true,reconnected:true,previewPreserved:true,encryptedStateExact:true,cacheBytesExact:true,httpObserved,workerObserved,probeObserved,unexpected,blocked,webSockets,realData:false}));
+ }finally{
+  page.off('dialog',dialog);lab.setDisconnected(false);await context.setOffline(false);
+  context.off('request',observe);await context.unroute('**/*',guard);await lab.close();
+ }
+});
