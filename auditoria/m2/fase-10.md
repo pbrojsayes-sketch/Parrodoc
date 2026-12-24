@@ -126,3 +126,51 @@ No despliegue, escritura de contenido, PR, packages, id-token o elevación de pe
 **Complemento P10.1 (202–204, no reclasificar por este hallazgo):** log directo F17 CI1 permite precisar la instalación histórica en Windows: CPython 3.12.10, playwright 1.52.0, greenlet 3.5.6, pyee 13.0.1, typing-extensions 4.16.0. No sustituye lock hashado ni inventario de driver Node, Chrome instalado y dependencias OS; las versiones resueltas pueden cambiar en próxima ejecución. Se mantiene P10.1 parcial para 202/203/204 y riesgo documentado.
 
 Siguiente P10.3 (209–210): revisión prudente de secretos, sin imprimir valores ni consultar datos reales, y procedimiento controlado de actualización/regresión. No limpiar historial, credenciales, cachés ni perfiles; no editar recursos funcionales o workflows, activar V3/migración, correlativos, fusión ni publicación. Sin ensayos manuales nuevos, sin instalar dependencias adicionales. Regresión esperada 476 del commit sólo documental, no anticipar conclusión.
+
+## 4. P10.3 — Prevención de exposición y procedimiento de actualización segura
+
+Fecha local 24/12/2026. Corte `ec498c00a1e73a71c57bb08257629d376538f58b`. Regresión directa P10.2 [51617916390](https://github.com/pbrojsayes-sketch/Parrodoc/actions/runs/51617916390), job 159546197410, success, 476/476 (68 lógica + 144 formularios + 264 Playwright). Mantener matriz literal y reservas históricas; sin tocar recursos V2, workflows, credenciales, historial, perfiles ni archivos de uso parroquial.
+
+| Nº | Requisito literal | Estado provisional |
+|---|---|---|
+| 209 | Impedir la exposición de contraseñas, secretos o información parroquial en el repositorio y en CI. | P — revisión acotada sin exposición real confirmada; no auditoría histórica completa ni garantía universal. |
+| 210 | Establecer un procedimiento controlado de actualización y regresión de dependencias. | V documental — procedimiento y gates establecidos; no aplicado, ni implica que las dependencias estén actualizadas/seguras. |
+
+### 4.1 Revisión del árbol y de los registros, sin recuperar ni publicar valores
+
+Árbol recursivo no truncado: 81/81 blobs textuales obtenidos al commit indicado, SHA de API igual al árbol (metadatos; no hash independiente de todos); 16 051 líneas según división por LF. Incluye documentación, fixtures, herramientas, cuatro recursos funcionales y tres YAML; no hay archivos de respaldo JSON/PDOC de usuario, perfil de navegador, .env, contenedores de credenciales o archivos binarios identificados por ruta en ese árbol. Los JSON versionados son inventarios de auditoría. No se abrió archivo personal, Library, almacenamiento habitual ni secretos de repositorio. Se analizaron en memoria seis logs seleccionados (3 267 líneas) de CI principal P9.6, P10.1, P10.2 y auxiliares F17/C06. Nunca se emitieron coincidencias, fragmentos, contraseñas, hashes de posibles secretos ni correos/identidades. El [registro redactado P10.3](revision-exposicion-p103.json) conserva sólo ruta, línea, clase, conteo, reglas y procedencia del árbol/jobs. No se consultó proveedor para comprobar validez de ningún valor.
+
+18 reglas léxicas: 12 de formato fuerte (PEM privado, GitHub, AWS, Google, Slack, Stripe, OpenAI/genérico, npm, PyPI, JWT, URL con credenciales, cabecera de autenticación), 3 de candidatos genéricos (literal asociado a clave, campo con aparente valor, base64 32 bytes con padding) y 3 de datos identificativos (correo, teléfono etiquetado, literal en campo identificativo). Algoritmo reproducible: separar cada texto por LF; por cada línea y cada expresión del JSON (JavaScript regex + flags global), empezar lastIndex=0, contar coincidencias, emitir sólo ruta/línea/clase/conteo; no emitir grupo, valor ni contexto. Cada regla tuvo un control sintético positivo (18/18) y conjunto de negativos de texto informativo, máscara, SHA-256 y URL sin credenciales (0 coincidencias). No indica cobertura real de todos los formatos, secretos cortos o sin contexto, datos embebidos/cifrados, codificados, historial o inferencias. No es análisis de flujo de datos ni servicio de secret scanning de proveedor.
+
+| Clase | Árbol | Logs revisados | Disposición |
+|---|---:|---:|---|
+| Patrones de formato fuerte | 0 | 0 | Sin coincidencias dentro de esas reglas. |
+| Literales asociados a campos de contraseña/secreto | 28 | 0 | 27 en seguridad.spec.cjs y 1 en transaccion-v3.spec.cjs; contexto de fixtures ficticios, sin reproducir literales. |
+| Campo con aparente valor sin comillas | 25 | 0 | Inspección de contexto y sintaxis: expresiones, llamadas, referencias y contadores, no literal de credencial. |
+| Base64 de 32 bytes con padding | 0 | 0 | No implica ausencia de todas las claves/formatos. |
+| Identificación/correo/teléfono | 1 | 0 | Única coincidencia: etiqueta del diccionario de tipo documental en index.html L12; no valor personal. |
+
+54 coincidencias distribuidas en 52 registros línea/regla de 9 archivos; clasificación contextual, no validación de credenciales. Ninguna exposición real confirmada en el alcance. No considerar contraseñas ficticias adecuadas para uso real ni reutilizarlas. Ausencia de coincidencia no equivale a ausencia de secretos, exposiciones previas, datos personales (nombres o texto libre) ni configuración segura universal.
+
+### 4.2 CI, controles existentes y límites
+
+| Ejecución | Job | Evidencia de lectura |
+|---|---:|---|
+| P9.6 [51611382953](https://github.com/pbrojsayes-sketch/Parrodoc/actions/runs/51611382953) | 159524242155 | 476/476; dos campos enmascarados; sin coincidencias de regla. |
+| P10.1 [51612346872](https://github.com/pbrojsayes-sketch/Parrodoc/actions/runs/51612346872) | 159527480472 | 476/476; dos campos enmascarados. |
+| P10.2 [51617916390](https://github.com/pbrojsayes-sketch/Parrodoc/actions/runs/51617916390) | 159546197410 | 476/476; dos campos enmascarados. |
+| F17 CI1 [47366068490](https://github.com/pbrojsayes-sketch/Parrodoc/actions/runs/47366068490) | 145156070341 | Smoke Windows ficticio, dos campos enmascarados. |
+| C06 paquete [47194252701](https://github.com/pbrojsayes-sketch/Parrodoc/actions/runs/47194252701) | 144567810420 | Un campo enmascarado, paquete mínimo 6 ficheros, no archivo real. |
+| C06 Windows 8 [47154502875](https://github.com/pbrojsayes-sketch/Parrodoc/actions/runs/47154502875) | 144424693273 | Un campo enmascarado, preparación y rechazo de alteración. |
+
+10 líneas de campos de autenticación enmascarados por runner no contadas como fuga; no inferir seguridad por la máscara. En los tres YAML no hay referencias explícitas a secrets.* ni bloque env, flags de trace/video/screenshot o publicación de trazas; conservan permisos mínimos y persist-credentials false. Una única subida de artefacto C06, ya no recuperable (206 P). En tres logs principales hay 16 líneas por job con indicador realData=false; no prueba universal de fuente de todos los datos.
+
+El index.html no contiene invocaciones literales a console.log/info/warn/error/debug/trace; no significa que jamás puedan existir errores de navegador, volcados de librería, datos en memoria, HTML/impresión o extensiones. F17-capacidad.py L132/143/146 utiliza getpass, L328–335 captura excepciones y reporta clase y fase, no traza ni valor de formularios. Evidencia anterior F18 ratificada en resultados-dispositivos.md: ausencia observada en consola durante acceso incorrecto y cancelación; alcance limitado a pruebas ficticias del operador. F01 conserva observación de configuración institucional legible en almacenamiento local; no promueve seguridad universal. No repetir F01/F18 ni leer perfil real. Los tests utilizan fixtures y mecanismos de captura de consola/pageerror; logs muestreados no exhiben indicio de trace.zip u otros adjuntos de trazas. No inspección exhaustiva de todos los fallos/artefactos.
+
+**Límites de 209:** no revisar credenciales activas, historial completo/reflogs, otras ramas/repositorios, PR/issues/adjuntos, logs no muestreados, configuración de secretos/secret scanning/push protection ni almacenamiento del titular. La herramienta GitHub permite lectura de los blobs/logs, no la totalidad de configuración sensible; no solicitar acceso a valores. La revisión contextual de código y expresiones no prueba ausencia de datos libres reales ni exfiltración de un action comprometido. Recomendar revisión histórica por responsable, secret scanning/push protection si disponible y revisión de controles de logging/artefactos: [secret scanning](https://docs.github.com/en/code-security/concepts/secret-security/secret-scanning), [uso seguro](https://docs.github.com/en/actions/reference/security/secure-use), [respuesta a filtración](https://docs.github.com/en/code-security/tutorials/remediate-leaked-secrets/remediating-a-leaked-secret). No activar ni modificar ajustes sin autorización; no borrar historial, logs, datos, rotar claves ni publicar las coincidencias. 209 permanece P por esos límites.
+
+### 4.3 Procedimiento (210)
+
+Se establece el [procedimiento de actualización y regresión de dependencias](procedimiento-actualizacion-p103.md): inventario y revisión oficial de avisos, aprobaciones/aislamiento, lock y hashes npm/Python/acciones, verificación de navegador y runtimes, rechazo de deriva, regresión 476 pruebas más auxiliares diferenciales sólo si corresponden, decisión y reversión sin afectar perfil o datos, política de incidentes. La definición documental es verificable; ninguna actualización aplicada. Los riesgos de P10.1/2 no cambian por el procedimiento, incluida antigüedad Chromium, dependencias transitivas y tags de CI. Fuentes oficiales consultadas 24/12/2026: [npm ci](https://docs.npmjs.com/cli/npm-ci/), [pip secure installs](https://pip.pypa.io/en/stable/topics/secure-installs/), [GitHub dependency review](https://docs.github.com/en/code-security/concepts/supply-chain-security/dependency-review).
+
+Siguiente P10.4 (211–216): auditoría de service worker y caché, alcance, confidencialidad, actualización/obsoletas y pestañas de versiones mixtas. Reusar P9.5 y antecedentes V2. Si se requiere prueba diferencial, exclusivamente perfiles descartables y datos sintéticos, no limpieza de perfiles/cachés reales ni modificación de SW candidato. Sin V3/migración, correlativos, fusión o publicación. No nueva instrucción manual al titular. CI ordinario del commit documental esperado 476 sin anticipar éxito.

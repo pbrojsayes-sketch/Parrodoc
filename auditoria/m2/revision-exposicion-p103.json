@@ -1,0 +1,1019 @@
+{
+  "schema": 1,
+  "date_local": "2026-12-24",
+  "branch": "rc1-m2-seguridad",
+  "commit": "ec498c00a1e73a71c57bb08257629d376538f58b",
+  "method": "Text scan in memory only, all blobs at exact tree. Line-level JS regular expressions, match counts; no excerpt, matched literal, contact detail or value returned or committed. File IDs and line numbers only. Not a secret scanner with provider validation; no calls to secret APIs or external scanners on source. Metadata SHA matches tree, not independent rehash of all 81 files.",
+  "scope": {
+    "tree_blobs": 81,
+    "verified_metadata": 81,
+    "text_lines": 16051,
+    "sampled_jobs": 6,
+    "log_lines": 3267
+  },
+  "rules": [
+    {
+      "id": "private_key",
+      "source": "-----BEGIN (?:RSA |EC |DSA |OPENSSH |ENCRYPTED )?PRIVATE KEY-----",
+      "flags": "g",
+      "category": "strong",
+      "description": "Lexical candidate pattern, not proof of credential or reachability"
+    },
+    {
+      "id": "github_token",
+      "source": "\\b(?:gh[pousr]_[A-Za-z0-9]{30,255}|github_pat_[A-Za-z0-9_]{50,255})\\b",
+      "flags": "g",
+      "category": "strong",
+      "description": "Lexical candidate pattern, not proof of credential or reachability"
+    },
+    {
+      "id": "aws_access_key",
+      "source": "\\b(?:AKIA|ASIA)[A-Z0-9]{16}\\b",
+      "flags": "g",
+      "category": "strong",
+      "description": "Lexical candidate pattern, not proof of credential or reachability"
+    },
+    {
+      "id": "google_api_key",
+      "source": "\\bAIza[0-9A-Za-z_-]{35}\\b",
+      "flags": "g",
+      "category": "strong",
+      "description": "Lexical candidate pattern, not proof of credential or reachability"
+    },
+    {
+      "id": "slack_token",
+      "source": "\\bxox[baprs]-[0-9A-Za-z-]{10,}\\b",
+      "flags": "g",
+      "category": "strong",
+      "description": "Lexical candidate pattern, not proof of credential or reachability"
+    },
+    {
+      "id": "stripe_live_secret",
+      "source": "\\b(?:sk|rk)_live_[0-9A-Za-z]{16,}\\b",
+      "flags": "g",
+      "category": "strong",
+      "description": "Lexical candidate pattern, not proof of credential or reachability"
+    },
+    {
+      "id": "openai_or_generic_sk",
+      "source": "\\bsk-(?:proj-|svcacct-)?[A-Za-z0-9_-]{32,}\\b",
+      "flags": "g",
+      "category": "strong",
+      "description": "Lexical candidate pattern, not proof of credential or reachability"
+    },
+    {
+      "id": "npm_token",
+      "source": "\\bnpm_[A-Za-z0-9]{30,}\\b",
+      "flags": "g",
+      "category": "strong",
+      "description": "Lexical candidate pattern, not proof of credential or reachability"
+    },
+    {
+      "id": "pypi_token",
+      "source": "\\bpypi-[A-Za-z0-9_-]{40,}\\b",
+      "flags": "g",
+      "category": "strong",
+      "description": "Lexical candidate pattern, not proof of credential or reachability"
+    },
+    {
+      "id": "jwt",
+      "source": "\\beyJ[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}\\b",
+      "flags": "g",
+      "category": "strong",
+      "description": "Lexical candidate pattern, not proof of credential or reachability"
+    },
+    {
+      "id": "credential_uri",
+      "source": "\\b(?:https?|postgres(?:ql)?|mysql|mongodb(?:\\+srv)?|redis|amqps?):\\/\\/[^:/\\s'\"<>]+:[^@/\\s'\"<>]+@[^/\\s'\"<>]+",
+      "flags": "gi",
+      "category": "strong",
+      "description": "Lexical candidate pattern, not proof of credential or reachability"
+    },
+    {
+      "id": "bearer_basic_literal",
+      "source": "\\b(?:Bearer|Basic)\\s+[A-Za-z0-9_+/.-]{16,}={0,2}(?![A-Za-z0-9_+/.-])",
+      "flags": "gi",
+      "category": "strong",
+      "description": "Lexical candidate pattern, not proof of credential or reachability"
+    },
+    {
+      "id": "named_secret_literal",
+      "source": "\\b(?:[A-Za-z0-9_]*(?:password|passphrase|passwd|pwd|secret|token|api[_-]?key|recovery[_-]?key|master[_-]?key|backup[_-]?key|clave|contrase(?:ñ|n)a)[A-Za-z0-9_]*)['\"]?\\s*[:=]\\s*(['\"`])([^'\"`\\r\\n]{1,200})\\1",
+      "flags": "gi",
+      "category": "review",
+      "description": "Lexical candidate pattern, not proof of credential or reachability"
+    },
+    {
+      "id": "log_secret_field",
+      "source": "\\b(?:password|passwd|pwd|passphrase|secret|token|(?:api|recovery|master|backup)[_-]?key|clave|contraseña)\\s*[:=]\\s*(?!\\*{3}|['\"`]|\\$\\{)[A-Za-z0-9_+/.-]{8,}={0,2}\\b",
+      "flags": "gi",
+      "category": "review",
+      "description": "Lexical candidate pattern, not proof of credential or reachability"
+    },
+    {
+      "id": "base64_32byte_literal",
+      "source": "(?<![A-Za-z0-9+/_=-])[A-Za-z0-9+/_-]{43}=(?![A-Za-z0-9+/_=-])",
+      "flags": "g",
+      "category": "review",
+      "description": "Lexical candidate pattern, not proof of credential or reachability"
+    },
+    {
+      "id": "email_address",
+      "source": "\\b[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]+\\.[A-Za-z]{2,24}\\b",
+      "flags": "g",
+      "category": "privacy",
+      "description": "Lexical candidate pattern, not proof of credential or reachability"
+    },
+    {
+      "id": "phone_label",
+      "source": "\\b(?:tel[eé]fono|tel(?:efono)?\\.?|celular|whatsapp|phone)\\s*[:=]\\s*[\"']?\\+?\\d[\\d ().-]{6,17}\\d",
+      "flags": "gi",
+      "category": "privacy",
+      "description": "Lexical candidate pattern, not proof of credential or reachability"
+    },
+    {
+      "id": "identity_field_literal",
+      "source": "\\b(?:nombre(?:Completo)?|fullName|motherName|fatherName|birthDate|fechaNacimiento|DUI|NIT|pasaporte|address|domicilio)['\"]?\\s*[:=]\\s*['\"][^'\"\\r\\n]{3,120}['\"]",
+      "flags": "gi",
+      "category": "privacy",
+      "description": "Lexical candidate pattern, not proof of credential or reachability"
+    }
+  ],
+  "self_test": {
+    "positive_rules": 18,
+    "passed": 18,
+    "negative_control_matches": 0
+  },
+  "files": [
+    {
+      "path": ".github/workflows/rc1-audit.yml",
+      "git_blob": "040f8cd33fd663b967ca70faa47917132fb0a9f3",
+      "lines": 35
+    },
+    {
+      "path": ".github/workflows/rc1-m2-f17.yml",
+      "git_blob": "c9e0112d9d5088295a2785fbb9e5c539c96396d8",
+      "lines": 28
+    },
+    {
+      "path": ".github/workflows/rc1-m2-local-launcher.yml",
+      "git_blob": "643b6de5b9a3a8a0ff054f1366803bfda3e005b8",
+      "lines": 72
+    },
+    {
+      "path": "README.md",
+      "git_blob": "edbdf8101c54dc75a9fe708ff1a488bdef0c015f",
+      "lines": 3
+    },
+    {
+      "path": "auditoria/ciclo-ui.spec.cjs",
+      "git_blob": "52f1c776b026c31f9789489cc40c4ca867798ef4",
+      "lines": 56
+    },
+    {
+      "path": "auditoria/cierre-tecnico.md",
+      "git_blob": "83a295236aeb4844f6a049be9176f20d47962a87",
+      "lines": 28
+    },
+    {
+      "path": "auditoria/cierre.spec.cjs",
+      "git_blob": "c08b03127a2b7f0fc4896cde6a625440f206ffdf",
+      "lines": 35
+    },
+    {
+      "path": "auditoria/documentos.spec.cjs",
+      "git_blob": "1b2264fc43e454ed59c8afa633a8537ce27311a3",
+      "lines": 31
+    },
+    {
+      "path": "auditoria/formularios.cjs",
+      "git_blob": "2193f62a5ee9a314caf3e4af53acb85efdf40b72",
+      "lines": 22
+    },
+    {
+      "path": "auditoria/integridad.spec.cjs",
+      "git_blob": "36622aee9fc0de94869ecdae69e0a843413344b0",
+      "lines": 24
+    },
+    {
+      "path": "auditoria/m2/cierre-fase-2.md",
+      "git_blob": "360c67064fa75c1a3a66211a79bd473366abdeae",
+      "lines": 46
+    },
+    {
+      "path": "auditoria/m2/cierre-fase-3.md",
+      "git_blob": "926c4187235f4ffc92c3bff6aae70e0e4ec9579e",
+      "lines": 30
+    },
+    {
+      "path": "auditoria/m2/cierre-fase-4.md",
+      "git_blob": "2fc34873cf60f339c11ea77f14822957ddd73859",
+      "lines": 53
+    },
+    {
+      "path": "auditoria/m2/cierre-fase-5.md",
+      "git_blob": "954b8a8af0a3e524270076e8c864e07b40079d21",
+      "lines": 64
+    },
+    {
+      "path": "auditoria/m2/cierre-fase-6.md",
+      "git_blob": "12f37e4a98152bb7a2264a05c0cd76a90b76d01c",
+      "lines": 70
+    },
+    {
+      "path": "auditoria/m2/cierre-fase-7.md",
+      "git_blob": "8885cb089d233159539c2cc7d0446cf735a235e7",
+      "lines": 101
+    },
+    {
+      "path": "auditoria/m2/cierre-fase-8.md",
+      "git_blob": "bbbb08b465e7dd3c61d8fee0490f89ffec7a78b7",
+      "lines": 97
+    },
+    {
+      "path": "auditoria/m2/cierre-fase-9.md",
+      "git_blob": "ef40a87c489852243f090a0706e864330c9fa30e",
+      "lines": 102
+    },
+    {
+      "path": "auditoria/m2/compatibilidad-csp-p95.cjs",
+      "git_blob": "985defa040871d2f8ef599887b154802592f1f6a",
+      "lines": 58
+    },
+    {
+      "path": "auditoria/m2/compatibilidad-e06.js",
+      "git_blob": "31d4dc6cb90c807dc50f60ec9dd0e4eabbb4b499",
+      "lines": 115
+    },
+    {
+      "path": "auditoria/m2/custodia-experimental-d04.js",
+      "git_blob": "5303741ae0096230cc5514f6303196dad05bb792",
+      "lines": 82
+    },
+    {
+      "path": "auditoria/m2/diagnostico-documental-p72.js",
+      "git_blob": "308c0a73cc5a96ccc2a89098aec152ee496711c3",
+      "lines": 130
+    },
+    {
+      "path": "auditoria/m2/diagnostico-marcador-p84.js",
+      "git_blob": "463f1e77c8bb8d9bd83afd76f236effa37d31b02",
+      "lines": 40
+    },
+    {
+      "path": "auditoria/m2/dictamen-C07-066.md",
+      "git_blob": "9abaddf138dc84ff7aa8def3a7f1e844b39627fe",
+      "lines": 22
+    },
+    {
+      "path": "auditoria/m2/diseno-criptografico.md",
+      "git_blob": "db2cb9f9b909923aee3bd07532bb620d7727785c",
+      "lines": 15
+    },
+    {
+      "path": "auditoria/m2/e07-windows.md",
+      "git_blob": "6af8659af7b4ecd0835eb2cb9c0c92a15f438ee1",
+      "lines": 63
+    },
+    {
+      "path": "auditoria/m2/f17-capacidad.py",
+      "git_blob": "6abdf1ff839209e47158477a088efcb169fac1bb",
+      "lines": 341
+    },
+    {
+      "path": "auditoria/m2/f17-ci-smoke.py",
+      "git_blob": "eebbbdefb96e0d62544be6fcf1d4bc89b1d51543",
+      "lines": 102
+    },
+    {
+      "path": "auditoria/m2/fase-1.md",
+      "git_blob": "e4b49f69a00b9491832fc58906a837ba00951229",
+      "lines": 56
+    },
+    {
+      "path": "auditoria/m2/fase-10.md",
+      "git_blob": "3b38ef2752da719fa5baebe1ea72504026e85729",
+      "lines": 129
+    },
+    {
+      "path": "auditoria/m2/fase-2.md",
+      "git_blob": "5d60e95a22eefd2cd2db628b7bec3315302e3e14",
+      "lines": 187
+    },
+    {
+      "path": "auditoria/m2/fase-3.md",
+      "git_blob": "4b33ad872fa08a16ff9caf16138b2e213489de3b",
+      "lines": 568
+    },
+    {
+      "path": "auditoria/m2/fase-4.md",
+      "git_blob": "62aff382412d7ddcf942de420eeae6c552175537",
+      "lines": 123
+    },
+    {
+      "path": "auditoria/m2/fase-5.md",
+      "git_blob": "87cf7bace9d1a883c6defcd82b9632f070060389",
+      "lines": 314
+    },
+    {
+      "path": "auditoria/m2/fase-6.md",
+      "git_blob": "2a988e5cb5b11649b37a7ae44b25b0310a8af3e9",
+      "lines": 127
+    },
+    {
+      "path": "auditoria/m2/fase-7.md",
+      "git_blob": "ff71350c9110d50e7b4bf3bcecd2964233ee7afc",
+      "lines": 104
+    },
+    {
+      "path": "auditoria/m2/fase-8.md",
+      "git_blob": "852650f3581ed457e7b3f87c1fbf1bac06c60105",
+      "lines": 207
+    },
+    {
+      "path": "auditoria/m2/fase-9.md",
+      "git_blob": "d65dddaf71a8ad191aeb19ae5123c38d3cacba6e",
+      "lines": 227
+    },
+    {
+      "path": "auditoria/m2/guia-F17-Windows.md",
+      "git_blob": "dc433040271868975c7934201bccbdc684c5f2db",
+      "lines": 37
+    },
+    {
+      "path": "auditoria/m2/guia-inicio-C06.md",
+      "git_blob": "8855e85ad0b0d2274552adb4c0f4689acb3d5e90",
+      "lines": 42
+    },
+    {
+      "path": "auditoria/m2/integridad-cadena-p102.json",
+      "git_blob": "48f39d1bca48766314888dff7a50d4bb43650b2c",
+      "lines": 170
+    },
+    {
+      "path": "auditoria/m2/interfaz-e05.js",
+      "git_blob": "1d4c00f0d96e2365047ae9cc663bafdfb80cac22",
+      "lines": 135
+    },
+    {
+      "path": "auditoria/m2/interfaz-experimental-d07.js",
+      "git_blob": "998d092ac07b54fbae07730728c425c1322f6051",
+      "lines": 81
+    },
+    {
+      "path": "auditoria/m2/inventario-dependencias-p101.json",
+      "git_blob": "d97dc600133c365982021af269fbcd75d606955f",
+      "lines": 548
+    },
+    {
+      "path": "auditoria/m2/inventario-superficies-p91.cjs",
+      "git_blob": "83f0d6bf52c1dfe16fe04c28c0dacd2b30fdce38",
+      "lines": 71
+    },
+    {
+      "path": "auditoria/m2/inventario-superficies-p91.json",
+      "git_blob": "57063169f80eb0b0f018b7a767e1722bc1305b1b",
+      "lines": 2841
+    },
+    {
+      "path": "auditoria/m2/laboratorio-d07.html",
+      "git_blob": "d347eda8720d0435ffc1ac3da68fc6a5eb9b2b77",
+      "lines": 11
+    },
+    {
+      "path": "auditoria/m2/laboratorio-e05.css",
+      "git_blob": "16ff92f295bee79baab466a1def0318486e0c672",
+      "lines": 2
+    },
+    {
+      "path": "auditoria/m2/laboratorio-e05.html",
+      "git_blob": "50a09482ef3e39fa276a8375b0d6db80966cc35a",
+      "lines": 14
+    },
+    {
+      "path": "auditoria/m2/lanzador-d07.py",
+      "git_blob": "666ad192105ca0d040311abbaa5427313a379b5c",
+      "lines": 77
+    },
+    {
+      "path": "auditoria/m2/lanzador-e05.py",
+      "git_blob": "7788de1a201b271a2fc377c344a8d478f1a6c536",
+      "lines": 102
+    },
+    {
+      "path": "auditoria/m2/matriz-250.md",
+      "git_blob": "5f6769f06c6f4b946a8fe896a18888fd66a822d0",
+      "lines": 379
+    },
+    {
+      "path": "auditoria/m2/matriz-consolidada-051-080.md",
+      "git_blob": "09f413ac0b03b385e13188769b8a86125d6ff811",
+      "lines": 88
+    },
+    {
+      "path": "auditoria/m2/migracion-experimental-d03.js",
+      "git_blob": "2e480a63e60614c8616fee6294d4ecd84b84d421",
+      "lines": 172
+    },
+    {
+      "path": "auditoria/m2/nucleo-e05.js",
+      "git_blob": "907a7931eafffbb8e9bee20f5e08bfe38305b735",
+      "lines": 327
+    },
+    {
+      "path": "auditoria/m2/plan-cierre-fase-3.md",
+      "git_blob": "789fa117cd8968c3e37312753d1d5446ad3ba8a2",
+      "lines": 40
+    },
+    {
+      "path": "auditoria/m2/politica-csp-p94.cjs",
+      "git_blob": "fc45a8c4dcd39a1fdb02876b5ee5013562ccaaeb",
+      "lines": 79
+    },
+    {
+      "path": "auditoria/m2/preparar-pruebas.ps1",
+      "git_blob": "fea93e05f6709c195dfa25bbc912dcf24bfb5791",
+      "lines": 94
+    },
+    {
+      "path": "auditoria/m2/protocolo-d07-windows.md",
+      "git_blob": "0e88de34ad7a53f599649072d10b278ae2803fc4",
+      "lines": 23
+    },
+    {
+      "path": "auditoria/m2/protocolo-dispositivos.md",
+      "git_blob": "014c14b0a84fc3cb36954c3bbc4cd8c56e713eff",
+      "lines": 81
+    },
+    {
+      "path": "auditoria/m2/prototipo-browser.js",
+      "git_blob": "bdb066ec2afcd98a65e572eb5f424949679f8b8e",
+      "lines": 62
+    },
+    {
+      "path": "auditoria/m2/prototipo-v3.cjs",
+      "git_blob": "ed624aacb5222d152fe83769637a6af52e89107c",
+      "lines": 18
+    },
+    {
+      "path": "auditoria/m2/prototipo-v3.spec.cjs",
+      "git_blob": "ee30257242f6b9a3e9ad6ca0e6c1936c5ab5086d",
+      "lines": 38
+    },
+    {
+      "path": "auditoria/m2/respaldo-experimental-d07.js",
+      "git_blob": "67d3b8398a724dcb16afd4a2a272c92dc9c1fa02",
+      "lines": 47
+    },
+    {
+      "path": "auditoria/m2/resultados-dispositivos.md",
+      "git_blob": "fdc97f40bd6099fc5130bcaa61faa2d0a4f8cb3a",
+      "lines": 217
+    },
+    {
+      "path": "auditoria/m2/seguridad.spec.cjs",
+      "git_blob": "0e270fad595a4d2b19c9b11010d95a2f99799eb9",
+      "lines": 3719
+    },
+    {
+      "path": "auditoria/m2/transaccion-e06.js",
+      "git_blob": "7909aecd5dc9ea2a9094e478f1662f7fdd1b257a",
+      "lines": 114
+    },
+    {
+      "path": "auditoria/m2/transaccion-v3.spec.cjs",
+      "git_blob": "bcfb3ba18d22dcb3b30bd073d69abec6b416dc15",
+      "lines": 1158
+    },
+    {
+      "path": "auditoria/m2/validacion-foto-p63.js",
+      "git_blob": "bf94bb0045fef53b51b03287ea105f9047db9bd7",
+      "lines": 145
+    },
+    {
+      "path": "auditoria/m2/verificar-e07-capacidad.cjs",
+      "git_blob": "eb513893859052f46fa776f54c4b7cf842bbd6fd",
+      "lines": 89
+    },
+    {
+      "path": "auditoria/matriz-250.md",
+      "git_blob": "659a75742b7f280de3b181df6f2687628425804e",
+      "lines": 333
+    },
+    {
+      "path": "auditoria/navegador.md",
+      "git_blob": "2d9916bf70ed6378ffdf8642a52f04cb3cf598da",
+      "lines": 16
+    },
+    {
+      "path": "auditoria/pruebas-rc1-m1.cjs",
+      "git_blob": "e73466abcd0783cf6e19b05c8eadcff1764ab856",
+      "lines": 32
+    },
+    {
+      "path": "auditoria/rc1-m1.md",
+      "git_blob": "50cc17c6d1b85e4f7142223133a97f2f27e04f39",
+      "lines": 114
+    },
+    {
+      "path": "auditoria/recuperacion-ui.spec.cjs",
+      "git_blob": "381ff0d857ec2f93dff7085b3897db5fe9066511",
+      "lines": 131
+    },
+    {
+      "path": "auditoria/restauracion.spec.cjs",
+      "git_blob": "dbb1e8bad48773a953a3582c8d9fa55894201984",
+      "lines": 30
+    },
+    {
+      "path": "auditoria/validacion-usuario.md",
+      "git_blob": "5ea14d13e0d838e54db8a42f3aa866538bdca4e5",
+      "lines": 21
+    },
+    {
+      "path": "icon.svg",
+      "git_blob": "dc2784a2c0d850f92d5bdd69b926d15ecceb70cc",
+      "lines": 1
+    },
+    {
+      "path": "index.html",
+      "git_blob": "9dcab42825ad59fa7fa519b482cb986fb1cffd48",
+      "lines": 443
+    },
+    {
+      "path": "manifest.webmanifest",
+      "git_blob": "1ccd9a9e9ea138071c3aeda76606fd41a6438ff1",
+      "lines": 1
+    },
+    {
+      "path": "sw.js",
+      "git_blob": "877d02af265a08be00c037a1c9096d33be94bc1b",
+      "lines": 1
+    }
+  ],
+  "jobs": [
+    {
+      "run_id": 51617916390,
+      "job_id": 159546197410,
+      "lines": 885,
+      "masked_secret_field_lines": 2,
+      "fixture_realData_false_lines": 16
+    },
+    {
+      "run_id": 51612346872,
+      "job_id": 159527480472,
+      "lines": 885,
+      "masked_secret_field_lines": 2,
+      "fixture_realData_false_lines": 16
+    },
+    {
+      "run_id": 51611382953,
+      "job_id": 159524242155,
+      "lines": 885,
+      "masked_secret_field_lines": 2,
+      "fixture_realData_false_lines": 16
+    },
+    {
+      "run_id": 47366068490,
+      "job_id": 145156070341,
+      "lines": 225,
+      "masked_secret_field_lines": 2,
+      "fixture_realData_false_lines": 0
+    },
+    {
+      "run_id": 47194252701,
+      "job_id": 144567810420,
+      "lines": 213,
+      "masked_secret_field_lines": 1,
+      "fixture_realData_false_lines": 0
+    },
+    {
+      "run_id": 47154502875,
+      "job_id": 144424693273,
+      "lines": 174,
+      "masked_secret_field_lines": 1,
+      "fixture_realData_false_lines": 0
+    }
+  ],
+  "tree_counts": {
+    "private_key": 0,
+    "github_token": 0,
+    "aws_access_key": 0,
+    "google_api_key": 0,
+    "slack_token": 0,
+    "stripe_live_secret": 0,
+    "openai_or_generic_sk": 0,
+    "npm_token": 0,
+    "pypi_token": 0,
+    "jwt": 0,
+    "credential_uri": 0,
+    "bearer_basic_literal": 0,
+    "named_secret_literal": 28,
+    "log_secret_field": 25,
+    "base64_32byte_literal": 0,
+    "email_address": 0,
+    "phone_label": 0,
+    "identity_field_literal": 1
+  },
+  "job_counts": {
+    "private_key": 0,
+    "github_token": 0,
+    "aws_access_key": 0,
+    "google_api_key": 0,
+    "slack_token": 0,
+    "stripe_live_secret": 0,
+    "openai_or_generic_sk": 0,
+    "npm_token": 0,
+    "pypi_token": 0,
+    "jwt": 0,
+    "credential_uri": 0,
+    "bearer_basic_literal": 0,
+    "named_secret_literal": 0,
+    "log_secret_field": 0,
+    "base64_32byte_literal": 0,
+    "email_address": 0,
+    "phone_label": 0,
+    "identity_field_literal": 0
+  },
+  "reviewed_locations": [
+    {
+      "path": "auditoria/m2/f17-capacidad.py",
+      "line": 132,
+      "rule": "log_secret_field",
+      "occurrences": 1,
+      "classification": "expresión de código / identificador o contador de operación, no literal"
+    },
+    {
+      "path": "auditoria/m2/interfaz-e05.js",
+      "line": 115,
+      "rule": "log_secret_field",
+      "occurrences": 1,
+      "classification": "expresión de código / identificador o contador de operación, no literal"
+    },
+    {
+      "path": "auditoria/m2/migracion-experimental-d03.js",
+      "line": 17,
+      "rule": "log_secret_field",
+      "occurrences": 1,
+      "classification": "expresión de código / identificador o contador de operación, no literal"
+    },
+    {
+      "path": "auditoria/m2/migracion-experimental-d03.js",
+      "line": 100,
+      "rule": "log_secret_field",
+      "occurrences": 1,
+      "classification": "expresión de código / identificador o contador de operación, no literal"
+    },
+    {
+      "path": "auditoria/m2/migracion-experimental-d03.js",
+      "line": 121,
+      "rule": "log_secret_field",
+      "occurrences": 1,
+      "classification": "expresión de código / identificador o contador de operación, no literal"
+    },
+    {
+      "path": "auditoria/m2/migracion-experimental-d03.js",
+      "line": 137,
+      "rule": "log_secret_field",
+      "occurrences": 1,
+      "classification": "expresión de código / identificador o contador de operación, no literal"
+    },
+    {
+      "path": "auditoria/m2/migracion-experimental-d03.js",
+      "line": 163,
+      "rule": "log_secret_field",
+      "occurrences": 1,
+      "classification": "expresión de código / identificador o contador de operación, no literal"
+    },
+    {
+      "path": "auditoria/m2/nucleo-e05.js",
+      "line": 283,
+      "rule": "log_secret_field",
+      "occurrences": 1,
+      "classification": "expresión de código / identificador o contador de operación, no literal"
+    },
+    {
+      "path": "auditoria/m2/nucleo-e05.js",
+      "line": 307,
+      "rule": "log_secret_field",
+      "occurrences": 1,
+      "classification": "expresión de código / identificador o contador de operación, no literal"
+    },
+    {
+      "path": "auditoria/m2/seguridad.spec.cjs",
+      "line": 56,
+      "rule": "named_secret_literal",
+      "occurrences": 1,
+      "classification": "literal ficticio, contexto de prueba"
+    },
+    {
+      "path": "auditoria/m2/seguridad.spec.cjs",
+      "line": 528,
+      "rule": "named_secret_literal",
+      "occurrences": 1,
+      "classification": "literal ficticio, contexto de prueba"
+    },
+    {
+      "path": "auditoria/m2/seguridad.spec.cjs",
+      "line": 969,
+      "rule": "named_secret_literal",
+      "occurrences": 1,
+      "classification": "literal ficticio, contexto de prueba"
+    },
+    {
+      "path": "auditoria/m2/seguridad.spec.cjs",
+      "line": 1023,
+      "rule": "named_secret_literal",
+      "occurrences": 1,
+      "classification": "literal ficticio, contexto de prueba"
+    },
+    {
+      "path": "auditoria/m2/seguridad.spec.cjs",
+      "line": 1051,
+      "rule": "named_secret_literal",
+      "occurrences": 1,
+      "classification": "literal ficticio, contexto de prueba"
+    },
+    {
+      "path": "auditoria/m2/seguridad.spec.cjs",
+      "line": 1072,
+      "rule": "named_secret_literal",
+      "occurrences": 1,
+      "classification": "literal ficticio, contexto de prueba"
+    },
+    {
+      "path": "auditoria/m2/seguridad.spec.cjs",
+      "line": 1137,
+      "rule": "named_secret_literal",
+      "occurrences": 1,
+      "classification": "literal ficticio, contexto de prueba"
+    },
+    {
+      "path": "auditoria/m2/seguridad.spec.cjs",
+      "line": 1189,
+      "rule": "named_secret_literal",
+      "occurrences": 1,
+      "classification": "literal ficticio, contexto de prueba"
+    },
+    {
+      "path": "auditoria/m2/seguridad.spec.cjs",
+      "line": 1216,
+      "rule": "named_secret_literal",
+      "occurrences": 1,
+      "classification": "literal ficticio, contexto de prueba"
+    },
+    {
+      "path": "auditoria/m2/seguridad.spec.cjs",
+      "line": 1246,
+      "rule": "named_secret_literal",
+      "occurrences": 1,
+      "classification": "literal ficticio, contexto de prueba"
+    },
+    {
+      "path": "auditoria/m2/seguridad.spec.cjs",
+      "line": 1279,
+      "rule": "named_secret_literal",
+      "occurrences": 1,
+      "classification": "literal ficticio, contexto de prueba"
+    },
+    {
+      "path": "auditoria/m2/seguridad.spec.cjs",
+      "line": 1299,
+      "rule": "named_secret_literal",
+      "occurrences": 1,
+      "classification": "literal ficticio, contexto de prueba"
+    },
+    {
+      "path": "auditoria/m2/seguridad.spec.cjs",
+      "line": 1322,
+      "rule": "named_secret_literal",
+      "occurrences": 1,
+      "classification": "literal ficticio, contexto de prueba"
+    },
+    {
+      "path": "auditoria/m2/seguridad.spec.cjs",
+      "line": 1354,
+      "rule": "named_secret_literal",
+      "occurrences": 1,
+      "classification": "literal ficticio, contexto de prueba"
+    },
+    {
+      "path": "auditoria/m2/seguridad.spec.cjs",
+      "line": 1378,
+      "rule": "named_secret_literal",
+      "occurrences": 1,
+      "classification": "literal ficticio, contexto de prueba"
+    },
+    {
+      "path": "auditoria/m2/seguridad.spec.cjs",
+      "line": 1451,
+      "rule": "named_secret_literal",
+      "occurrences": 1,
+      "classification": "literal ficticio, contexto de prueba"
+    },
+    {
+      "path": "auditoria/m2/seguridad.spec.cjs",
+      "line": 1489,
+      "rule": "named_secret_literal",
+      "occurrences": 1,
+      "classification": "literal ficticio, contexto de prueba"
+    },
+    {
+      "path": "auditoria/m2/seguridad.spec.cjs",
+      "line": 1525,
+      "rule": "named_secret_literal",
+      "occurrences": 1,
+      "classification": "literal ficticio, contexto de prueba"
+    },
+    {
+      "path": "auditoria/m2/seguridad.spec.cjs",
+      "line": 1591,
+      "rule": "named_secret_literal",
+      "occurrences": 1,
+      "classification": "literal ficticio, contexto de prueba"
+    },
+    {
+      "path": "auditoria/m2/seguridad.spec.cjs",
+      "line": 1620,
+      "rule": "named_secret_literal",
+      "occurrences": 1,
+      "classification": "literal ficticio, contexto de prueba"
+    },
+    {
+      "path": "auditoria/m2/seguridad.spec.cjs",
+      "line": 1701,
+      "rule": "named_secret_literal",
+      "occurrences": 1,
+      "classification": "literal ficticio, contexto de prueba"
+    },
+    {
+      "path": "auditoria/m2/seguridad.spec.cjs",
+      "line": 1741,
+      "rule": "named_secret_literal",
+      "occurrences": 1,
+      "classification": "literal ficticio, contexto de prueba"
+    },
+    {
+      "path": "auditoria/m2/seguridad.spec.cjs",
+      "line": 1902,
+      "rule": "named_secret_literal",
+      "occurrences": 1,
+      "classification": "literal ficticio, contexto de prueba"
+    },
+    {
+      "path": "auditoria/m2/seguridad.spec.cjs",
+      "line": 2056,
+      "rule": "named_secret_literal",
+      "occurrences": 1,
+      "classification": "literal ficticio, contexto de prueba"
+    },
+    {
+      "path": "auditoria/m2/seguridad.spec.cjs",
+      "line": 2152,
+      "rule": "log_secret_field",
+      "occurrences": 1,
+      "classification": "expresión de código / identificador o contador de operación, no literal"
+    },
+    {
+      "path": "auditoria/m2/seguridad.spec.cjs",
+      "line": 2841,
+      "rule": "log_secret_field",
+      "occurrences": 1,
+      "classification": "expresión de código / identificador o contador de operación, no literal"
+    },
+    {
+      "path": "auditoria/m2/seguridad.spec.cjs",
+      "line": 2846,
+      "rule": "log_secret_field",
+      "occurrences": 1,
+      "classification": "expresión de código / identificador o contador de operación, no literal"
+    },
+    {
+      "path": "auditoria/m2/seguridad.spec.cjs",
+      "line": 3026,
+      "rule": "named_secret_literal",
+      "occurrences": 2,
+      "classification": "literal ficticio, contexto de prueba"
+    },
+    {
+      "path": "auditoria/m2/seguridad.spec.cjs",
+      "line": 3083,
+      "rule": "named_secret_literal",
+      "occurrences": 1,
+      "classification": "literal ficticio, contexto de prueba"
+    },
+    {
+      "path": "auditoria/m2/transaccion-e06.js",
+      "line": 21,
+      "rule": "log_secret_field",
+      "occurrences": 1,
+      "classification": "expresión de código / identificador o contador de operación, no literal"
+    },
+    {
+      "path": "auditoria/m2/transaccion-e06.js",
+      "line": 86,
+      "rule": "log_secret_field",
+      "occurrences": 1,
+      "classification": "expresión de código / identificador o contador de operación, no literal"
+    },
+    {
+      "path": "auditoria/m2/transaccion-v3.spec.cjs",
+      "line": 274,
+      "rule": "named_secret_literal",
+      "occurrences": 1,
+      "classification": "literal ficticio, contexto de prueba"
+    },
+    {
+      "path": "auditoria/m2/transaccion-v3.spec.cjs",
+      "line": 349,
+      "rule": "log_secret_field",
+      "occurrences": 1,
+      "classification": "expresión de código / identificador o contador de operación, no literal"
+    },
+    {
+      "path": "auditoria/m2/transaccion-v3.spec.cjs",
+      "line": 580,
+      "rule": "log_secret_field",
+      "occurrences": 1,
+      "classification": "expresión de código / identificador o contador de operación, no literal"
+    },
+    {
+      "path": "auditoria/m2/validacion-foto-p63.js",
+      "line": 111,
+      "rule": "log_secret_field",
+      "occurrences": 1,
+      "classification": "expresión de código / identificador o contador de operación, no literal"
+    },
+    {
+      "path": "index.html",
+      "line": 12,
+      "rule": "log_secret_field",
+      "occurrences": 2,
+      "classification": "expresión de código / identificador o contador de operación, no literal"
+    },
+    {
+      "path": "index.html",
+      "line": 12,
+      "rule": "identity_field_literal",
+      "occurrences": 1,
+      "classification": "etiqueta diccionario de tipo documental, no valor personal"
+    },
+    {
+      "path": "index.html",
+      "line": 113,
+      "rule": "log_secret_field",
+      "occurrences": 1,
+      "classification": "expresión de código / identificador o contador de operación, no literal"
+    },
+    {
+      "path": "index.html",
+      "line": 119,
+      "rule": "log_secret_field",
+      "occurrences": 1,
+      "classification": "expresión de código / identificador o contador de operación, no literal"
+    },
+    {
+      "path": "index.html",
+      "line": 135,
+      "rule": "log_secret_field",
+      "occurrences": 1,
+      "classification": "expresión de código / identificador o contador de operación, no literal"
+    },
+    {
+      "path": "index.html",
+      "line": 137,
+      "rule": "log_secret_field",
+      "occurrences": 1,
+      "classification": "expresión de código / identificador o contador de operación, no literal"
+    },
+    {
+      "path": "index.html",
+      "line": 188,
+      "rule": "log_secret_field",
+      "occurrences": 1,
+      "classification": "expresión de código / identificador o contador de operación, no literal"
+    },
+    {
+      "path": "index.html",
+      "line": 360,
+      "rule": "log_secret_field",
+      "occurrences": 1,
+      "classification": "expresión de código / identificador o contador de operación, no literal"
+    }
+  ],
+  "summary": {
+    "strong_pattern_matches": 0,
+    "candidate_matches_total": 54,
+    "fixture_literals": 28,
+    "code_expressions": 25,
+    "document_label": 1,
+    "job_rule_matches": 0,
+    "masked_field_lines": 10,
+    "confirmed_real_leaks_in_scope": 0,
+    "not_proven": "No comprehensive history, other branches, artifacts, issue/PR bodies, settings, real profile/browser storage or all exception traces audited."
+  },
+  "status": {
+    "209": "P",
+    "210": "V documental; no actualización ni prueba de procedimiento ejecutada"
+  }
+}
