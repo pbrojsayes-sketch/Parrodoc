@@ -3438,6 +3438,27 @@ async function p93Scope(page,id,values){
  for(const value of values)expect(proof.text).toContain(value);
  expect(proof.injected).toBe(0);expect(proof.tripwire).toBe(0);
 }
+// Measure the reader's DOM directly; issueTree is a separate (potentially lossy) capture path.
+async function p93RenderedTree(page,expected){
+ const proof=await page.locator('#histPaper').evaluate(el=>{
+  const n=el.firstElementChild;
+  return {roots:el.childNodes.length,tag:n.tagName,children:[...n.childNodes].map(x=>({type:x.nodeType,text:x.textContent})),
+   attrs:n.getAttributeNames().sort(),declared:n.style.getPropertyValue('white-space'),computed:getComputedStyle(n).whiteSpace,
+   cssomKeys:[...n.style],capture:issueTree(n)};
+ });
+ expect(proof).toMatchObject({roots:1,tag:expected.tag,children:expected.children.map(text=>({type:3,text})),attrs:['style'],
+  declared:expected.style['white-space'],computed:expected.style['white-space']});
+ expect(proof.capture.tag).toBe(expected.tag);expect(proof.capture.children).toEqual(expected.children);
+ const style=proof.capture.style;
+ if(Object.hasOwn(style,'white-space')){
+  expect(style).toEqual(expected.style);expect(proof.cssomKeys).toContain('white-space');
+ }else{
+  // If the browser enumerates shorthand as longhands, issueTree can omit it; record separately, never claim capture fidelity.
+  expect(style).toEqual({});expect(proof.cssomKeys).not.toContain('white-space');
+  expect(proof.cssomKeys.length).toBeGreaterThan(0);
+ }
+ return {renderedWhiteSpace:proof.computed,declaredWhiteSpace:proof.declared,cssomKeys:proof.cssomKeys,captureWhiteSpace:style['white-space']??null,captureExact:Object.hasOwn(style,'white-space')};
+}
 test('M2 P9.3.1 JSON y PDOC autenticados: rechazo de árbol histórico prohibido y aceptación exacta de texto literal sin aplicar',async({page})=>{
  test.setTimeout(90000);
  await page.addInitScript(()=>{globalThis.__p92Tripwire=0});
@@ -3499,18 +3520,18 @@ for(const format of ['json','pdoc'])test('M2 P9.3.2 '+format+': restauración fi
   await card.getByRole('button',{name:'Consultar expedición',exact:true}).click();await expect(page.locator('#histDialog')).toBeVisible();
   await p93Scope(page,'histDetail',[hist.data.person,hist.data.letterSubject]);
   await p93Scope(page,'histPaper',[hist.tree[0].children[0]]);
-  const tree=await page.locator('#histPaper').evaluate(el=>[...el.childNodes].map(issueTree));
-  expect(tree).toEqual([{tag:'DIV',style:{'white-space':'pre-wrap'},children:hist.tree[0].children}]);
+  const historicalRender=await p93RenderedTree(page,hist.tree[0]);
   await p64Click(page,'histClose');
-  await p64Click(page,'daNav');await page.locator('#daQuery').fill('P93-HIST-FICTICIO');
-  await p93Scope(page,'daList',[hist.data.person]);
-  await page.locator('#daList article').getByRole('button',{name:'Consultar documento',exact:true}).click();
+  await p64Click(page,'daNav');await page.locator('#daView').selectOption('list');await page.locator('#daQuery').fill('P93-HIST-FICTICIO');
+  await p93Scope(page,'daList',[hist.data.person]);await expect(page.locator('#daList article')).toHaveCount(1);
+  await page.locator('#daList article').getByRole('button',{name:'Consultar documento',exact:true}).click({timeout:10000});
   await p93Scope(page,'histPaper',[hist.tree[0].children[0]]);
+  expect(await p93RenderedTree(page,hist.tree[0])).toEqual(historicalRender);
   await p64Click(page,'histClose');
   expect(await p85Read(page)).toEqual(p85Payload(incoming));
   expect(await page.evaluate(()=>({tripwire:globalThis.__p92Tripwire,prints:globalThis.__p93Prints}))).toEqual({tripwire:0,prints:0});
   expect(downloads).toBe(1); // mandatory preventive copy of the disposable original only
-  console.log('P93_RESTORED_VIEWS '+JSON.stringify({format,restoredExact:true,preventiveExact:true,globalSearch:2,currentPreviews:2,historicalSearch:true,historicalView:true,documentArchive:true,treeExtraFieldsIgnored:true,tripwire:0,prints:0,downloads,realData:false}));
+  console.log('P93_RESTORED_VIEWS '+JSON.stringify({format,restoredExact:true,preventiveExact:true,globalSearch:2,currentPreviews:2,historicalSearch:true,historicalView:true,documentArchive:true,treeExtraFieldsIgnored:true,historicalRender,tripwire:0,prints:0,downloads,realData:false}));
  }finally{page.off('download',download);page.off('dialog',p85Authorize)}
 });
 
@@ -3548,23 +3569,46 @@ test('M2 P9.4.1 CSP cabecera: script y CSS local frente a orígenes ajenos, inli
   console.log('P94_SCRIPT_STYLE '+JSON.stringify({...result,headerExact:true,positiveControl:true,realData:false}));
  }finally{await lab.close()}
 });
-test('M2 P9.4.2 CSP cabecera: conexiones, objetos, marcos internos, formularios y destinos',async({page})=>{
+test('M2 P9.4.2 CSP cabecera: conexiones, objetos, marcos internos, formularios y destinos',async({page,context})=>{
+ test.setTimeout(60000);
  const lab=await createP94Lab();
  try{
   await p94Inspect(page);await page.goto(lab.main+'/fixture');
   await expect.poll(()=>page.evaluate(()=>!!globalThis.p94Connect)).toBe(true);
   const fetches=await page.evaluate(()=>p94Connect());expect(fetches).toEqual({local:'fixture-main',peer:'TypeError'});
-  await page.evaluate(()=>p94Embed());await page.locator('#localForm').click();await page.locator('#peerForm').click();
-  await p94Directives(page,['connect-src','frame-src','object-src','form-action']);
-  // Both local and peer targets for the embedding and submission tests must have received no request.
+  await page.evaluate(()=>p94Embed());
+  await p94Directives(page,['connect-src','frame-src','object-src']);
   expect(lab.requests.filter(x=>['/nested','/object','/submit'].includes(x.path))).toEqual([]);
   expect(lab.requests.filter(x=>x.label==='peer'&&x.path==='/ping')).toEqual([]);
   expect(page.url()).toBe(lab.main+'/fixture');
-  // No sensitive form values exist: positive control checks that the listener would receive a request.
+  // A blocked native submission can replace a document with a browser error page.
+  // Use an independent page per destination; require a specific CSP signal and zero server requests.
+  const formProofs=[];
+  for(const [label,id] of [['main','localForm'],['peer','peerForm']]){
+   const formPage=await context.newPage(),signals=[];const con=m=>{if(m.text().includes('form-action'))signals.push('console')};
+   formPage.on('console',con);
+   try{
+    await p94Inspect(formPage);await formPage.goto(lab.main+'/fixture');
+    await expect(formPage.locator('#'+id)).toBeVisible();
+    expect(await formPage.locator('#'+id).evaluate(n=>n.form.action)).toBe(lab[label]+'/submit');
+    // lab.main/peer match the real form destination. This is a real native submit, no mocked control.
+    await formPage.locator('#'+id).click({timeout:5000,noWaitAfter:true});
+    await expect.poll(async()=>{
+     if(signals.length)return true;
+     return formPage.evaluate(()=>p94Violations.some(v=>v.directive==='form-action'&&v.disposition==='enforce')).catch(()=>false);
+    },{timeout:10000}).toBe(true);
+    expect(lab.requests.filter(x=>x.path==='/submit')).toEqual([]);
+    formProofs.push(label);
+   }finally{formPage.off('console',con);await formPage.close()}
+  }
+  // Unprotected controls: prove both destinations and the cross-origin fetch actually work.
   await page.goto(lab.main+'/control');expect(await page.evaluate(()=>p94Connect())).toEqual({local:'fixture-main',peer:'fixture-peer'});
-  await page.locator('#peerForm').click();await expect.poll(()=>page.url()).toBe(lab.peer+'/submit');
-  expect(lab.requests).toContainEqual({label:'peer',method:'POST',path:'/submit'});
-  console.log('P94_DESTINATIONS '+JSON.stringify({localFetch:true,peerFetchBlocked:true,frameObjectRequests:0,formRequestsUnderPolicy:0,positiveControl:true,realData:false}));
+  for(const [label,id] of [['main','localForm'],['peer','peerForm']]){
+   await page.goto(lab.main+'/control');
+   await Promise.all([page.waitForURL(lab[label]+'/submit',{timeout:10000}),page.locator('#'+id).click({timeout:5000,noWaitAfter:true})]);
+   expect(lab.requests).toContainEqual({label,method:'POST',path:'/submit'});
+  }
+  console.log('P94_DESTINATIONS '+JSON.stringify({localFetch:true,peerFetchBlocked:true,frameObjectRequests:0,formRequestsUnderPolicy:0,formProofs,positiveControls:2,realData:false}));
  }finally{await lab.close()}
 });
 test('M2 P9.4.3 CSP cabecera: frame-ancestors impide inclusión externa y permite acceso directo',async({page})=>{
