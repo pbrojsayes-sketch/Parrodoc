@@ -1,0 +1,547 @@
+{
+  "schema_version": 1,
+  "fecha_local": "2026-12-24",
+  "rama": "rc1-m2-seguridad",
+  "corte": "8b7ac938bde5ea0312173d81c2e18df594fc72c4",
+  "metodo": "Árbol Git no truncado: 78 blobs, 34 Markdown excluidos de inspección de recursos, 44 recursos incluidos (43 código/configuración/recursos y 1 inventario JSON previo). SHA proporcionado por API de contenido coincide con SHA del árbol. Revisión léxica de importaciones literales y referencias, no análisis exhaustivo dinámico ni SBOM de binarios.",
+  "produccion": {
+    "archivos": [
+      {
+        "path": "icon.svg",
+        "sha": "dc2784a2c0d850f92d5bdd69b926d15ecceb70cc",
+        "verified": true,
+        "bytes": 527,
+        "require": []
+      },
+      {
+        "path": "index.html",
+        "sha": "9dcab42825ad59fa7fa519b482cb986fb1cffd48",
+        "verified": true,
+        "bytes": 225246,
+        "require": [],
+        "htmlRefs": [
+          "manifest.webmanifest",
+          "icon.svg"
+        ]
+      },
+      {
+        "path": "manifest.webmanifest",
+        "sha": "1ccd9a9e9ea138071c3aeda76606fd41a6438ff1",
+        "verified": true,
+        "bytes": 277,
+        "require": []
+      },
+      {
+        "path": "sw.js",
+        "sha": "877d02af265a08be00c037a1c9096d33be94bc1b",
+        "verified": true,
+        "bytes": 861,
+        "require": []
+      }
+    ],
+    "paquetes_externos_declarados": [],
+    "entorno": "Navegador compatible y actualizado; versión del operador no observada en esta intervención. API nativas Web Crypto, IndexedDB, localStorage, Service Worker/Cache Storage, BroadcastChannel, Web Locks, Blob, FileReader, URL, Canvas e impresión.",
+    "referencias_html": [
+      "manifest.webmanifest",
+      "icon.svg"
+    ]
+  },
+  "recursos": [
+    {
+      "path": ".github/workflows/rc1-audit.yml",
+      "sha": "040f8cd33fd663b967ca70faa47917132fb0a9f3",
+      "verified": true,
+      "require": []
+    },
+    {
+      "path": ".github/workflows/rc1-m2-f17.yml",
+      "sha": "c9e0112d9d5088295a2785fbb9e5c539c96396d8",
+      "verified": true,
+      "require": []
+    },
+    {
+      "path": ".github/workflows/rc1-m2-local-launcher.yml",
+      "sha": "643b6de5b9a3a8a0ff054f1366803bfda3e005b8",
+      "verified": true,
+      "require": []
+    },
+    {
+      "path": "auditoria/ciclo-ui.spec.cjs",
+      "sha": "52f1c776b026c31f9789489cc40c4ca867798ef4",
+      "verified": true,
+      "require": [
+        "@playwright/test"
+      ]
+    },
+    {
+      "path": "auditoria/cierre.spec.cjs",
+      "sha": "c08b03127a2b7f0fc4896cde6a625440f206ffdf",
+      "verified": true,
+      "require": [
+        "@playwright/test"
+      ]
+    },
+    {
+      "path": "auditoria/documentos.spec.cjs",
+      "sha": "1b2264fc43e454ed59c8afa633a8537ce27311a3",
+      "verified": true,
+      "require": [
+        "@playwright/test",
+        "node:fs",
+        "node:path"
+      ]
+    },
+    {
+      "path": "auditoria/formularios.cjs",
+      "sha": "2193f62a5ee9a314caf3e4af53acb85efdf40b72",
+      "verified": true,
+      "require": [
+        "node:fs",
+        "node:assert/strict",
+        "node:path"
+      ]
+    },
+    {
+      "path": "auditoria/integridad.spec.cjs",
+      "sha": "36622aee9fc0de94869ecdae69e0a843413344b0",
+      "verified": true,
+      "require": [
+        "@playwright/test"
+      ]
+    },
+    {
+      "path": "auditoria/m2/compatibilidad-csp-p95.cjs",
+      "sha": "985defa040871d2f8ef599887b154802592f1f6a",
+      "verified": true,
+      "require": [
+        "node:http",
+        "node:fs",
+        "node:path",
+        "node:crypto",
+        "./politica-csp-p94.cjs"
+      ]
+    },
+    {
+      "path": "auditoria/m2/compatibilidad-e06.js",
+      "sha": "31d4dc6cb90c807dc50f60ec9dd0e4eabbb4b499",
+      "verified": true,
+      "require": [
+        "node:crypto",
+        "node:zlib"
+      ]
+    },
+    {
+      "path": "auditoria/m2/custodia-experimental-d04.js",
+      "sha": "5303741ae0096230cc5514f6303196dad05bb792",
+      "verified": true,
+      "require": []
+    },
+    {
+      "path": "auditoria/m2/diagnostico-documental-p72.js",
+      "sha": "308c0a73cc5a96ccc2a89098aec152ee496711c3",
+      "verified": true,
+      "require": []
+    },
+    {
+      "path": "auditoria/m2/diagnostico-marcador-p84.js",
+      "sha": "463f1e77c8bb8d9bd83afd76f236effa37d31b02",
+      "verified": true,
+      "require": []
+    },
+    {
+      "path": "auditoria/m2/f17-capacidad.py",
+      "sha": "6abdf1ff839209e47158477a088efcb169fac1bb",
+      "verified": true,
+      "require": [],
+      "python": [
+        "import argparse",
+        "import datetime as dt",
+        "import getpass",
+        "import hashlib",
+        "import json",
+        "import os",
+        "from pathlib import Path",
+        "import struct",
+        "import subprocess",
+        "import sys",
+        "import time",
+        "import urllib.request",
+        "import uuid",
+        "import zlib",
+        "from playwright.sync_api import sync_playwright, expect"
+      ]
+    },
+    {
+      "path": "auditoria/m2/f17-ci-smoke.py",
+      "sha": "eebbbdefb96e0d62544be6fcf1d4bc89b1d51543",
+      "verified": true,
+      "require": [],
+      "python": [
+        "import hashlib",
+        "import importlib.util",
+        "import json",
+        "import os",
+        "from pathlib import Path",
+        "import struct",
+        "import subprocess",
+        "import tempfile",
+        "import threading",
+        "from functools import partial",
+        "from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler",
+        "from unittest.mock import patch"
+      ]
+    },
+    {
+      "path": "auditoria/m2/interfaz-e05.js",
+      "sha": "1d4c00f0d96e2365047ae9cc663bafdfb80cac22",
+      "verified": true,
+      "require": []
+    },
+    {
+      "path": "auditoria/m2/interfaz-experimental-d07.js",
+      "sha": "998d092ac07b54fbae07730728c425c1322f6051",
+      "verified": true,
+      "require": []
+    },
+    {
+      "path": "auditoria/m2/inventario-superficies-p91.cjs",
+      "sha": "83f0d6bf52c1dfe16fe04c28c0dacd2b30fdce38",
+      "verified": true,
+      "require": [
+        "node:fs",
+        "node:path",
+        "node:crypto"
+      ]
+    },
+    {
+      "path": "auditoria/m2/inventario-superficies-p91.json",
+      "sha": "57063169f80eb0b0f018b7a767e1722bc1305b1b",
+      "verified": true,
+      "require": []
+    },
+    {
+      "path": "auditoria/m2/laboratorio-d07.html",
+      "sha": "d347eda8720d0435ffc1ac3da68fc6a5eb9b2b77",
+      "verified": true,
+      "require": [],
+      "htmlRefs": [
+        "prototipo-browser.js",
+        "migracion-experimental-d03.js",
+        "custodia-experimental-d04.js",
+        "respaldo-experimental-d07.js",
+        "interfaz-experimental-d07.js"
+      ]
+    },
+    {
+      "path": "auditoria/m2/laboratorio-e05.css",
+      "sha": "16ff92f295bee79baab466a1def0318486e0c672",
+      "verified": true,
+      "require": []
+    },
+    {
+      "path": "auditoria/m2/laboratorio-e05.html",
+      "sha": "50a09482ef3e39fa276a8375b0d6db80966cc35a",
+      "verified": true,
+      "require": [],
+      "htmlRefs": [
+        "/e05/laboratorio-e05.css",
+        "/e05/nucleo-e05.js",
+        "/e05/interfaz-e05.js"
+      ]
+    },
+    {
+      "path": "auditoria/m2/lanzador-d07.py",
+      "sha": "666ad192105ca0d040311abbaa5427313a379b5c",
+      "verified": true,
+      "require": [],
+      "python": [
+        "import functools",
+        "import hashlib",
+        "import http.server",
+        "import json",
+        "import os",
+        "from pathlib import Path",
+        "import subprocess",
+        "import tempfile"
+      ]
+    },
+    {
+      "path": "auditoria/m2/lanzador-e05.py",
+      "sha": "7788de1a201b271a2fc377c344a8d478f1a6c536",
+      "verified": true,
+      "require": [],
+      "python": [
+        "import hashlib",
+        "import http.server",
+        "import json",
+        "import os",
+        "from pathlib import Path",
+        "import subprocess",
+        "import sys"
+      ]
+    },
+    {
+      "path": "auditoria/m2/migracion-experimental-d03.js",
+      "sha": "2e480a63e60614c8616fee6294d4ecd84b84d421",
+      "verified": true,
+      "require": []
+    },
+    {
+      "path": "auditoria/m2/nucleo-e05.js",
+      "sha": "907a7931eafffbb8e9bee20f5e08bfe38305b735",
+      "verified": true,
+      "require": []
+    },
+    {
+      "path": "auditoria/m2/politica-csp-p94.cjs",
+      "sha": "fc45a8c4dcd39a1fdb02876b5ee5013562ccaaeb",
+      "verified": true,
+      "require": [
+        "node:http"
+      ]
+    },
+    {
+      "path": "auditoria/m2/preparar-pruebas.ps1",
+      "sha": "fea93e05f6709c195dfa25bbc912dcf24bfb5791",
+      "verified": true,
+      "require": []
+    },
+    {
+      "path": "auditoria/m2/prototipo-browser.js",
+      "sha": "bdb066ec2afcd98a65e572eb5f424949679f8b8e",
+      "verified": true,
+      "require": []
+    },
+    {
+      "path": "auditoria/m2/prototipo-v3.cjs",
+      "sha": "ed624aacb5222d152fe83769637a6af52e89107c",
+      "verified": true,
+      "require": [
+        "node:crypto"
+      ]
+    },
+    {
+      "path": "auditoria/m2/prototipo-v3.spec.cjs",
+      "sha": "ee30257242f6b9a3e9ad6ca0e6c1936c5ab5086d",
+      "verified": true,
+      "require": [
+        "@playwright/test",
+        "./prototipo-v3.cjs"
+      ]
+    },
+    {
+      "path": "auditoria/m2/respaldo-experimental-d07.js",
+      "sha": "67d3b8398a724dcb16afd4a2a272c92dc9c1fa02",
+      "verified": true,
+      "require": []
+    },
+    {
+      "path": "auditoria/m2/seguridad.spec.cjs",
+      "sha": "0e270fad595a4d2b19c9b11010d95a2f99799eb9",
+      "verified": true,
+      "require": [
+        "@playwright/test",
+        "node:fs",
+        "node:path",
+        "node:crypto",
+        "./diagnostico-marcador-p84.js",
+        "./politica-csp-p94.cjs",
+        "./compatibilidad-csp-p95.cjs"
+      ]
+    },
+    {
+      "path": "auditoria/m2/transaccion-e06.js",
+      "sha": "7909aecd5dc9ea2a9094e478f1662f7fdd1b257a",
+      "verified": true,
+      "require": [
+        "node:sqlite",
+        "node:crypto",
+        "node:fs",
+        "node:path",
+        "node:os",
+        "node:vm",
+        "./compatibilidad-e06.js"
+      ]
+    },
+    {
+      "path": "auditoria/m2/transaccion-v3.spec.cjs",
+      "sha": "bcfb3ba18d22dcb3b30bd073d69abec6b416dc15",
+      "verified": true,
+      "require": [
+        "@playwright/test",
+        "node:fs",
+        "node:path",
+        "./prototipo-v3.cjs",
+        "node:http",
+        "node:crypto",
+        "./compatibilidad-e06.js",
+        "./transaccion-e06.js"
+      ]
+    },
+    {
+      "path": "auditoria/m2/validacion-foto-p63.js",
+      "sha": "bf94bb0045fef53b51b03287ea105f9047db9bd7",
+      "verified": true,
+      "require": []
+    },
+    {
+      "path": "auditoria/m2/verificar-e07-capacidad.cjs",
+      "sha": "eb513893859052f46fa776f54c4b7cf842bbd6fd",
+      "verified": true,
+      "require": [
+        "node:fs",
+        "node:path",
+        "node:crypto",
+        "node:assert/strict",
+        "./compatibilidad-e06.js",
+        "./transaccion-e06.js"
+      ]
+    },
+    {
+      "path": "auditoria/pruebas-rc1-m1.cjs",
+      "sha": "e73466abcd0783cf6e19b05c8eadcff1764ab856",
+      "verified": true,
+      "require": [
+        "node:fs",
+        "node:path",
+        "node:assert/strict"
+      ]
+    },
+    {
+      "path": "auditoria/recuperacion-ui.spec.cjs",
+      "sha": "381ff0d857ec2f93dff7085b3897db5fe9066511",
+      "verified": true,
+      "require": [
+        "@playwright/test"
+      ]
+    },
+    {
+      "path": "auditoria/restauracion.spec.cjs",
+      "sha": "dbb1e8bad48773a953a3582c8d9fa55894201984",
+      "verified": true,
+      "require": [
+        "@playwright/test"
+      ]
+    },
+    {
+      "path": "icon.svg",
+      "sha": "dc2784a2c0d850f92d5bdd69b926d15ecceb70cc",
+      "verified": true,
+      "require": []
+    },
+    {
+      "path": "index.html",
+      "sha": "9dcab42825ad59fa7fa519b482cb986fb1cffd48",
+      "verified": true,
+      "require": [],
+      "htmlRefs": [
+        "manifest.webmanifest",
+        "icon.svg"
+      ]
+    },
+    {
+      "path": "manifest.webmanifest",
+      "sha": "1ccd9a9e9ea138071c3aeda76606fd41a6438ff1",
+      "verified": true,
+      "require": []
+    },
+    {
+      "path": "sw.js",
+      "sha": "877d02af265a08be00c037a1c9096d33be94bc1b",
+      "verified": true,
+      "require": []
+    }
+  ],
+  "dependencias": {
+    "node": {
+      "declarado": "22",
+      "observado": "22.23.5",
+      "npm_observado": "10.9.9",
+      "paquetes": [
+        {
+          "@playwright/test": "1.56.1"
+        },
+        {
+          "playwright": "1.56.1"
+        },
+        {
+          "playwright-core": "1.56.1"
+        },
+        {
+          "fsevents": "2.3.2 (opcional; macOS)"
+        }
+      ],
+      "fuentes": [
+        "https://raw.githubusercontent.com/microsoft/playwright/v1.56.1/packages/playwright-test/package.json",
+        "https://raw.githubusercontent.com/microsoft/playwright/v1.56.1/packages/playwright/package.json",
+        "https://raw.githubusercontent.com/microsoft/playwright/v1.56.1/packages/playwright-core/package.json"
+      ],
+      "nota": "Tres paquetes reportados instalados por CI Linux; grafo de manifiestos upstream, no lock ni inventario de binarios empaquetados."
+    },
+    "browser": {
+      "chromium": "141.0.7390.37 (1194)",
+      "headless_shell": "141.0.7390.37 (1194)",
+      "ffmpeg": "1011 (versión upstream no registrada)",
+      "runner": "ubuntu-24.04 (24.04.5, imagen 20261129.29.1)",
+      "python_http_server": "python3 de imagen, parche no registrado"
+    },
+    "python": {
+      "declarado": "3.12",
+      "paquete": "playwright==1.52.0",
+      "transitivas_declaradas": [
+        "pyee>=13,<14",
+        "greenlet>=3.1.1,<4.0.0"
+      ],
+      "fuente": "https://raw.githubusercontent.com/microsoft/playwright-python/v1.52.0/pyproject.toml",
+      "driver": "Node empaquetado, versión de binario no constatada",
+      "browser": "Chrome instalado; no descarga de Chromium en workflow F17",
+      "runner": "windows-latest (flotante)",
+      "nota": "Sin pip freeze, hashes ni versión exacta del Chrome/runner/Node integrado constatados en este corte."
+    },
+    "acciones": [
+      {
+        "workflow": "rc1-audit.yml",
+        "ref": "actions/checkout@v7",
+        "sha_observado": "3d3c42e5aac5ba805825da76410c181273ba90b1"
+      },
+      {
+        "workflow": "rc1-audit.yml",
+        "ref": "actions/setup-node@v7",
+        "sha_observado": "8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce"
+      },
+      {
+        "workflow": "rc1-m2-f17.yml",
+        "ref": "actions/checkout@v4"
+      },
+      {
+        "workflow": "rc1-m2-f17.yml",
+        "ref": "actions/setup-python@v5"
+      },
+      {
+        "workflow": "rc1-m2-local-launcher.yml",
+        "ref": "actions/checkout@v4"
+      },
+      {
+        "workflow": "rc1-m2-local-launcher.yml",
+        "ref": "actions/upload-artifact@v4"
+      }
+    ],
+    "local": "PowerShell 5.1; Python 3 (py.exe o python.exe), navegador Edge/Chrome instalado y recursos Git/biblioteca estándar; sin versión exacta observada."
+  },
+  "evidencia_ci": {
+    "run_id": 51609349847,
+    "job_id": 159517447062,
+    "commit": "70892155440ff1aaf68b4993ff198f1151e77823",
+    "resultado": "476/476",
+    "cierre_previo": {
+      "run_id": 51611382953,
+      "job_id": 159524242155,
+      "estado": "en curso al corte de apertura, sin anticipar conclusión"
+    }
+  },
+  "limites": [
+    "No lock de npm, requirements ni hashes de ruedas en el corte.",
+    "No SBOM transitivo ni revisión completa de dependencias embebidas/acciones/OS; no se instalaron recursos por esta auditoría.",
+    "No nueva medición física ni verificación de navegador del titular."
+  ]
+}

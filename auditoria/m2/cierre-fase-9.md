@@ -95,3 +95,7 @@ Abrir exclusivamente auditoría de **dependencias/cadena de suministro y service
 | P10.6 | 201–220 | Dictamen individual, conservación de candidatos, límites, condiciones de cierre y propuesta siguiente. |
 
 **Se solicita la aceptación expresa del cierre condicionado de la fase 9 antes de abrir fase 10.** No requiere nueva campaña manual. El CI del commit exclusivamente documental se ejecutará automáticamente: no afirmar resultado hasta contrastar logs. Continuación de auditoría no equivale a autorización de explotación productiva.
+
+## 5. Aceptación del titular y apertura de fase 10
+
+**24/12/2026, El Salvador:** el titular manifiesta: «Acepto el cierre condicionado de la fase 9. Continuemos con la fase 10.» Se registra aceptación expresa del dictamen condicionado (no cierre de riesgos, validación física nueva ni autorización de promoción). CI del cierre P9.6 [51611382953](https://github.com/pbrojsayes-sketch/Parrodoc/actions/runs/51611382953), job 159524242155: en curso al corte de apertura, sin anticipar conclusión. Se abre [fase 10](fase-10.md), exclusivamente en auditoría con reservas y congelamientos vigentes.
