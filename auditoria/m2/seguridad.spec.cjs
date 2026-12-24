@@ -3815,9 +3815,15 @@ test('M2 P10.4.2 SW actualización: recursos sin cambio de worker, instalación 
   // A document can be B online while the unchanged worker/cache still returns A.
   expect(await p104Cache(second,lab)).toEqual(lab.inventory('A'));
   expect(await page.evaluate(()=>navigator.serviceWorker.controller===p104OldController)).toBe(true);
-  await context.setOffline(true);const offlineA=await second.reload();
+  // Browser-level offline is not sufficient proof of failed SW transport (CI 442).
+  // Cut all HTTP responses in the private origin as well and verify from Node.
+  lab.setDisconnected(true);
+  expect(await lab.proveDisconnected()).toBe(true);
+  await context.setOffline(true);expect(await second.evaluate(()=>navigator.onLine)).toBe(false);
+  const offlineA=await second.reload();
   expect(offlineA.fromServiceWorker()).toBe(true);expect(await p104Revision(second)).toBe('A');
-  await context.setOffline(false);
+  expect(await p104Cache(second,lab)).toEqual(lab.inventory('A'));
+  lab.setDisconnected(false);await context.setOffline(false);
   expect(await p104Snapshot(page)).toBe(initial);
   lab.setStage('bad');expect(await p104Update(page,'redundant')).toBe('redundant');
   expect(lab.requests.some(x=>x.stage==='bad'&&x.path==='/p104/icon.svg')).toBe(true);
@@ -3833,11 +3839,14 @@ test('M2 P10.4.2 SW actualización: recursos sin cambio de worker, instalación 
   expect(await page.evaluate(async()=>await (await (await caches.open('p104-unrelated')).match(location.origin+'/p104-sentinel')).text())).toBe('P104 synthetic sentinel');
   expect(await p104Snapshot(page)).toBe(initial);
   // Reload of second tab while offline uses B from the refreshed, same-name cache. No real data used.
-  await context.setOffline(true);const offlineB=await second.reload();expect(offlineB.fromServiceWorker()).toBe(true);
+  lab.setDisconnected(true);
+  expect(await lab.proveDisconnected()).toBe(true);
+  await context.setOffline(true);expect(await second.evaluate(()=>navigator.onLine)).toBe(false);
+  const offlineB=await second.reload();expect(offlineB.fromServiceWorker()).toBe(true);
   await p104Ready(second,lab);expect(await p104Revision(second)).toBe('B');
   await e01Unlock(second,password);
   const intact=await second.evaluate(async f=>({row:vaultRows.some(r=>r.id===f.id&&r.person===f.marker),photo:(await photoRead(f.id)).items.some(x=>x.data===f.image)}),fixture);
   expect(intact).toEqual({row:true,photo:true});expect(await p104Snapshot(second)).toBe(initial);
-  console.log('P104_UPDATE '+JSON.stringify({assetsOnlyOnlineBOfflineA:true,failedInstallOldCacheExact:true,failedInstallOldController:true,successfulRefreshSameCache:true,oldDocumentNewController:true,obsoleteRemoved:true,samePrefixOtherScopeRemoved:true,unrelatedPreserved:true,offlineNewB:true,encryptedStorageExact:true,rowAndPhotoExact:true,realData:false}));
- }finally{await context.setOffline(false);if(second)await second.close();await lab.close()}
+  console.log('P104_UPDATE '+JSON.stringify({assetsOnlyOnlineBOfflineA:true,serverTransportCutVerified:true,failedInstallOldCacheExact:true,failedInstallOldController:true,successfulRefreshSameCache:true,oldDocumentNewController:true,obsoleteRemoved:true,samePrefixOtherScopeRemoved:true,unrelatedPreserved:true,offlineNewB:true,encryptedStorageExact:true,rowAndPhotoExact:true,realData:false}));
+ }finally{lab.setDisconnected(false);await context.setOffline(false);if(second)await second.close();await lab.close()}
 });

@@ -22,13 +22,16 @@ async function createP104Lab(){
  const worker=label=>Buffer.concat([oldWorker,Buffer.from('\n// P104 INERT LAB '+label+'\n')]);
  const resources=(revision,name)=>revision==='A'?exact.get(name).data:name==='/'||name==='/index.html'?later:name==='/icon.svg'?icon:exact.get(name).data;
  const inventory=revision=>['/','/icon.svg','/index.html','/manifest.webmanifest'].map(p=>({path:PREFIX+p,status:200,sha256:digest(resources(revision,p))})).sort((a,b)=>a.path.localeCompare(b.path));
- let stage='A',origin;
+ let stage='A',origin,disconnected=false;
  const requests=[];
  const reply=(res,status,type,data)=>{const bytes=Buffer.isBuffer(data)?data:Buffer.from(data);res.writeHead(status,{'Content-Type':type,'Content-Length':bytes.length,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(bytes)};
  const server=http.createServer((req,res)=>{
   const p=req.url,method=req.method;
   if(!origin||req.headers.host!==new URL(origin).host)return reply(res,404,'text/plain','not found');
-  requests.push({stage,method,path:p});
+  requests.push({stage,method,path:p,disconnected});
+  // CDP page offline mode may not interrupt a worker's own network fetch.
+  // Force a transport failure before any HTTP response in this isolated origin.
+  if(disconnected){req.socket.destroy();return}
   if(p===PREFIX+'/probe'&&(method==='GET'||method==='POST')){req.resume();return reply(res,200,'text/plain','P104 probe '+method)}
   if(p==='/outside/page'&&method==='GET')return reply(res,200,'text/html; charset=utf-8','<!doctype html><title>Outside scope</title><p>P104 outside</p>');
   if(p==='/outside/probe'&&method==='GET')return reply(res,200,'text/plain','P104 outside probe');
@@ -45,6 +48,17 @@ async function createP104Lab(){
  origin='http://127.0.0.1:'+server.address().port;
  return {origin,base:origin+PREFIX+'/',cache:CACHE,requests,inventory,
   setStage(next){if(!['A','assets','bad','B'].includes(next))throw Error('P104 invalid stage');stage=next},
+  setDisconnected(value){if(typeof value!=='boolean')throw Error('P104 invalid connectivity');disconnected=value;if(value)server.closeAllConnections()},
+  async proveDisconnected(){
+   if(!disconnected)throw Error('P104 transport cut not enabled');
+   const start=requests.length;
+   // No connection reuse: require a real request received by this server that fails before response.
+   const failed=await new Promise((resolve,reject)=>{
+    const req=http.get(origin+PREFIX+'/probe',{agent:false},res=>{res.resume();resolve(false)});
+    req.once('error',()=>resolve(true));req.setTimeout(5000,()=>{reject(Error('P104 transport probe timeout'));req.destroy()});
+   });
+   return failed&&requests.slice(start).some(r=>r.method==='GET'&&r.path===PREFIX+'/probe'&&r.disconnected);
+  },
   close:()=>new Promise(resolve=>{server.close(resolve);server.closeAllConnections()})};
 }
 module.exports={createP104Lab};
