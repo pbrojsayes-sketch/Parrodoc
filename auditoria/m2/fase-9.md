@@ -99,3 +99,22 @@ Reutilizar el inventario P9.1, las pruebas de literalidad P6.4/P7.1 y diagnósti
 Ejecución prevista: 68 lógica + 144 formularios + 255 Playwright = **467**. Sintaxis de los tres ensayos nuevos comprobada localmente con node --check. Navegador integrado pendiente de GitHub Actions; no asumir PASS antes de leer logs. No se solicitó intervención manual. No se altera matriz literal ni condiciones previas de promoción (139,178,F19 y demás bloqueos).
 
 Próxima P9.3: confirmar CI y probar lectores/representación de respaldos autenticados con contenido ficticio, sin restaurar datos reales.
+
+
+## 3. P9.3 — Importación autenticada y representación de contenido
+
+| Nº | Requisito literal | Alcance de la intervención |
+|---|---|---|
+| 189 | Probar contenido malicioso introducido mediante respaldos importados. | Lectores autenticados JSON/PDOC a través del verificador V2, controles de rechazo y restauración real sólo de conjuntos ficticios. |
+| 190 | Verificar que las vistas previas, búsquedas y documentos no ejecuten código introducido por el usuario. | Búsqueda global, recuperación, vista previa sacramental y administrativa, historial y archivo de documentos expedidos después de restaurar ambas clases de respaldo. |
+
+### 3.1 Ensayos nuevos (pendientes de CI)
+
+- P9.3.1 (P93_AUTHENTICATED_READERS): diez verificaciones por UI (cinco conjuntos cifrados y autenticados, cada uno en JSON y PDOC mediante p83Encode). Dos aceptaciones exactas de contenido especial como texto y campos extra en el árbol; ocho rechazos esperados de árbol histórico no autorizado (SCRIPT, IFRAME, propiedad CSS con URL de datos inerte, IMG con protocolo javascript inerte). No aplicar ninguno de los diez archivos. Comprobar puerta de restauración, mensaje genérico en rechazo, archivo vigente/inventario exactos y testigo local sin ejecución. Sin peticiones externas, archivos reales, descargas ni manipulación de claves reales.
+- P9.3.2 (P93_RESTORED_VIEWS; dos casos, uno JSON y otro PDOC, contextos Playwright independientes): restauración V2 por el flujo normal, incluyendo autorización, copia preventiva de conjunto ficticio, bloqueo y nuevo desbloqueo; cotejar copia anterior y contenido restaurado íntegros (filas, fotos, configuración). Buscar y recuperar una partida y una carta por identificadores sintéticos contenidos en texto con etiquetas; vista previa de ambas, búsqueda de expedición histórica, detalle y papel, consulta desde archivo de documentos expedidos. Verificar marcadores literales, ausencia de nodos/atributos inyectados, testigo inocuo sin ejecución, representación del árbol mediante etiquetas y estilo permitidos sin aplicar campos extra. Los campos extra conservados en el respaldo se tratan como datos inertes; no se afirma que se saneen o eliminen del almacén. Cotejar de nuevo contenido íntegro, cero impresiones o nuevas expediciones, sólo una descarga preventiva por perfil. No emitir, anular, reimprimir, publicar, depurar residuos ni tocar archivo habitual.
+
+El ensayo usa las mismas protecciones reales V2 y los auxiliares de P8.3/P8.5 para cifrar fixtures y comprobar las copias. Marcador reutilizado de P9.2, sin tráfico de red derivado del payload, exfiltración ni acceso a archivos locales. La seguridad de la copia autenticada no es garantía de que su contenido sea confiable: comprobar las estructuras y cada destino de representación. Los casos acotan las rutas ensayadas, no acreditan ausencia universal de XSS. No integrar diagnóstico, no añadir CSP funcional.
+
+Estado al preparar P9.3 (24/12/2026): P9.2 [CI 51601772461](https://github.com/pbrojsayes-sketch/Parrodoc/actions/runs/51601772461), job 159492038380, todavía en ejecución; lógica y formularios completados según pasos, Playwright sin conclusión. P9.3 añade tres casos y deja prevista regresión de **470** (68 lógica + 144 formularios + 258 Playwright); sintaxis de los nuevos casos comprobada localmente con node --check, ejecución integral pendiente. No contar como aprobada ninguna prueba dinámica P9.2/P9.3 hasta contrastar resultados y testigos. Si falla, documentar y distinguir problema de ensayo y hallazgo del candidato antes de continuar. No se solicita prueba manual.
+
+Próxima P9.4: comprobar los resultados pendientes y diseñar CSP experimental aislada para 191–197, conservando V2 funcional intacto. La matriz 181–200 se dicta en P9.6; permanecen vigentes todos los condicionantes anteriores y no se autoriza promoción.

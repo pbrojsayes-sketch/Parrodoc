@@ -3414,3 +3414,100 @@ test('M2 P9.2.3 validación estructural directa de foto y logo: protocolos deneg
  expect(await e01Inventory(page)).toEqual(baseline);
  console.log('P92_PROTOCOL_SCHEMA '+JSON.stringify({protocolPairsRejected:9,positiveRaster:true,logoMalformedBase64Accepted:true,photoMalformedBase64Rejected:true,nonDecodableRasterAcceptedByBoth:true,sourceAndInventoryExact:true,restore:false,realData:false}));
 });
+
+
+// P9.3 — real authenticated readers and UI, separate disposable profiles only.
+// The local tripwire never sends requests or accesses real data.
+const p93Name=(name)=>'<span data-p92-probe="name">P93-'+name+'-FICTICIO</span>';
+async function p93Fixture(page){
+ const sac={...p72Fixtures()[0],person:p93Name('SAC'),act:'P93 ACTA FICTICIA '+p92Literal,margin:'P93 MARGEN &amp; '+p93Name('MARGEN')};
+ const admin=p75History().latest[0];
+ admin.person=p93Name('ADMIN');admin.letterSubject='P93 ASUNTO '+p93Name('ASUNTO');admin.letterBody='P93 CUERPO FICTICIO '+p92Literal;
+ const historical=admin.expeditions[0];historical.data.person=p93Name('HIST');
+ historical.data.letterSubject='P93 HISTORIA '+p93Name('ASUNTO-HIST');
+ historical.tree=[{tag:'DIV',style:{'white-space':'pre-wrap'},children:['P93 HISTORICO FICTICIO '+p92Literal],onclick:p92Trip,onload:p92Trip,attrs:{'data-p92-probe':'extra',onclick:p92Trip},srcdoc:p92Literal,href:'javascript:void(0)'}];
+ return p83Fixture(page,[sac,admin],'entrante');
+}
+async function p93Scope(page,id,values){
+ const locator=page.locator('#'+id);await expect(locator).toBeVisible();
+ for(const value of values)await expect.poll(()=>locator.textContent()).toContain(value);
+ const proof=await locator.evaluate(async el=>{
+  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+  return {text:el.textContent,injected:el.querySelectorAll('[data-p92-probe],script,svg,iframe,object,embed,[onerror],[onload],[onclick]').length,tripwire:globalThis.__p92Tripwire};
+ });
+ for(const value of values)expect(proof.text).toContain(value);
+ expect(proof.injected).toBe(0);expect(proof.tripwire).toBe(0);
+}
+test('M2 P9.3.1 JSON y PDOC autenticados: rechazo de árbol histórico prohibido y aceptación exacta de texto literal sin aplicar',async({page})=>{
+ test.setTimeout(90000);
+ await page.addInitScript(()=>{globalThis.__p92Tripwire=0});
+ const current=await p85Seed(page),incoming=await p93Fixture(page);
+ const cases=[{name:'literal',data:incoming}];
+ for(const [name,tree] of [
+  ['script',{tag:'SCRIPT',style:{},children:[p92Trip]}],
+  ['iframe',{tag:'IFRAME',style:{},children:[],srcdoc:p92Literal}],
+  ['style',{tag:'DIV',style:{color:'url(data:text/plain,fixture)'},children:[]}],
+  ['protocol',{tag:'IMG',style:{},children:[],src:'javascript:void(0)'}]
+ ]){
+  const d=structuredClone(incoming);d.rows[1].expeditions[0].tree=[tree];cases.push({name,data:d});
+ }
+ const files=await p83Encode(page,cases,p85Copy);
+ let downloads=0;const download=()=>downloads++;page.on('download',download);
+ try{
+  await p64Nav(page,'settings');const baseline=await e01Inventory(page);
+  for(const f of files)for(const format of ['json','pdoc']){
+   await page.locator('#backupFile').setInputFiles({name:'p93-ficticio.'+format,mimeType:'application/octet-stream',buffer:Buffer.from(f[format])});
+   await expect(page.locator('#backupRestore')).toBeDisabled();
+   await page.locator('#restorePass').fill(p85Copy);await page.evaluate(()=>$('backupVerify').onclick());
+   const accept=f.name==='literal';
+   const proof=await page.evaluate(()=>({accepted:!!verified,disabled:$('backupRestore').disabled,message:$('backupStatus').textContent,tripwire:globalThis.__p92Tripwire}));
+   expect({accepted:proof.accepted,disabled:proof.disabled,tripwire:proof.tripwire},f.name+'/'+format).toEqual({accepted:accept,disabled:!accept,tripwire:0});
+   if(accept){expect(proof.message).toContain('Respaldo válido');expect(await page.evaluate(()=>verified.data)).toEqual(incoming);}
+   else{expect(proof.message).toContain('Operación no completada');expect(proof.message).not.toContain('P93 HISTORICO FICTICIO');}
+   expect(await p85Read(page)).toEqual(p85Payload(current));
+   expect(await e01Inventory(page)).toEqual(baseline);
+  }
+  expect(downloads).toBe(0);
+  console.log('P93_AUTHENTICATED_READERS '+JSON.stringify({formats:2,acceptedExact:2,rejected:8,restoreDisabledForRejections:true,currentExact:true,inventoryExact:true,tripwire:0,downloads,realData:false}));
+ }finally{page.off('download',download)}
+});
+for(const format of ['json','pdoc'])test('M2 P9.3.2 '+format+': restauración ficticia autorizada, búsqueda y representaciones actuales e históricas inertes',async({page})=>{
+ test.setTimeout(90000);
+ await page.addInitScript(()=>{globalThis.__p92Tripwire=0;globalThis.__p93Prints=0;window.print=()=>{globalThis.__p93Prints++}});
+ const current=await p85Seed(page),incoming=await p93Fixture(page),[sac,admin]=incoming.rows,hist=admin.expeditions[0];
+ const [source]=await p83Encode(page,[{name:'literal',data:incoming}],p85Copy);
+ await p85Verify(page,source,format,incoming);
+ let downloads=0;const download=()=>downloads++;page.on('download',download);page.on('dialog',p85Authorize);
+ try{
+  const pending=page.waitForEvent('download');await page.evaluate(()=>$('backupRestore').onclick());const copy=await pending;
+  await expect(page.locator('#gateStatus')).toContainText('Restauración completada');
+  await expect(page.locator('#form')).toBeHidden();await e01Unlock(page,p71Password);
+  await p85Download(copy,page,current);expect(await p85Read(page)).toEqual(p85Payload(incoming));
+  // Real search and recovery; no new issuance, printing or data edits.
+  for(const [row,term,values] of [[sac,'P93-SAC-FICTICIO',[sac.act,sac.margin]],[admin,'P93-ADMIN-FICTICIO',[admin.person,admin.letterSubject,admin.letterBody]]]){
+   await p64Nav(page,'home');await page.locator('#globalQuery').fill(term);
+   await p93Scope(page,'globalResults',[row.person]);const card=page.locator('#globalResults article');await expect(card).toHaveCount(1);
+   await card.getByRole('button',{name:'Recuperar',exact:true}).click();await expect(page.locator('#person')).toHaveValue(row.person);
+   if(row===sac)await page.locator('#date').fill(p64Date);
+   await p92Paper(page,values);
+  }
+  await p64Click(page,'histNav');await page.locator('#histQuery').fill('P93-HIST-FICTICIO');
+  await p93Scope(page,'histList',[hist.data.person]);
+  const card=page.locator('#histList article');await expect(card).toHaveCount(1);
+  await card.getByRole('button',{name:'Consultar expedición',exact:true}).click();await expect(page.locator('#histDialog')).toBeVisible();
+  await p93Scope(page,'histDetail',[hist.data.person,hist.data.letterSubject]);
+  await p93Scope(page,'histPaper',[hist.tree[0].children[0]]);
+  const tree=await page.locator('#histPaper').evaluate(el=>[...el.childNodes].map(issueTree));
+  expect(tree).toEqual([{tag:'DIV',style:{'white-space':'pre-wrap'},children:hist.tree[0].children}]);
+  await p64Click(page,'histClose');
+  await p64Click(page,'daNav');await page.locator('#daQuery').fill('P93-HIST-FICTICIO');
+  await p93Scope(page,'daList',[hist.data.person]);
+  await page.locator('#daList article').getByRole('button',{name:'Consultar documento',exact:true}).click();
+  await p93Scope(page,'histPaper',[hist.tree[0].children[0]]);
+  await p64Click(page,'histClose');
+  expect(await p85Read(page)).toEqual(p85Payload(incoming));
+  expect(await page.evaluate(()=>({tripwire:globalThis.__p92Tripwire,prints:globalThis.__p93Prints}))).toEqual({tripwire:0,prints:0});
+  expect(downloads).toBe(1); // mandatory preventive copy of the disposable original only
+  console.log('P93_RESTORED_VIEWS '+JSON.stringify({format,restoredExact:true,preventiveExact:true,globalSearch:2,currentPreviews:2,historicalSearch:true,historicalView:true,documentArchive:true,treeExtraFieldsIgnored:true,tripwire:0,prints:0,downloads,realData:false}));
+ }finally{page.off('download',download);page.off('dialog',p85Authorize)}
+});
