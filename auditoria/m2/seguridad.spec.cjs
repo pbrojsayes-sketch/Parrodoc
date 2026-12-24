@@ -3626,3 +3626,93 @@ test('M2 P9.4.3 CSP cabecera: frame-ancestors impide inclusión externa y permit
   console.log('P94_FRAME_ANCESTORS '+JSON.stringify({directAccess:true,controlEmbedded:true,crossOriginEmbedBlocked:true,requestCanReachServer:true,realData:false}));
  }finally{page.off('console',consoleListener);await lab.close()}
 });
+
+
+// P9.5 — header over exact frozen V2 response bytes in a fresh synthetic browser context.
+const {createP95Lab,PAGE_STYLES:p95PageStyles}=require('./compatibilidad-csp-p95.cjs');
+async function p95Start(page,lab){
+ await p94Inspect(page);const response=await page.goto(lab.origin+'/');
+ expect(response.headers()['content-security-policy']).toBe(lab.policy);
+ await expect.poll(()=>page.evaluate(()=>typeof storageGet==='function'&&typeof issueNode==='function')).toBe(true);
+ expect(await page.evaluate(()=>!!document.querySelector('style').sheet)).toBe(true);
+ await e01Unlock(page,p71Password,true);
+ const data=await p83Fixture(page,[p72Fixtures()[0],p75History().latest[0]],'vigente');
+ await page.evaluate(async d=>{localStorage.setItem(configId,JSON.stringify(d.config));reloadInstitution();await persistRows(d.rows);for(const x of d.photos)await photoWrite(x.recordId,x,null);await miniRead(d.photos[0].recordId)},data);
+ expect(await p85Read(page)).toEqual(p85Payload(data));return data;
+}
+async function p95Raster(locator,src){
+ await expect(locator).toHaveAttribute('src',src);
+ await expect.poll(()=>locator.evaluate(el=>[el.complete,el.naturalWidth,el.naturalHeight])).toEqual([true,12,9]);
+}
+test('M2 P9.5.1 CSP hashes V2 exacto: logo/foto, reapertura offline con cabecera en caché y dos descargas cifradas',async({page,context})=>{
+ test.setTimeout(90000);const lab=await createP95Lab('static-hashes');
+ const auth=d=>d.type()==='prompt'?d.accept(p71Password):d.accept();page.on('dialog',auth);
+ try{
+  const data=await p95Start(page,lab),row=data.rows[0],photo=data.photos[0].items[0];
+  await expect.poll(()=>page.evaluate(()=>!!navigator.serviceWorker.controller),{timeout:15000}).toBe(true);
+  await expect.poll(()=>page.evaluate(async()=>{const c=await caches.open('parrodoc-rc1-m2-v2');return (await c.keys()).map(x=>new URL(x.url).pathname).sort()}),{timeout:10000}).toEqual(['/','/icon.svg','/index.html','/manifest.webmanifest']);
+  expect(await page.evaluate(async()=>{const c=await caches.open('parrodoc-rc1-m2-v2'),r=await c.match(location.origin+'/index.html');return r.headers.get('content-security-policy')})).toBe(lab.policy);
+  for(const name of ['/','/index.html','/manifest.webmanifest','/icon.svg','/sw.js'])expect(lab.requests).toContain(name);
+  await context.setOffline(true);expect(await page.evaluate(()=>navigator.onLine)).toBe(false);
+  const cached=await page.reload();expect(cached.fromServiceWorker()).toBe(true);expect(cached.headers()['content-security-policy']).toBe(lab.policy);
+  await e01Unlock(page,p71Password);expect(await p85Read(page)).toEqual(p85Payload(data));
+  await p64Nav(page,'archive');
+  await page.locator('#archiveList').getByRole('button',{name:'Recuperar partida',exact:true}).click({timeout:10000});
+  await expect(page.locator('#person')).toHaveValue(row.person);
+  await expect(page.locator('#photoList img')).toHaveCount(1);await p95Raster(page.locator('#photoList img'),photo.data);
+  await page.locator('#photoList img').click();await expect(page.locator('#photoViewer')).toBeVisible();
+  await p95Raster(page.locator('#photoImage'),photo.data);await p64Click(page,'photoClose');
+  await page.locator('#date').fill(p64Date);await p64Click(page,'preview');
+  await expect(page.locator('#paper')).toBeVisible();await expect(page.locator('#paper')).toContainText(row.person);
+  await expect(page.locator('#paper img')).toHaveCount(1);await p95Raster(page.locator('#paper img'),data.config.logo);
+  await p64Nav(page,'settings');
+  const backup='P95 respaldo exclusivamente ficticio';
+  for(const [format,id,prefix] of [['json','backupCreate','ParroDoc-respaldo-'],['pdoc','blockBackup','ParroDoc-bloques-']]){
+   await page.locator('#backupPass').fill(backup);await page.locator('#backupRepeat').fill(backup);
+   const pending=page.waitForEvent('download',{timeout:15000});await p64Click(page,id);const download=await pending;
+   expect(await download.failure()).toBeNull();expect(download.suggestedFilename().startsWith(prefix)).toBe(true);expect(download.suggestedFilename().endsWith('.'+format)).toBe(true);
+   const raw=require('node:fs').readFileSync(await download.path(),'utf8');
+   await expect.poll(()=>page.evaluate(()=>busy)).toBe(false);
+   const decoded=await page.evaluate(async({raw,format,backup})=>{
+    const d=format==='json'?await readBackup(raw,backup):await blockRead(new Blob([raw]),backup);
+    return {rows:d.rows,photos:d.photos||[],config:d.config};
+   },{raw,format,backup});
+   expect(decoded).toEqual(p85Payload(data));
+  }
+  expect(await p85Read(page)).toEqual(p85Payload(data));
+  // Strict style-attr still blocks static attributes; do not equate functional success with visual equivalence.
+  await p94Directives(page,['style-src-attr']);
+  const violations=await page.evaluate(()=>p94Violations.filter(v=>v.disposition==='enforce').map(v=>v.directive));
+  expect(violations).not.toContain('script-src-elem');expect(violations).not.toContain('img-src');expect(violations).not.toContain('connect-src');expect(violations).not.toContain('worker-src');
+  console.log('P95_OFFLINE_RASTERS_BACKUPS '+JSON.stringify({frozenResources:4,cachedHeaderExact:true,offlineReload:true,reopenedExact:true,logoDecoded:true,photoDecoded:true,jsonDownloadExact:true,pdocDownloadExact:true,unchangedPayload:true,styleAttrBlocked:true,violations:[...new Set(violations)],realData:false}));
+ }finally{page.off('dialog',auth);await context.setOffline(false);await lab.close()}
+});
+for(const mode of ['static-hashes','page-hashes'])test('M2 P9.5.2 '+mode+': índice e informe de V2, regla @page bloqueada o autorizada por huella exacta',async({page})=>{
+ test.setTimeout(60000);const lab=await createP95Lab(mode),auth=d=>d.type()==='prompt'?d.accept(p71Password):d.accept();page.on('dialog',auth);
+ try{
+  // Stub physical printing only; the original authorized data and CSSOM path still runs.
+  await page.addInitScript(()=>{globalThis.p95Prints=[];window.print=()=>{
+   const node=document.getElementById('daPageStyle'),area=document.getElementById('daPrintArea'),sheet=node?.sheet;
+   const rules=sheet?[...sheet.cssRules].map(r=>({text:r.cssText,size:r.style?.getPropertyValue('size')||''})):[];
+   globalThis.p95Prints.push({style:node?.textContent||'',rules,area:area.textContent,visible:!area.hidden,printing:document.body.classList.contains('daPrinting')});
+  }});
+  const data=await p95Start(page,lab);
+  await p64Click(page,'daNav');await expect(page.locator('#daPanel')).toBeVisible();
+  await expect(page.locator('#daList')).toContainText(data.rows[1].expeditions[0].data.person);
+  for(const [i,id,title,orientation] of [[0,'daIndex','Índice de documentos expedidos','landscape'],[1,'daReport','Informe de actividad documental','portrait']]){
+   await p64Click(page,id);await expect(page.locator('#daDialog')).toBeVisible();
+   await expect(page.locator('#daPreview')).toContainText(title);await expect(page.locator('#daPreview table').first()).toBeVisible();
+   await p64Click(page,'daPrint');await expect.poll(()=>page.evaluate(()=>p95Prints.length)).toBe(i+1);
+   await expect.poll(()=>page.evaluate(()=>busy)).toBe(false);
+   const proof=await page.evaluate(i=>p95Prints[i],i);
+   expect(proof).toMatchObject({style:p95PageStyles[i],visible:true,printing:true});expect(proof.area).toContain(title);
+   if(mode==='static-hashes')expect(proof.rules).toEqual([]);
+   else{expect(proof.rules).toHaveLength(1);expect(proof.rules[0].size.toLowerCase().trim().split(/\s+/).sort()).toEqual(['letter',orientation].sort());}
+   await expect(page.locator('#daPageStyle')).toHaveCount(0);await expect(page.locator('#daPrintArea')).toBeHidden();expect(await page.locator('#daPrintArea').textContent()).toBe('');
+  }
+  if(mode==='static-hashes')await p94Directives(page,['style-src-elem']);
+  const proofs=await page.evaluate(()=>p95Prints.map(x=>({pageRule:x.rules.length===1,size:x.rules[0]?.size||null})));
+  expect(await p85Read(page)).toEqual(p85Payload(data));
+  console.log('P95_PRINT_STYLES '+JSON.stringify({mode,index:proofs[0],report:proofs[1],authorizedPreviews:2,printStubCalls:2,physicalPrint:false,actualPDF:false,cleanup:true,unchangedPayload:true,realData:false}));
+ }finally{page.off('dialog',auth);await lab.close()}
+});
