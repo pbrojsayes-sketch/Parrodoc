@@ -118,3 +118,52 @@ El ensayo usa las mismas protecciones reales V2 y los auxiliares de P8.3/P8.5 pa
 Estado al preparar P9.3 (24/12/2026): P9.2 [CI 51601772461](https://github.com/pbrojsayes-sketch/Parrodoc/actions/runs/51601772461), job 159492038380, todavía en ejecución; lógica y formularios completados según pasos, Playwright sin conclusión. P9.3 añade tres casos y deja prevista regresión de **470** (68 lógica + 144 formularios + 258 Playwright); sintaxis de los nuevos casos comprobada localmente con node --check, ejecución integral pendiente. No contar como aprobada ninguna prueba dinámica P9.2/P9.3 hasta contrastar resultados y testigos. Si falla, documentar y distinguir problema de ensayo y hallazgo del candidato antes de continuar. No se solicita prueba manual.
 
 Próxima P9.4: comprobar los resultados pendientes y diseñar CSP experimental aislada para 191–197, conservando V2 funcional intacto. La matriz 181–200 se dicta en P9.6; permanecen vigentes todos los condicionantes anteriores y no se autoriza promoción.
+
+
+## 4. P9.4 — Política CSP experimental (24/12/2026)
+
+### 4.0 Contraste de las ejecuciones anteriores y corrección del ensayo P9.3
+
+- P9.2, commit eaf4110a0ef4c7615b250c6f330197f86383dd51, [CI 51601772461](https://github.com/pbrojsayes-sketch/Parrodoc/actions/runs/51601772461), job 159492038380: success, **467/467** (68 lógica + 144 formularios + 255 Playwright). Testigos P92_LITERAL_UI: dos modelos, campos y texto exactos, 0 markup/ejecución/descargas; P92_DETACHED_TREE: 11 etiquetas, 5 estilos, 9 protocolos rechazados y 0 asignaciones src no autorizadas; P92_PROTOCOL_SCHEMA: 9 pares rechazados, matices de base64 y raster no decodificable confirmados. No extender esos resultados a otras entradas.
+- P9.3, commit 132246ca919617b7a0df484f5cbaf2db932e461a, [CI 51602650547](https://github.com/pbrojsayes-sketch/Parrodoc/actions/runs/51602650547), job 159494965434: failure, 256 Playwright PASS + 2 fallos (68 + 144 previos PASS; **468/470** parciales, no regresión verde). P93_AUTHENTICATED_READERS PASS: 2 lectores, 2 verificaciones exactas aceptadas, 8 negativas rechazadas, puerta inhabilitada, vigente/inventario exacto, 0 ejecución y descargas. Ambos P9.3.2 alcanzaron restauración, apertura, copia preventiva, cotejo exacto y búsqueda (aserciones anteriores al fallo), pero agotaron tiempo esperando botón «Recuperar» en L3490. El código V2 redefine globalRender para mostrar igCard y «Ficha integral», no globalCard. Se corrige únicamente la prueba: seleccionar tipo Registro, abrir Ficha integral, comprobar texto y ausencia de nodos/eventos inyectados en ficha, pulsar «Recuperar registro» y seguir comprobando los documentos. No se elimina ninguna comprobación de seguridad. Fallo de localización del control, no evidencia de fallo criptográfico ni resultado satisfactorio de los dos ensayos completos; se reejecutan automáticamente.
+
+| Nº | Requisito literal | Alcance de P9.4 |
+|---|---|---|
+| 191 | Diseñar una política CSP compatible con ParroDoc. | Propuesta restrictiva por cabecera para laboratorio local; compatibilidad V2/PWA pendiente de P9.5. |
+| 192 | Restringir los orígenes autorizados de scripts. | script-src self, script-src-attr none, sin unsafe-eval ni unsafe-inline; dos orígenes ficticios. |
+| 193 | Restringir las conexiones externas innecesarias. | connect-src self: comprobar fetch local y denegación al segundo origen; no tráfico de Internet. |
+| 194 | Restringir contenido incrustado no autorizado. | object-src/frame-src/media-src none; img, font, manifest y worker bajo reglas explícitas. |
+| 195 | Revisar y reducir los scripts y estilos en línea cuando corresponda. | Inventario exacto V2, propuesta de hashes/extracción y ensayos de inline/CSSOM; sin tocar V2. |
+| 196 | Restringir el envío de formularios hacia destinos externos. | form-action none; comprobar envío nativo local y de distinto origen. |
+| 197 | Evaluar mecanismos de protección contra la inclusión de ParroDoc en marcos externos. | frame-ancestors none por cabecera, acceso directo y control de marco sin política. |
+
+### 4.1 Política de laboratorio
+
+politica-csp-p94.cjs contiene la cabecera candidata, servidores HTTP de bucle local en dos puertos efímeros y lista cerrada de rutas ficticias (sin acceso a ficheros, perfiles, archivo parroquial ni Internet). No lanza V2. Política:
+
+    default-src 'none'; script-src 'self'; script-src-attr 'none';
+    style-src 'self'; style-src-attr 'none'; img-src 'self' data:;
+    font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self';
+    media-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none';
+    form-action 'none'; frame-ancestors 'none'
+
+Decisiones: no habilitar unsafe-inline, unsafe-eval, wildcard ni origen de terceros. El origen propio sigue siendo una autorización amplia (incluye todos los recursos compatibles del mismo origen); no equivale a CSP estricta basada en hash/nonce ni a integridad por archivo. Explorar hashes exactos y/o extracción de scripts y CSS propios antes de integrar. Se conserva self en connect/worker/manifest para estudiar las rutas de SW/PWA y caché; no se ha probado compatibilidad todavía. Se permite data: exclusivamente en img-src por los raster de V2; CSP no filtra MIME ni valida decodificación del raster, y esto no corrige anomalías P8/P9.2. Descargas Blob, impresión y caché offline requieren evidencia P9.5. Form-action y frame-ancestors se declaran de forma explícita (no heredan default-src); frame-src y frame-ancestors no son intercambiables. No añadir report-uri/report-to externo, ni recopilar payloads; sólo directiva efectiva/disposición, rutas de prueba y resultados booleanos. No considerar CSP saneamiento ni frontera absoluta contra salida de datos.
+
+### 4.2 Inventario V2 y alternativas sin integración
+
+Corte 132246ca919617b7a0df484f5cbaf2db932e461a, index.html blob Git 9dcab42825ad59fa7fa519b482cb986fb1cffd48 verificado localmente. HTMLParser: un script inline (191918 bytes), un style inline (6725 bytes), nueve atributos style, un onclick fijo en botón issuePrint reemplazado por handler funcional, cero elementos form. Sin CRLF. SHA-256 base64 de bloques tal como están (sin etiquetas):
+
+- script: sha256-/iOHXoxygCzXfKSL5oXzDu8runRtw1i965HUOqAxMQo=
+- style: sha256-+WFphBhz2HORM1A7YWkMHn4MV8uyETSILWhb3Ar+vOg=
+
+Son candidatos de prueba, no una política instalada: cualquier cambio de bytes exige calcular de nuevo; en P9.5 comprobar hash real en navegador y efecto de atributos style/onclick y CSSOM (15 style.cssText, 1 style.setProperty por inventario léxico). La cabecera estrictamente restrictiva anterior no puede aplicarse directamente a V2 porque bloquearía el script y style inline actuales. Evaluar dos opciones separadas: A) hash exacto de cada bloque en copia inmutable de observación (sin cambiar V2); B) eventual extracción a recursos locales y sustitución de atributos inline/handler estático con clases/callbacks, sólo con autorización de integración posterior y regresión. No cambiar candidato, sw.js, despliegue, workflows ni perfil habitual.
+
+Referencias normativas explicativas consultadas: [MDN script-src](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/script-src), [script-src-attr](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/script-src-attr), [style-src-attr](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/style-src-attr), [connect-src](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/connect-src), [form-action](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/form-action), [frame-src](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/frame-src), [frame-ancestors](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/frame-ancestors). Condiciones de GitHub Pages y alcance de meta vs cabecera reservados para 200.
+
+### 4.3 Pruebas incorporadas
+
+- P94_SCRIPT_STYLE: cabecera exacta, script/CSS propios funcionales frente a segundo origen, inline script/evento/estilo y Function inocuo; contrastar directivas efectivas, callback permitido, CSSOM (propiedad y cssText caracterizado), base-uri y ausencia de solicitud de script ajeno. Control sin cabecera para demostrar que los marcadores/recursos son operativos.
+- P94_DESTINATIONS: fetch propio permitido y otro origen local rechazado; iframe y object tanto propio como externo, envíos nativos de formularios sin campos en ambos orígenes. Comprobar eventos de política, cero solicitudes a destinos bloqueados, página conservada, control sin política con fetch y POST ficticio al segundo origen. No inspeccionar contenido de solicitudes.
+- P94_FRAME_ANCESTORS: acceso directo a hijo protegido, inclusión de control sin política y denegación de inclusión del hijo protegido desde el segundo origen; mensaje ficticio y señal de bloqueo. La solicitud inicial al servidor del hijo puede llegar: la cabecera gobierna si se puede mostrar el documento, no si se solicita.
+
+Validación local: node --check de suite completa y módulo PASS; smoke HTTP Node, seis respuestas (cabecera exacta, control sin cabecera, ping dos orígenes, V2 404, HTML del marco esperado) PASS. Se intentó ejecutar los cinco casos seleccionados (dos P9.3 corregidos, tres P9.4) con Playwright instalado localmente, pero no se iniciaron: /usr/bin/chromium es un lanzador sin binario /usr/lib/chromium/chromium; tampoco hay navegador descargado de Playwright. No confundir preflight del ejecutor con fallos del candidato ni contar PASS de navegador. Ejecución GitHub Actions pendiente con Chromium instalado por CI; prevista **473** (68 lógica + 144 formularios + 261 Playwright). La matriz 181–200 se mantiene hasta dictamen P9.6. Próxima P9.5: confirmar los testigos pendientes y evaluar fotos/logos, recursos, descargas, generación/impresión y límites de GitHub Pages (198–200) sin integrar ni publicar. Ninguna prueba manual solicitada.

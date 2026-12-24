@@ -3485,9 +3485,11 @@ for(const format of ['json','pdoc'])test('M2 P9.3.2 '+format+': restauración fi
   await p85Download(copy,page,current);expect(await p85Read(page)).toEqual(p85Payload(incoming));
   // Real search and recovery; no new issuance, printing or data edits.
   for(const [row,term,values] of [[sac,'P93-SAC-FICTICIO',[sac.act,sac.margin]],[admin,'P93-ADMIN-FICTICIO',[admin.person,admin.letterSubject,admin.letterBody]]]){
-   await p64Nav(page,'home');await page.locator('#globalQuery').fill(term);
+   await p64Nav(page,'home');await page.locator('#igKind').selectOption('record');await page.locator('#globalQuery').fill(term);
    await p93Scope(page,'globalResults',[row.person]);const card=page.locator('#globalResults article');await expect(card).toHaveCount(1);
-   await card.getByRole('button',{name:'Recuperar',exact:true}).click();await expect(page.locator('#person')).toHaveValue(row.person);
+   await card.getByRole('button',{name:'Ficha integral',exact:true}).click({timeout:10000});await expect(page.locator('#igDialog')).toBeVisible();
+   await p93Scope(page,'igTitle',[row.person]);await p93Scope(page,'igBody',values);
+   await page.locator('#igBody').getByRole('button',{name:'Recuperar registro',exact:true}).click({timeout:10000});await expect(page.locator('#person')).toHaveValue(row.person);
    if(row===sac)await page.locator('#date').fill(p64Date);
    await p92Paper(page,values);
   }
@@ -3510,4 +3512,73 @@ for(const format of ['json','pdoc'])test('M2 P9.3.2 '+format+': restauración fi
   expect(downloads).toBe(1); // mandatory preventive copy of the disposable original only
   console.log('P93_RESTORED_VIEWS '+JSON.stringify({format,restoredExact:true,preventiveExact:true,globalSearch:2,currentPreviews:2,historicalSearch:true,historicalView:true,documentArchive:true,treeExtraFieldsIgnored:true,tripwire:0,prints:0,downloads,realData:false}));
  }finally{page.off('download',download);page.off('dialog',p85Authorize)}
+});
+
+
+// P9.4 — strict experimental HTTP policy, isolated from V2 and real data.
+const {POLICY:p94Policy,createP94Lab}=require('./politica-csp-p94.cjs');
+async function p94Inspect(page){
+ await page.addInitScript(()=>{
+  globalThis.p94Violations=[];
+  document.addEventListener('securitypolicyviolation',e=>p94Violations.push({directive:e.effectiveDirective,disposition:e.disposition}));
+ });
+}
+async function p94Directives(page,directives){
+ for(const directive of directives)await expect.poll(()=>page.evaluate(()=>p94Violations.filter(v=>v.disposition==='enforce').map(v=>v.directive))).toContain(directive);
+}
+test('M2 P9.4.1 CSP cabecera: script y CSS local frente a orígenes ajenos, inline y evaluación dinámica',async({page})=>{
+ const lab=await createP94Lab();
+ try{
+  await p94Inspect(page);const response=await page.goto(lab.main+'/fixture');
+  expect(response.headers()['content-security-policy']).toBe(p94Policy);
+  await expect.poll(()=>page.evaluate(()=>!!globalThis.p94Local)).toBe(true);
+  await page.locator('#ok').click();await page.locator('#bad').click();
+  await p94Directives(page,['script-src-elem','script-src-attr','script-src','style-src-elem','style-src-attr','base-uri']);
+  const result=await page.evaluate(()=>{
+   const color=id=>getComputedStyle(document.querySelector('#'+id)).color;
+   return {local:!!globalThis.p94Local,callback:!!globalThis.p94Click,foreign:!!globalThis.p94Foreign,inline:!!globalThis.p94Inline,handler:!!globalThis.p94Handler,eval:globalThis.p94Eval,externalStyle:color('externalStyle'),inlineBlock:color('inlineBlock'),inlineAttr:color('inlineAttr'),property:color('property'),cssText:color('cssText'),base:document.baseURI===location.href};
+  });
+  expect(result).toMatchObject({local:true,callback:true,foreign:false,inline:false,handler:false,eval:'EvalError',externalStyle:'rgb(2, 34, 56)',inlineBlock:'rgb(0, 0, 0)',inlineAttr:'rgb(0, 0, 0)',property:'rgb(10, 20, 30)',base:true});
+  expect(lab.requests.some(x=>x.label==='peer'&&x.path==='/foreign.js')).toBe(false);
+  // Control without policy: the second origin exists, the script/inline and CSS probes work.
+  await page.goto(lab.main+'/control');await expect.poll(()=>page.evaluate(()=>!!globalThis.p94Foreign)).toBe(true);
+  await page.locator('#bad').click();
+  expect(await page.evaluate(()=>({inline:!!globalThis.p94Inline,handler:!!globalThis.p94Handler,eval:globalThis.p94Eval,inlineBlock:getComputedStyle(document.querySelector('#inlineBlock')).color,inlineAttr:getComputedStyle(document.querySelector('#inlineAttr')).color}))).toEqual({inline:true,handler:true,eval:17,inlineBlock:'rgb(3, 45, 67)',inlineAttr:'rgb(4, 56, 78)'});
+  expect(lab.requests.some(x=>x.label==='peer'&&x.path==='/foreign.js')).toBe(true);
+  console.log('P94_SCRIPT_STYLE '+JSON.stringify({...result,headerExact:true,positiveControl:true,realData:false}));
+ }finally{await lab.close()}
+});
+test('M2 P9.4.2 CSP cabecera: conexiones, objetos, marcos internos, formularios y destinos',async({page})=>{
+ const lab=await createP94Lab();
+ try{
+  await p94Inspect(page);await page.goto(lab.main+'/fixture');
+  await expect.poll(()=>page.evaluate(()=>!!globalThis.p94Connect)).toBe(true);
+  const fetches=await page.evaluate(()=>p94Connect());expect(fetches).toEqual({local:'fixture-main',peer:'TypeError'});
+  await page.evaluate(()=>p94Embed());await page.locator('#localForm').click();await page.locator('#peerForm').click();
+  await p94Directives(page,['connect-src','frame-src','object-src','form-action']);
+  // Both local and peer targets for the embedding and submission tests must have received no request.
+  expect(lab.requests.filter(x=>['/nested','/object','/submit'].includes(x.path))).toEqual([]);
+  expect(lab.requests.filter(x=>x.label==='peer'&&x.path==='/ping')).toEqual([]);
+  expect(page.url()).toBe(lab.main+'/fixture');
+  // No sensitive form values exist: positive control checks that the listener would receive a request.
+  await page.goto(lab.main+'/control');expect(await page.evaluate(()=>p94Connect())).toEqual({local:'fixture-main',peer:'fixture-peer'});
+  await page.locator('#peerForm').click();await expect.poll(()=>page.url()).toBe(lab.peer+'/submit');
+  expect(lab.requests).toContainEqual({label:'peer',method:'POST',path:'/submit'});
+  console.log('P94_DESTINATIONS '+JSON.stringify({localFetch:true,peerFetchBlocked:true,frameObjectRequests:0,formRequestsUnderPolicy:0,positiveControl:true,realData:false}));
+ }finally{await lab.close()}
+});
+test('M2 P9.4.3 CSP cabecera: frame-ancestors impide inclusión externa y permite acceso directo',async({page})=>{
+ const lab=await createP94Lab(),logs=[];const consoleListener=m=>logs.push(m.text());
+ page.on('console',consoleListener);
+ try{
+  await page.goto(lab.main+'/child-protected');await expect(page.locator('#child')).toHaveText('P94 child ready');
+  await page.goto(lab.peer+'/parent-control');
+  await expect.poll(()=>page.evaluate(()=>p94Messages)).toEqual(['p94-fictitious-child']);
+  await page.goto(lab.peer+'/parent-protected');
+  await expect.poll(()=>logs.some(m=>m.includes('frame-ancestors'))||page.frames().some(f=>f.url().startsWith('chrome-error://'))).toBe(true);
+  expect(await page.evaluate(()=>p94Messages)).toEqual([]);
+  // Unlike frame-src, frame-ancestors is checked on the child's response: a request can reach the server.
+  expect(lab.requests).toContainEqual({label:'main',method:'GET',path:'/child-protected'});
+  console.log('P94_FRAME_ANCESTORS '+JSON.stringify({directAccess:true,controlEmbedded:true,crossOriginEmbedBlocked:true,requestCanReachServer:true,realData:false}));
+ }finally{page.off('console',consoleListener);await lab.close()}
 });
