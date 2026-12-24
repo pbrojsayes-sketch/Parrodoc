@@ -1,0 +1,169 @@
+{
+  "schema": 1,
+  "date_local": "2026-12-24",
+  "branch": "rc1-m2-seguridad",
+  "audited_commit": "430d5ff038494585ada8e77d79d4c05c49ccf47e",
+  "frozen_candidate": "c22bebe5f57dd716e31cfc1e964ee11e71a47faf",
+  "method": "Exact base64 GitHub bytes from both commits compared. Independently recomputed SHA-1 Git blob (blob header + bytes) and SHA-256 of current raw bytes through Python standard library; all 4 identical and matching expected Git IDs; no execution of application.",
+  "resources": [
+    {
+      "path": "icon.svg",
+      "bytes": 527,
+      "git_sha1": "dc2784a2c0d850f92d5bdd69b926d15ecceb70cc",
+      "sha256": "490322634ebe60fbd0c20fa60124e5b339551de9920bf145321a5249eed38699",
+      "expected_git_sha1": "dc2784a2c0d850f92d5bdd69b926d15ecceb70cc",
+      "identical_frozen": true
+    },
+    {
+      "path": "index.html",
+      "bytes": 226076,
+      "git_sha1": "9dcab42825ad59fa7fa519b482cb986fb1cffd48",
+      "sha256": "77776d2ec2fa513b351c57f3a896556c1ef9c44a11cabddf2df84ced75c831a0",
+      "expected_git_sha1": "9dcab42825ad59fa7fa519b482cb986fb1cffd48",
+      "identical_frozen": true
+    },
+    {
+      "path": "manifest.webmanifest",
+      "bytes": 279,
+      "git_sha1": "1ccd9a9e9ea138071c3aeda76606fd41a6438ff1",
+      "sha256": "8e98e04a56bd5842837f172fd6997ed25e6a5be4ecdbd9bd9e7ca4551ab30564",
+      "expected_git_sha1": "1ccd9a9e9ea138071c3aeda76606fd41a6438ff1",
+      "identical_frozen": true
+    },
+    {
+      "path": "sw.js",
+      "bytes": 861,
+      "git_sha1": "877d02af265a08be00c037a1c9096d33be94bc1b",
+      "sha256": "8f8e9ae400f6dbfdbff009fdab154094a5c74572e00b7c8b82131fe4d820d9f6",
+      "expected_git_sha1": "877d02af265a08be00c037a1c9096d33be94bc1b",
+      "identical_frozen": true
+    }
+  ],
+  "scope": "Only candidate Git objects; not a signed production release, installed profile, or contemporary CDN/host response.",
+  "historical_package": {
+    "run": 47194252701,
+    "job": 144567810420,
+    "commit": "3f045a64021e5cd767f8702544fd69571532a84f",
+    "artifact_id": 15768869346,
+    "filename": "ParroDoc-C06-c22bebe.zip",
+    "size": 66293,
+    "sha256": "1da147aae1a9882c838eec1f59f1c713cd394d9a5b33908e1d58cf85645eb05c",
+    "retention_days": 7,
+    "availability": "No listed artifact at 2026-12-24; historic log only; no re-download."
+  },
+  "action_resolutions": {
+    "checked_at": "2026-12-24",
+    "note": "Read official action repos commit endpoint with tags; observed same commits in current/historical successful logs. No pin applied. Verified commit signatures as reported by GitHub, not a source audit or provenance proof of all dependencies.",
+    "unique_refs": [
+      {
+        "action": "actions/checkout@v7",
+        "sha": "3d3c42e5aac5ba805825da76410c181273ba90b1",
+        "verif": true,
+        "date": "2026-07-17T18:45:11Z",
+        "url": "https://github.com/actions/checkout/commit/3d3c42e5aac5ba805825da76410c181273ba90b1"
+      },
+      {
+        "action": "actions/checkout@v4",
+        "sha": "11d5960a326750d5838078e36cf38b85af677262",
+        "verif": true,
+        "date": "2026-07-16T19:43:47Z",
+        "url": "https://github.com/actions/checkout/commit/11d5960a326750d5838078e36cf38b85af677262"
+      },
+      {
+        "action": "actions/setup-node@v7",
+        "sha": "8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce",
+        "verif": true,
+        "date": "2026-12-02T02:44:01Z",
+        "url": "https://github.com/actions/setup-node/commit/8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce"
+      },
+      {
+        "action": "actions/setup-python@v5",
+        "sha": "a26af69be951a213d495a4c3e4e4022e16d87065",
+        "verif": true,
+        "date": "2025-04-24T02:42:27Z",
+        "url": "https://github.com/actions/setup-python/commit/a26af69be951a213d495a4c3e4e4022e16d87065"
+      },
+      {
+        "action": "actions/upload-artifact@v4",
+        "sha": "ea165f8d65b6e75b540449e92b4886f43607fa02",
+        "verif": true,
+        "date": "2025-03-19T17:34:59Z",
+        "url": "https://github.com/actions/upload-artifact/commit/ea165f8d65b6e75b540449e92b4886f43607fa02"
+      }
+    ],
+    "workflows": [
+      {
+        "path": ".github/workflows/rc1-audit.yml",
+        "sha": "040f8cd33fd663b967ca70faa47917132fb0a9f3",
+        "run": 51612346872,
+        "job": 159527480472,
+        "uses": [
+          "actions/checkout@v7",
+          "actions/setup-node@v7"
+        ],
+        "permissions_declared": [
+          "contents:read"
+        ],
+        "token_permissions_observed": [
+          "contents:read",
+          "metadata:read"
+        ],
+        "persist_credentials": false
+      },
+      {
+        "path": ".github/workflows/rc1-m2-f17.yml",
+        "sha": "c9e0112d9d5088295a2785fbb9e5c539c96396d8",
+        "run": 47366068490,
+        "job": 145156070341,
+        "uses": [
+          "actions/checkout@v4",
+          "actions/setup-python@v5"
+        ],
+        "permissions_declared": [
+          "contents:read"
+        ],
+        "token_permissions_observed": [
+          "contents:read",
+          "metadata:read"
+        ],
+        "persist_credentials": false
+      },
+      {
+        "path": ".github/workflows/rc1-m2-local-launcher.yml",
+        "sha": "643b6de5b9a3a8a0ff054f1366803bfda3e005b8",
+        "run": 47194252701,
+        "job": 144567810420,
+        "uses": [
+          "actions/checkout@v4",
+          "actions/upload-artifact@v4"
+        ],
+        "permissions_declared": [
+          "contents:read"
+        ],
+        "token_permissions_observed": [
+          "contents:read",
+          "metadata:read"
+        ],
+        "persist_credentials": false
+      }
+    ],
+    "lockfile_present": false
+  },
+  "supplement_p101": {
+    "f17_historical_run": 47366068490,
+    "python": "3.12.10",
+    "resolved_installation": [
+      "playwright==1.52.0",
+      "greenlet==3.5.6",
+      "pyee==13.0.1",
+      "typing-extensions==4.16.0"
+    ],
+    "limitations": "Historical installation log only, not lock or exhaustive environment/driver inventory."
+  },
+  "outcomes": {
+    "205": "V (declared frozen distribution)",
+    "206": "P (Git bytes verified; historical artifact not retrievable and no authorized published distribution evaluated)",
+    "207": "P (five official SHA resolved, no pin applied)",
+    "208": "V (three versioned workflows and observed jobs only)"
+  }
+}
