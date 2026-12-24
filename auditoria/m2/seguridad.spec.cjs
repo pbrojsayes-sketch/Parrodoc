@@ -3858,7 +3858,8 @@ test('M2 P10.5 V2: bloqueo y reapertura con transporte interrumpido, escritura l
  test.setTimeout(90000);
  const lab=await createP104Lab(),pass='P105 acceso exclusivamente ficticio 123',marker='P105 PERSONA FICTICIA SIN SINCRONIZACION',draft='P105 BORRADOR FICTICIO NO ARCHIVADO';
  const paths=new Set(['/p104/','/p104/index.html','/p104/manifest.webmanifest','/p104/icon.svg','/p104/sw.js','/favicon.ico','/p104/favicon.ico']);
- let phase='startup',httpObserved=0,workerObserved=0,probeObserved=0,blocked=0,unexpected=0,webSockets=0;
+ let phase='startup',httpObserved=0,workerObserved=0,probeObserved=0,pageProbeObserved=0,workerProbeObserved=0,pageProbeRouted=0,workerProbeRouted=0,blocked=0,unexpected=0,webSockets=0;
+ const previousWorkerNetwork=process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS;
  const isHttp=req=>/^https?:/i.test(req.url());
  const permitted=req=>{
   const u=new URL(req.url());
@@ -3867,10 +3868,34 @@ test('M2 P10.5 V2: bloqueo y reapertura con transporte interrumpido, escritura l
  const observe=req=>{
   if(!isHttp(req))return;
   httpObserved++;if(req.serviceWorker())workerObserved++;
-  if(permitted(req)){if(new URL(req.url()).pathname==='/p104/probe')probeObserved++}
+  if(permitted(req)){if(new URL(req.url()).pathname==='/p104/probe'){probeObserved++;if(req.serviceWorker())workerProbeObserved++;else pageProbeObserved++}}
   else unexpected++;
  };
- const guard=async route=>{const req=route.request();if(isHttp(req)&&!permitted(req)){blocked++;return route.abort('blockedbyclient')}return route.continue()};
+ const guard=async route=>{
+  const req=route.request();
+  if(isHttp(req)){
+   if(!permitted(req)){blocked++;return route.abort('blockedbyclient')}
+   if(new URL(req.url()).pathname==='/p104/probe'){if(req.serviceWorker())workerProbeRouted++;else pageProbeRouted++}
+  }
+  return route.continue();
+ };
+ const checkProbes=async()=>{
+  phase='control';
+  const counts=()=>[pageProbeObserved,workerProbeObserved,pageProbeRouted,workerProbeRouted];
+  const before=counts(),serverStart=lab.requests.length;
+  const probe=lab.base+'probe';
+  // Distinguish page-originated traffic from a real worker-originated request.
+  expect(await page.evaluate(async url=>await (await fetch(url,{cache:'no-store',credentials:'omit'})).text(),probe)).toBe('P104 probe GET');
+  expect(counts().map((n,i)=>n-before[i])).toEqual([1,0,1,0]);
+  const worker=context.serviceWorkers().find(w=>w.url()===lab.base+'sw.js');
+  expect(worker,'active frozen Service Worker for positive control').toBeTruthy();
+  expect(await worker.evaluate(async url=>await (await fetch(url,{cache:'no-store',credentials:'omit'})).text(),probe)).toBe('P104 probe GET');
+  expect(counts().map((n,i)=>n-before[i])).toEqual([1,1,1,1]);
+  expect(lab.requests.slice(serverStart).filter(r=>r.path==='/p104/probe')).toEqual([
+   {stage:'A',method:'GET',path:'/p104/probe',disconnected:false},
+   {stage:'A',method:'GET',path:'/p104/probe',disconnected:false}
+  ]);
+ };
  const dialog=d=>d.type()==='prompt'?d.accept(pass):d.accept();
  const locked=async()=>{
   await expect(page.locator('#gate')).toBeVisible();
@@ -3878,15 +3903,17 @@ test('M2 P10.5 V2: bloqueo y reapertura con transporte interrumpido, escritura l
   await expect(page.locator('#person')).toHaveValue('');
   expect(await page.evaluate(()=>vaultKey===null&&vaultRaw===null&&vaultRows.length===0&&Array.from(document.querySelectorAll('input[type=password]')).every(x=>x.value===''))).toBe(true);
  };
- context.on('request',observe);await context.route('**/*',guard);
- await context.routeWebSocket('**/*',ws=>{webSockets++;ws.close()});
- page.on('dialog',dialog);
  try{
-  // Validate monitoring with a harmless local GET before the fictitious archive exists.
+  // Playwright 1.56.1 constructs CRServiceWorker's network manager only with this opt-in.
+  // Set it before this context creates its worker; restore it after this test.
+  process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS='1';
+  context.on('request',observe);await context.route('**/*',guard);
+  await context.routeWebSocket('**/*',ws=>{webSockets++;ws.close()});
+  page.on('dialog',dialog);
+  // Positive controls for both origins, before any fictitious archive exists.
   await page.goto(lab.base);await p104Ready(page,lab);
-  phase='control';
-  expect(await page.evaluate(async()=>await (await fetch('./probe')).text())).toBe('P104 probe GET');
-  expect(probeObserved).toBeGreaterThan(0);expect(workerObserved).toBeGreaterThan(0);
+  await checkProbes();
+  expect(probeObserved).toBe(2);expect(workerObserved).toBeGreaterThan(0);
   phase='online';await e01Unlock(page,pass,true);
   await p64Nav(page,'settings');
   for(const [k,v] of Object.entries({parish:'P105 parroquia ficticia',place:'P105 lugar ficticio',priest:'P105 ministro ficticio'}))await page.locator('#'+k).fill(v);
@@ -3912,7 +3939,9 @@ test('M2 P10.5 V2: bloqueo y reapertura con transporte interrumpido, escritura l
   // Manual lock and wrong/right credential, all under the verified transport cut.
   await page.locator('#lockNow').click();await locked();expect(await p104Snapshot(page)).toBe(before);
   await page.locator('#secret').fill(pass+' incorrecta');await page.locator('#unlock').click();
-  await expect(page.locator('#gateStatus')).toContainText('No se pudo abrir el archivo');
+  // Fresh V2 is canonical IndexedDB: the generic crypto diagnostic is the expected rejection.
+  await expect(page.locator('#gateStatus')).toHaveText('No se pudo completar la operación criptográfica');
+  await expect.poll(()=>page.evaluate(()=>({failures,busy}))).toEqual({failures:1,busy:false});
   await locked();expect(await p104Snapshot(page)).toBe(before);await e01Unlock(page,pass);
   // Trigger the actual inactivity guard at its configured boundary, not a physical stopwatch measurement.
   await p64Nav(page,'sac');await p64Click(page,'archiveNew');await page.locator('#person').fill(draft);
@@ -3932,14 +3961,20 @@ test('M2 P10.5 V2: bloqueo y reapertura con transporte interrumpido, escritura l
   expect(await p104Snapshot(page)).toBe(before);
   expect(await p104Cache(page,lab)).toEqual(lab.inventory('A'));
   // Prove observation remains operative after reconnection. This is an explicit synthetic probe, not app sync.
-  phase='control';expect(await page.evaluate(async()=>await (await fetch('./probe')).text())).toBe('P104 probe GET');
-  expect(probeObserved).toBeGreaterThanOrEqual(2);phase='done';
+  await checkProbes();
+  expect(probeObserved).toBe(4);phase='done';
   // The loopback server independently reports only route/method metadata, no bodies or identifiers.
   expect(lab.requests.every(r=>r.method==='GET'&&(paths.has(r.path)||r.path==='/p104/probe'))).toBe(true);
   expect({unexpected,blocked,webSockets}).toEqual({unexpected:0,blocked:0,webSockets:0});
-  console.log('P105_OFFLINE_ISOLATION '+JSON.stringify({transportCutVerified:true,cachedReload:true,wrongCredentialDenied:true,manualLock:true,idleBoundaryLock:true,draftDiscarded:true,offlineWritePhoto:true,reconnected:true,previewPreserved:true,encryptedStateExact:true,cacheBytesExact:true,httpObserved,workerObserved,probeObserved,unexpected,blocked,webSockets,realData:false}));
+  console.log('P105_OFFLINE_ISOLATION '+JSON.stringify({transportCutVerified:true,cachedReload:true,wrongCredentialDenied:true,manualLock:true,idleBoundaryLock:true,draftDiscarded:true,offlineWritePhoto:true,reconnected:true,previewPreserved:true,encryptedStateExact:true,cacheBytesExact:true,httpObserved,workerObserved,probeObserved,pageProbeObserved,workerProbeObserved,pageProbeRouted,workerProbeRouted,unexpected,blocked,webSockets,realData:false}));
  }finally{
-  page.off('dialog',dialog);lab.setDisconnected(false);await context.setOffline(false);
-  context.off('request',observe);await context.unroute('**/*',guard);await lab.close();
+  try{
+   page.off('dialog',dialog);lab.setDisconnected(false);await context.setOffline(false);
+   context.off('request',observe);await context.unroute('**/*',guard);
+  }finally{
+   if(previousWorkerNetwork===undefined)delete process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS;
+   else process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS=previousWorkerNetwork;
+   await lab.close();
+  }
  }
 });
