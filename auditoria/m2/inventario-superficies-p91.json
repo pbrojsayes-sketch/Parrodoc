@@ -1,0 +1,2840 @@
+{
+  "cut": "5fd5216f1d424dab8e9e189bb7c7de0f311747a6",
+  "method": "lexical only; exact blob; line and UTF-16 column 1-based",
+  "files": [
+    {
+      "path": ".github/workflows/rc1-audit.yml",
+      "area": "CI",
+      "blob": "040f8cd33fd663b967ca70faa47917132fb0a9f3",
+      "counts": {
+        "innerHTML": 0,
+        "outerHTML": 0,
+        "insertAdjacentHTML": 0,
+        "DOMParser": 0,
+        "parseFromString": 0,
+        "createContextualFragment": 0,
+        "documentWrite": 0,
+        "unsafeHTML": 0,
+        "eval": 0,
+        "Function": 0,
+        "execScript": 0,
+        "dynamicImport": 0,
+        "importScripts": 0,
+        "workers": 0,
+        "webAssembly": 0,
+        "timers": 0,
+        "createElement": 0,
+        "createTextNode": 0,
+        "textContent": 0,
+        "innerText": 0,
+        "append": 0,
+        "setAttribute": 0,
+        "styleProperty": 0,
+        "styleAssignment": 0,
+        "dataAttribute": 0,
+        "urlProperty": 0,
+        "srcdoc": 0,
+        "objectURL": 0,
+        "newOption": 0,
+        "newImage": 0,
+        "eventProperty": 0,
+        "inlineEventCandidate": 0
+      },
+      "locations": {}
+    },
+    {
+      "path": ".github/workflows/rc1-m2-f17.yml",
+      "area": "CI",
+      "blob": "c9e0112d9d5088295a2785fbb9e5c539c96396d8",
+      "counts": {
+        "innerHTML": 0,
+        "outerHTML": 0,
+        "insertAdjacentHTML": 0,
+        "DOMParser": 0,
+        "parseFromString": 0,
+        "createContextualFragment": 0,
+        "documentWrite": 0,
+        "unsafeHTML": 0,
+        "eval": 0,
+        "Function": 0,
+        "execScript": 0,
+        "dynamicImport": 0,
+        "importScripts": 0,
+        "workers": 0,
+        "webAssembly": 0,
+        "timers": 0,
+        "createElement": 0,
+        "createTextNode": 0,
+        "textContent": 0,
+        "innerText": 0,
+        "append": 0,
+        "setAttribute": 0,
+        "styleProperty": 0,
+        "styleAssignment": 0,
+        "dataAttribute": 0,
+        "urlProperty": 0,
+        "srcdoc": 0,
+        "objectURL": 0,
+        "newOption": 0,
+        "newImage": 0,
+        "eventProperty": 0,
+        "inlineEventCandidate": 0
+      },
+      "locations": {}
+    },
+    {
+      "path": ".github/workflows/rc1-m2-local-launcher.yml",
+      "area": "CI",
+      "blob": "643b6de5b9a3a8a0ff054f1366803bfda3e005b8",
+      "counts": {
+        "innerHTML": 0,
+        "outerHTML": 0,
+        "insertAdjacentHTML": 0,
+        "DOMParser": 0,
+        "parseFromString": 0,
+        "createContextualFragment": 0,
+        "documentWrite": 0,
+        "unsafeHTML": 0,
+        "eval": 0,
+        "Function": 0,
+        "execScript": 0,
+        "dynamicImport": 0,
+        "importScripts": 0,
+        "workers": 0,
+        "webAssembly": 0,
+        "timers": 0,
+        "createElement": 0,
+        "createTextNode": 0,
+        "textContent": 0,
+        "innerText": 0,
+        "append": 0,
+        "setAttribute": 0,
+        "styleProperty": 0,
+        "styleAssignment": 0,
+        "dataAttribute": 0,
+        "urlProperty": 0,
+        "srcdoc": 0,
+        "objectURL": 0,
+        "newOption": 0,
+        "newImage": 0,
+        "eventProperty": 0,
+        "inlineEventCandidate": 0
+      },
+      "locations": {}
+    },
+    {
+      "path": "auditoria/ciclo-ui.spec.cjs",
+      "area": "pruebas-utilidades",
+      "blob": "52f1c776b026c31f9789489cc40c4ca867798ef4",
+      "counts": {
+        "innerHTML": 0,
+        "outerHTML": 0,
+        "insertAdjacentHTML": 0,
+        "DOMParser": 0,
+        "parseFromString": 0,
+        "createContextualFragment": 0,
+        "documentWrite": 0,
+        "unsafeHTML": 0,
+        "eval": 0,
+        "Function": 0,
+        "execScript": 0,
+        "dynamicImport": 0,
+        "importScripts": 0,
+        "workers": 0,
+        "webAssembly": 0,
+        "timers": 0,
+        "createElement": 0,
+        "createTextNode": 0,
+        "textContent": 0,
+        "innerText": 0,
+        "append": 0,
+        "setAttribute": 0,
+        "styleProperty": 0,
+        "styleAssignment": 0,
+        "dataAttribute": 0,
+        "urlProperty": 0,
+        "srcdoc": 0,
+        "objectURL": 0,
+        "newOption": 0,
+        "newImage": 0,
+        "eventProperty": 0,
+        "inlineEventCandidate": 0
+      },
+      "locations": {}
+    },
+    {
+      "path": "auditoria/cierre.spec.cjs",
+      "area": "pruebas-utilidades",
+      "blob": "c08b03127a2b7f0fc4896cde6a625440f206ffdf",
+      "counts": {
+        "innerHTML": 0,
+        "outerHTML": 0,
+        "insertAdjacentHTML": 0,
+        "DOMParser": 0,
+        "parseFromString": 0,
+        "createContextualFragment": 0,
+        "documentWrite": 0,
+        "unsafeHTML": 0,
+        "eval": 0,
+        "Function": 0,
+        "execScript": 0,
+        "dynamicImport": 0,
+        "importScripts": 0,
+        "workers": 0,
+        "webAssembly": 0,
+        "timers": 0,
+        "createElement": 0,
+        "createTextNode": 0,
+        "textContent": 0,
+        "innerText": 0,
+        "append": 0,
+        "setAttribute": 0,
+        "styleProperty": 0,
+        "styleAssignment": 0,
+        "dataAttribute": 0,
+        "urlProperty": 0,
+        "srcdoc": 0,
+        "objectURL": 0,
+        "newOption": 0,
+        "newImage": 0,
+        "eventProperty": 0,
+        "inlineEventCandidate": 0
+      },
+      "locations": {}
+    },
+    {
+      "path": "auditoria/documentos.spec.cjs",
+      "area": "pruebas-utilidades",
+      "blob": "1b2264fc43e454ed59c8afa633a8537ce27311a3",
+      "counts": {
+        "innerHTML": 1,
+        "outerHTML": 0,
+        "insertAdjacentHTML": 0,
+        "DOMParser": 0,
+        "parseFromString": 0,
+        "createContextualFragment": 0,
+        "documentWrite": 0,
+        "unsafeHTML": 0,
+        "eval": 0,
+        "Function": 1,
+        "execScript": 0,
+        "dynamicImport": 0,
+        "importScripts": 0,
+        "workers": 0,
+        "webAssembly": 0,
+        "timers": 0,
+        "createElement": 0,
+        "createTextNode": 0,
+        "textContent": 1,
+        "innerText": 0,
+        "append": 0,
+        "setAttribute": 0,
+        "styleProperty": 0,
+        "styleAssignment": 0,
+        "dataAttribute": 0,
+        "urlProperty": 0,
+        "srcdoc": 0,
+        "objectURL": 0,
+        "newOption": 0,
+        "newImage": 0,
+        "eventProperty": 0,
+        "inlineEventCandidate": 0
+      },
+      "locations": {
+        "innerHTML": [
+          {
+            "line": 18,
+            "column": 56
+          }
+        ],
+        "Function": [
+          {
+            "line": 5,
+            "column": 20
+          }
+        ]
+      }
+    },
+    {
+      "path": "auditoria/formularios.cjs",
+      "area": "pruebas-utilidades",
+      "blob": "2193f62a5ee9a314caf3e4af53acb85efdf40b72",
+      "counts": {
+        "innerHTML": 0,
+        "outerHTML": 0,
+        "insertAdjacentHTML": 0,
+        "DOMParser": 0,
+        "parseFromString": 0,
+        "createContextualFragment": 0,
+        "documentWrite": 0,
+        "unsafeHTML": 0,
+        "eval": 0,
+        "Function": 2,
+        "execScript": 0,
+        "dynamicImport": 0,
+        "importScripts": 0,
+        "workers": 0,
+        "webAssembly": 0,
+        "timers": 0,
+        "createElement": 0,
+        "createTextNode": 0,
+        "textContent": 0,
+        "innerText": 0,
+        "append": 0,
+        "setAttribute": 0,
+        "styleProperty": 0,
+        "styleAssignment": 0,
+        "dataAttribute": 0,
+        "urlProperty": 0,
+        "srcdoc": 0,
+        "objectURL": 0,
+        "newOption": 0,
+        "newImage": 0,
+        "eventProperty": 0,
+        "inlineEventCandidate": 0
+      },
+      "locations": {
+        "Function": [
+          {
+            "line": 5,
+            "column": 158
+          },
+          {
+            "line": 7,
+            "column": 20
+          }
+        ]
+      }
+    },
+    {
+      "path": "auditoria/integridad.spec.cjs",
+      "area": "pruebas-utilidades",
+      "blob": "36622aee9fc0de94869ecdae69e0a843413344b0",
+      "counts": {
+        "innerHTML": 0,
+        "outerHTML": 0,
+        "insertAdjacentHTML": 0,
+        "DOMParser": 0,
+        "parseFromString": 0,
+        "createContextualFragment": 0,
+        "documentWrite": 0,
+        "unsafeHTML": 0,
+        "eval": 0,
+        "Function": 0,
+        "execScript": 0,
+        "dynamicImport": 0,
+        "importScripts": 0,
+        "workers": 0,
+        "webAssembly": 0,
+        "timers": 0,
+        "createElement": 0,
+        "createTextNode": 0,
+        "textContent": 0,
+        "innerText": 0,
+        "append": 0,
+        "setAttribute": 0,
+        "styleProperty": 0,
+        "styleAssignment": 0,
+        "dataAttribute": 0,
+        "urlProperty": 0,
+        "srcdoc": 0,
+        "objectURL": 0,
+        "newOption": 0,
+        "newImage": 0,
+        "eventProperty": 0,
+        "inlineEventCandidate": 0
+      },
+      "locations": {}
+    },
+    {
+      "path": "auditoria/m2/compatibilidad-e06.js",
+      "area": "laboratorio",
+      "blob": "31d4dc6cb90c807dc50f60ec9dd0e4eabbb4b499",
+      "counts": {
+        "innerHTML": 0,
+        "outerHTML": 0,
+        "insertAdjacentHTML": 0,
+        "DOMParser": 0,
+        "parseFromString": 0,
+        "createContextualFragment": 0,
+        "documentWrite": 0,
+        "unsafeHTML": 0,
+        "eval": 0,
+        "Function": 0,
+        "execScript": 0,
+        "dynamicImport": 0,
+        "importScripts": 0,
+        "workers": 0,
+        "webAssembly": 0,
+        "timers": 0,
+        "createElement": 0,
+        "createTextNode": 0,
+        "textContent": 0,
+        "innerText": 0,
+        "append": 0,
+        "setAttribute": 0,
+        "styleProperty": 0,
+        "styleAssignment": 0,
+        "dataAttribute": 0,
+        "urlProperty": 0,
+        "srcdoc": 0,
+        "objectURL": 0,
+        "newOption": 0,
+        "newImage": 0,
+        "eventProperty": 0,
+        "inlineEventCandidate": 0
+      },
+      "locations": {}
+    },
+    {
+      "path": "auditoria/m2/custodia-experimental-d04.js",
+      "area": "laboratorio",
+      "blob": "5303741ae0096230cc5514f6303196dad05bb792",
+      "counts": {
+        "innerHTML": 0,
+        "outerHTML": 0,
+        "insertAdjacentHTML": 0,
+        "DOMParser": 0,
+        "parseFromString": 0,
+        "createContextualFragment": 0,
+        "documentWrite": 0,
+        "unsafeHTML": 0,
+        "eval": 0,
+        "Function": 0,
+        "execScript": 0,
+        "dynamicImport": 0,
+        "importScripts": 0,
+        "workers": 0,
+        "webAssembly": 0,
+        "timers": 2,
+        "createElement": 13,
+        "createTextNode": 1,
+        "textContent": 10,
+        "innerText": 0,
+        "append": 5,
+        "setAttribute": 2,
+        "styleProperty": 0,
+        "styleAssignment": 2,
+        "dataAttribute": 3,
+        "urlProperty": 0,
+        "srcdoc": 0,
+        "objectURL": 0,
+        "newOption": 0,
+        "newImage": 0,
+        "eventProperty": 13,
+        "inlineEventCandidate": 0
+      },
+      "locations": {
+        "timers": [
+          {
+            "line": 19,
+            "column": 14
+          },
+          {
+            "line": 57,
+            "column": 14
+          }
+        ],
+        "createElement": [
+          {
+            "line": 26,
+            "column": 18
+          },
+          {
+            "line": 27,
+            "column": 23
+          },
+          {
+            "line": 29,
+            "column": 22
+          },
+          {
+            "line": 30,
+            "column": 22
+          },
+          {
+            "line": 32,
+            "column": 23
+          },
+          {
+            "line": 32,
+            "column": 64
+          },
+          {
+            "line": 34,
+            "column": 25
+          },
+          {
+            "line": 35,
+            "column": 24
+          },
+          {
+            "line": 62,
+            "column": 33
+          },
+          {
+            "line": 63,
+            "column": 23
+          },
+          {
+            "line": 64,
+            "column": 25
+          },
+          {
+            "line": 65,
+            "column": 21
+          },
+          {
+            "line": 66,
+            "column": 20
+          }
+        ],
+        "setAttribute": [
+          {
+            "line": 28,
+            "column": 9
+          },
+          {
+            "line": 63,
+            "column": 183
+          }
+        ],
+        "styleAssignment": [
+          {
+            "line": 31,
+            "column": 12
+          },
+          {
+            "line": 31,
+            "column": 53
+          }
+        ],
+        "dataAttribute": [
+          {
+            "line": 26,
+            "column": 48
+          },
+          {
+            "line": 30,
+            "column": 54
+          },
+          {
+            "line": 62,
+            "column": 63
+          }
+        ]
+      }
+    },
+    {
+      "path": "auditoria/m2/diagnostico-documental-p72.js",
+      "area": "laboratorio",
+      "blob": "308c0a73cc5a96ccc2a89098aec152ee496711c3",
+      "counts": {
+        "innerHTML": 0,
+        "outerHTML": 0,
+        "insertAdjacentHTML": 0,
+        "DOMParser": 0,
+        "parseFromString": 0,
+        "createContextualFragment": 0,
+        "documentWrite": 0,
+        "unsafeHTML": 0,
+        "eval": 0,
+        "Function": 0,
+        "execScript": 0,
+        "dynamicImport": 0,
+        "importScripts": 0,
+        "workers": 0,
+        "webAssembly": 0,
+        "timers": 0,
+        "createElement": 0,
+        "createTextNode": 0,
+        "textContent": 0,
+        "innerText": 0,
+        "append": 0,
+        "setAttribute": 0,
+        "styleProperty": 0,
+        "styleAssignment": 0,
+        "dataAttribute": 0,
+        "urlProperty": 0,
+        "srcdoc": 0,
+        "objectURL": 0,
+        "newOption": 0,
+        "newImage": 0,
+        "eventProperty": 0,
+        "inlineEventCandidate": 0
+      },
+      "locations": {}
+    },
+    {
+      "path": "auditoria/m2/diagnostico-marcador-p84.js",
+      "area": "laboratorio",
+      "blob": "463f1e77c8bb8d9bd83afd76f236effa37d31b02",
+      "counts": {
+        "innerHTML": 0,
+        "outerHTML": 0,
+        "insertAdjacentHTML": 0,
+        "DOMParser": 0,
+        "parseFromString": 0,
+        "createContextualFragment": 0,
+        "documentWrite": 0,
+        "unsafeHTML": 0,
+        "eval": 0,
+        "Function": 0,
+        "execScript": 0,
+        "dynamicImport": 0,
+        "importScripts": 0,
+        "workers": 0,
+        "webAssembly": 0,
+        "timers": 0,
+        "createElement": 0,
+        "createTextNode": 0,
+        "textContent": 0,
+        "innerText": 0,
+        "append": 0,
+        "setAttribute": 0,
+        "styleProperty": 0,
+        "styleAssignment": 0,
+        "dataAttribute": 0,
+        "urlProperty": 0,
+        "srcdoc": 0,
+        "objectURL": 0,
+        "newOption": 0,
+        "newImage": 0,
+        "eventProperty": 0,
+        "inlineEventCandidate": 0
+      },
+      "locations": {}
+    },
+    {
+      "path": "auditoria/m2/f17-capacidad.py",
+      "area": "pruebas-utilidades",
+      "blob": "6abdf1ff839209e47158477a088efcb169fac1bb",
+      "counts": {
+        "innerHTML": 0,
+        "outerHTML": 0,
+        "insertAdjacentHTML": 0,
+        "DOMParser": 0,
+        "parseFromString": 0,
+        "createContextualFragment": 0,
+        "documentWrite": 0,
+        "unsafeHTML": 0,
+        "eval": 0,
+        "Function": 0,
+        "execScript": 0,
+        "dynamicImport": 0,
+        "importScripts": 0,
+        "workers": 0,
+        "webAssembly": 0,
+        "timers": 0,
+        "createElement": 0,
+        "createTextNode": 0,
+        "textContent": 0,
+        "innerText": 0,
+        "append": 3,
+        "setAttribute": 0,
+        "styleProperty": 0,
+        "styleAssignment": 0,
+        "dataAttribute": 0,
+        "urlProperty": 0,
+        "srcdoc": 0,
+        "objectURL": 0,
+        "newOption": 0,
+        "newImage": 0,
+        "eventProperty": 0,
+        "inlineEventCandidate": 0
+      },
+      "locations": {}
+    },
+    {
+      "path": "auditoria/m2/f17-ci-smoke.py",
+      "area": "pruebas-utilidades",
+      "blob": "eebbbdefb96e0d62544be6fcf1d4bc89b1d51543",
+      "counts": {
+        "innerHTML": 0,
+        "outerHTML": 0,
+        "insertAdjacentHTML": 0,
+        "DOMParser": 0,
+        "parseFromString": 0,
+        "createContextualFragment": 0,
+        "documentWrite": 0,
+        "unsafeHTML": 0,
+        "eval": 0,
+        "Function": 0,
+        "execScript": 0,
+        "dynamicImport": 0,
+        "importScripts": 0,
+        "workers": 0,
+        "webAssembly": 0,
+        "timers": 0,
+        "createElement": 0,
+        "createTextNode": 0,
+        "textContent": 0,
+        "innerText": 0,
+        "append": 0,
+        "setAttribute": 0,
+        "styleProperty": 0,
+        "styleAssignment": 0,
+        "dataAttribute": 0,
+        "urlProperty": 0,
+        "srcdoc": 0,
+        "objectURL": 0,
+        "newOption": 0,
+        "newImage": 0,
+        "eventProperty": 0,
+        "inlineEventCandidate": 0
+      },
+      "locations": {}
+    },
+    {
+      "path": "auditoria/m2/interfaz-e05.js",
+      "area": "laboratorio",
+      "blob": "1d4c00f0d96e2365047ae9cc663bafdfb80cac22",
+      "counts": {
+        "innerHTML": 0,
+        "outerHTML": 0,
+        "insertAdjacentHTML": 0,
+        "DOMParser": 0,
+        "parseFromString": 0,
+        "createContextualFragment": 0,
+        "documentWrite": 0,
+        "unsafeHTML": 0,
+        "eval": 0,
+        "Function": 0,
+        "execScript": 0,
+        "dynamicImport": 0,
+        "importScripts": 0,
+        "workers": 0,
+        "webAssembly": 0,
+        "timers": 1,
+        "createElement": 2,
+        "createTextNode": 0,
+        "textContent": 28,
+        "innerText": 0,
+        "append": 3,
+        "setAttribute": 0,
+        "styleProperty": 0,
+        "styleAssignment": 0,
+        "dataAttribute": 0,
+        "urlProperty": 1,
+        "srcdoc": 0,
+        "objectURL": 1,
+        "newOption": 0,
+        "newImage": 0,
+        "eventProperty": 0,
+        "inlineEventCandidate": 0
+      },
+      "locations": {
+        "timers": [
+          {
+            "line": 118,
+            "column": 15
+          }
+        ],
+        "createElement": [
+          {
+            "line": 35,
+            "column": 42
+          },
+          {
+            "line": 96,
+            "column": 19
+          }
+        ],
+        "urlProperty": [
+          {
+            "line": 96,
+            "column": 39
+          }
+        ],
+        "objectURL": [
+          {
+            "line": 90,
+            "column": 35
+          }
+        ]
+      }
+    },
+    {
+      "path": "auditoria/m2/interfaz-experimental-d07.js",
+      "area": "laboratorio",
+      "blob": "998d092ac07b54fbae07730728c425c1322f6051",
+      "counts": {
+        "innerHTML": 0,
+        "outerHTML": 0,
+        "insertAdjacentHTML": 0,
+        "DOMParser": 0,
+        "parseFromString": 0,
+        "createContextualFragment": 0,
+        "documentWrite": 0,
+        "unsafeHTML": 0,
+        "eval": 0,
+        "Function": 0,
+        "execScript": 0,
+        "dynamicImport": 0,
+        "importScripts": 0,
+        "workers": 0,
+        "webAssembly": 0,
+        "timers": 2,
+        "createElement": 1,
+        "createTextNode": 0,
+        "textContent": 5,
+        "innerText": 0,
+        "append": 0,
+        "setAttribute": 0,
+        "styleProperty": 0,
+        "styleAssignment": 0,
+        "dataAttribute": 0,
+        "urlProperty": 1,
+        "srcdoc": 0,
+        "objectURL": 1,
+        "newOption": 0,
+        "newImage": 0,
+        "eventProperty": 8,
+        "inlineEventCandidate": 0
+      },
+      "locations": {
+        "timers": [
+          {
+            "line": 57,
+            "column": 76
+          },
+          {
+            "line": 67,
+            "column": 17
+          }
+        ],
+        "createElement": [
+          {
+            "line": 35,
+            "column": 19
+          }
+        ],
+        "urlProperty": [
+          {
+            "line": 35,
+            "column": 39
+          }
+        ],
+        "objectURL": [
+          {
+            "line": 34,
+            "column": 54
+          }
+        ]
+      }
+    },
+    {
+      "path": "auditoria/m2/laboratorio-d07.html",
+      "area": "laboratorio",
+      "blob": "d347eda8720d0435ffc1ac3da68fc6a5eb9b2b77",
+      "counts": {
+        "innerHTML": 0,
+        "outerHTML": 0,
+        "insertAdjacentHTML": 0,
+        "DOMParser": 0,
+        "parseFromString": 0,
+        "createContextualFragment": 0,
+        "documentWrite": 0,
+        "unsafeHTML": 0,
+        "eval": 0,
+        "Function": 0,
+        "execScript": 0,
+        "dynamicImport": 0,
+        "importScripts": 0,
+        "workers": 0,
+        "webAssembly": 0,
+        "timers": 0,
+        "createElement": 0,
+        "createTextNode": 0,
+        "textContent": 0,
+        "innerText": 0,
+        "append": 0,
+        "setAttribute": 0,
+        "styleProperty": 0,
+        "styleAssignment": 0,
+        "dataAttribute": 0,
+        "urlProperty": 0,
+        "srcdoc": 0,
+        "objectURL": 0,
+        "newOption": 0,
+        "newImage": 0,
+        "eventProperty": 0,
+        "inlineEventCandidate": 0
+      },
+      "locations": {}
+    },
+    {
+      "path": "auditoria/m2/laboratorio-e05.css",
+      "area": "laboratorio",
+      "blob": "16ff92f295bee79baab466a1def0318486e0c672",
+      "counts": {
+        "innerHTML": 0,
+        "outerHTML": 0,
+        "insertAdjacentHTML": 0,
+        "DOMParser": 0,
+        "parseFromString": 0,
+        "createContextualFragment": 0,
+        "documentWrite": 0,
+        "unsafeHTML": 0,
+        "eval": 0,
+        "Function": 0,
+        "execScript": 0,
+        "dynamicImport": 0,
+        "importScripts": 0,
+        "workers": 0,
+        "webAssembly": 0,
+        "timers": 0,
+        "createElement": 0,
+        "createTextNode": 0,
+        "textContent": 0,
+        "innerText": 0,
+        "append": 0,
+        "setAttribute": 0,
+        "styleProperty": 0,
+        "styleAssignment": 0,
+        "dataAttribute": 0,
+        "urlProperty": 0,
+        "srcdoc": 0,
+        "objectURL": 0,
+        "newOption": 0,
+        "newImage": 0,
+        "eventProperty": 0,
+        "inlineEventCandidate": 0
+      },
+      "locations": {}
+    },
+    {
+      "path": "auditoria/m2/laboratorio-e05.html",
+      "area": "laboratorio",
+      "blob": "50a09482ef3e39fa276a8375b0d6db80966cc35a",
+      "counts": {
+        "innerHTML": 0,
+        "outerHTML": 0,
+        "insertAdjacentHTML": 0,
+        "DOMParser": 0,
+        "parseFromString": 0,
+        "createContextualFragment": 0,
+        "documentWrite": 0,
+        "unsafeHTML": 0,
+        "eval": 0,
+        "Function": 0,
+        "execScript": 0,
+        "dynamicImport": 0,
+        "importScripts": 0,
+        "workers": 0,
+        "webAssembly": 0,
+        "timers": 0,
+        "createElement": 0,
+        "createTextNode": 0,
+        "textContent": 0,
+        "innerText": 0,
+        "append": 0,
+        "setAttribute": 0,
+        "styleProperty": 0,
+        "styleAssignment": 0,
+        "dataAttribute": 0,
+        "urlProperty": 0,
+        "srcdoc": 0,
+        "objectURL": 0,
+        "newOption": 0,
+        "newImage": 0,
+        "eventProperty": 0,
+        "inlineEventCandidate": 0
+      },
+      "locations": {}
+    },
+    {
+      "path": "auditoria/m2/lanzador-d07.py",
+      "area": "laboratorio",
+      "blob": "666ad192105ca0d040311abbaa5427313a379b5c",
+      "counts": {
+        "innerHTML": 0,
+        "outerHTML": 0,
+        "insertAdjacentHTML": 0,
+        "DOMParser": 0,
+        "parseFromString": 0,
+        "createContextualFragment": 0,
+        "documentWrite": 0,
+        "unsafeHTML": 0,
+        "eval": 0,
+        "Function": 0,
+        "execScript": 0,
+        "dynamicImport": 0,
+        "importScripts": 0,
+        "workers": 0,
+        "webAssembly": 0,
+        "timers": 0,
+        "createElement": 0,
+        "createTextNode": 0,
+        "textContent": 0,
+        "innerText": 0,
+        "append": 1,
+        "setAttribute": 0,
+        "styleProperty": 0,
+        "styleAssignment": 0,
+        "dataAttribute": 0,
+        "urlProperty": 0,
+        "srcdoc": 0,
+        "objectURL": 0,
+        "newOption": 0,
+        "newImage": 0,
+        "eventProperty": 0,
+        "inlineEventCandidate": 0
+      },
+      "locations": {}
+    },
+    {
+      "path": "auditoria/m2/lanzador-e05.py",
+      "area": "laboratorio",
+      "blob": "7788de1a201b271a2fc377c344a8d478f1a6c536",
+      "counts": {
+        "innerHTML": 0,
+        "outerHTML": 0,
+        "insertAdjacentHTML": 0,
+        "DOMParser": 0,
+        "parseFromString": 0,
+        "createContextualFragment": 0,
+        "documentWrite": 0,
+        "unsafeHTML": 0,
+        "eval": 0,
+        "Function": 0,
+        "execScript": 0,
+        "dynamicImport": 0,
+        "importScripts": 0,
+        "workers": 0,
+        "webAssembly": 0,
+        "timers": 0,
+        "createElement": 0,
+        "createTextNode": 0,
+        "textContent": 0,
+        "innerText": 0,
+        "append": 1,
+        "setAttribute": 0,
+        "styleProperty": 0,
+        "styleAssignment": 0,
+        "dataAttribute": 0,
+        "urlProperty": 0,
+        "srcdoc": 0,
+        "objectURL": 0,
+        "newOption": 0,
+        "newImage": 0,
+        "eventProperty": 0,
+        "inlineEventCandidate": 0
+      },
+      "locations": {}
+    },
+    {
+      "path": "auditoria/m2/migracion-experimental-d03.js",
+      "area": "laboratorio",
+      "blob": "2e480a63e60614c8616fee6294d4ecd84b84d421",
+      "counts": {
+        "innerHTML": 0,
+        "outerHTML": 0,
+        "insertAdjacentHTML": 0,
+        "DOMParser": 0,
+        "parseFromString": 0,
+        "createContextualFragment": 0,
+        "documentWrite": 0,
+        "unsafeHTML": 0,
+        "eval": 0,
+        "Function": 0,
+        "execScript": 0,
+        "dynamicImport": 0,
+        "importScripts": 0,
+        "workers": 0,
+        "webAssembly": 0,
+        "timers": 0,
+        "createElement": 0,
+        "createTextNode": 0,
+        "textContent": 0,
+        "innerText": 0,
+        "append": 0,
+        "setAttribute": 0,
+        "styleProperty": 0,
+        "styleAssignment": 0,
+        "dataAttribute": 0,
+        "urlProperty": 0,
+        "srcdoc": 0,
+        "objectURL": 0,
+        "newOption": 0,
+        "newImage": 0,
+        "eventProperty": 10,
+        "inlineEventCandidate": 0
+      },
+      "locations": {}
+    },
+    {
+      "path": "auditoria/m2/nucleo-e05.js",
+      "area": "laboratorio",
+      "blob": "907a7931eafffbb8e9bee20f5e08bfe38305b735",
+      "counts": {
+        "innerHTML": 0,
+        "outerHTML": 0,
+        "insertAdjacentHTML": 0,
+        "DOMParser": 0,
+        "parseFromString": 0,
+        "createContextualFragment": 0,
+        "documentWrite": 0,
+        "unsafeHTML": 0,
+        "eval": 0,
+        "Function": 0,
+        "execScript": 0,
+        "dynamicImport": 0,
+        "importScripts": 0,
+        "workers": 0,
+        "webAssembly": 0,
+        "timers": 1,
+        "createElement": 0,
+        "createTextNode": 0,
+        "textContent": 0,
+        "innerText": 0,
+        "append": 0,
+        "setAttribute": 0,
+        "styleProperty": 0,
+        "styleAssignment": 0,
+        "dataAttribute": 0,
+        "urlProperty": 0,
+        "srcdoc": 0,
+        "objectURL": 0,
+        "newOption": 0,
+        "newImage": 0,
+        "eventProperty": 10,
+        "inlineEventCandidate": 0
+      },
+      "locations": {
+        "timers": [
+          {
+            "line": 237,
+            "column": 18
+          }
+        ]
+      }
+    },
+    {
+      "path": "auditoria/m2/preparar-pruebas.ps1",
+      "area": "pruebas-utilidades",
+      "blob": "fea93e05f6709c195dfa25bbc912dcf24bfb5791",
+      "counts": {
+        "innerHTML": 0,
+        "outerHTML": 0,
+        "insertAdjacentHTML": 0,
+        "DOMParser": 0,
+        "parseFromString": 0,
+        "createContextualFragment": 0,
+        "documentWrite": 0,
+        "unsafeHTML": 0,
+        "eval": 0,
+        "Function": 0,
+        "execScript": 0,
+        "dynamicImport": 0,
+        "importScripts": 0,
+        "workers": 0,
+        "webAssembly": 0,
+        "timers": 0,
+        "createElement": 0,
+        "createTextNode": 0,
+        "textContent": 0,
+        "innerText": 0,
+        "append": 0,
+        "setAttribute": 0,
+        "styleProperty": 0,
+        "styleAssignment": 0,
+        "dataAttribute": 0,
+        "urlProperty": 0,
+        "srcdoc": 0,
+        "objectURL": 0,
+        "newOption": 0,
+        "newImage": 0,
+        "eventProperty": 0,
+        "inlineEventCandidate": 0
+      },
+      "locations": {}
+    },
+    {
+      "path": "auditoria/m2/prototipo-browser.js",
+      "area": "laboratorio",
+      "blob": "bdb066ec2afcd98a65e572eb5f424949679f8b8e",
+      "counts": {
+        "innerHTML": 0,
+        "outerHTML": 0,
+        "insertAdjacentHTML": 0,
+        "DOMParser": 0,
+        "parseFromString": 0,
+        "createContextualFragment": 0,
+        "documentWrite": 0,
+        "unsafeHTML": 0,
+        "eval": 0,
+        "Function": 0,
+        "execScript": 0,
+        "dynamicImport": 0,
+        "importScripts": 0,
+        "workers": 0,
+        "webAssembly": 0,
+        "timers": 0,
+        "createElement": 0,
+        "createTextNode": 0,
+        "textContent": 0,
+        "innerText": 0,
+        "append": 0,
+        "setAttribute": 0,
+        "styleProperty": 0,
+        "styleAssignment": 0,
+        "dataAttribute": 0,
+        "urlProperty": 0,
+        "srcdoc": 0,
+        "objectURL": 0,
+        "newOption": 0,
+        "newImage": 0,
+        "eventProperty": 0,
+        "inlineEventCandidate": 0
+      },
+      "locations": {}
+    },
+    {
+      "path": "auditoria/m2/prototipo-v3.cjs",
+      "area": "pruebas-utilidades",
+      "blob": "ed624aacb5222d152fe83769637a6af52e89107c",
+      "counts": {
+        "innerHTML": 0,
+        "outerHTML": 0,
+        "insertAdjacentHTML": 0,
+        "DOMParser": 0,
+        "parseFromString": 0,
+        "createContextualFragment": 0,
+        "documentWrite": 0,
+        "unsafeHTML": 0,
+        "eval": 0,
+        "Function": 0,
+        "execScript": 0,
+        "dynamicImport": 0,
+        "importScripts": 0,
+        "workers": 0,
+        "webAssembly": 0,
+        "timers": 0,
+        "createElement": 0,
+        "createTextNode": 0,
+        "textContent": 0,
+        "innerText": 0,
+        "append": 0,
+        "setAttribute": 0,
+        "styleProperty": 0,
+        "styleAssignment": 0,
+        "dataAttribute": 0,
+        "urlProperty": 0,
+        "srcdoc": 0,
+        "objectURL": 0,
+        "newOption": 0,
+        "newImage": 0,
+        "eventProperty": 0,
+        "inlineEventCandidate": 0
+      },
+      "locations": {}
+    },
+    {
+      "path": "auditoria/m2/prototipo-v3.spec.cjs",
+      "area": "pruebas-utilidades",
+      "blob": "ee30257242f6b9a3e9ad6ca0e6c1936c5ab5086d",
+      "counts": {
+        "innerHTML": 0,
+        "outerHTML": 0,
+        "insertAdjacentHTML": 0,
+        "DOMParser": 0,
+        "parseFromString": 0,
+        "createContextualFragment": 0,
+        "documentWrite": 0,
+        "unsafeHTML": 0,
+        "eval": 0,
+        "Function": 0,
+        "execScript": 0,
+        "dynamicImport": 0,
+        "importScripts": 0,
+        "workers": 0,
+        "webAssembly": 0,
+        "timers": 0,
+        "createElement": 0,
+        "createTextNode": 0,
+        "textContent": 0,
+        "innerText": 0,
+        "append": 0,
+        "setAttribute": 0,
+        "styleProperty": 0,
+        "styleAssignment": 0,
+        "dataAttribute": 0,
+        "urlProperty": 0,
+        "srcdoc": 0,
+        "objectURL": 0,
+        "newOption": 0,
+        "newImage": 0,
+        "eventProperty": 0,
+        "inlineEventCandidate": 0
+      },
+      "locations": {}
+    },
+    {
+      "path": "auditoria/m2/respaldo-experimental-d07.js",
+      "area": "laboratorio",
+      "blob": "67d3b8398a724dcb16afd4a2a272c92dc9c1fa02",
+      "counts": {
+        "innerHTML": 0,
+        "outerHTML": 0,
+        "insertAdjacentHTML": 0,
+        "DOMParser": 0,
+        "parseFromString": 0,
+        "createContextualFragment": 0,
+        "documentWrite": 0,
+        "unsafeHTML": 0,
+        "eval": 0,
+        "Function": 0,
+        "execScript": 0,
+        "dynamicImport": 0,
+        "importScripts": 0,
+        "workers": 0,
+        "webAssembly": 0,
+        "timers": 0,
+        "createElement": 0,
+        "createTextNode": 0,
+        "textContent": 0,
+        "innerText": 0,
+        "append": 0,
+        "setAttribute": 0,
+        "styleProperty": 0,
+        "styleAssignment": 0,
+        "dataAttribute": 0,
+        "urlProperty": 0,
+        "srcdoc": 0,
+        "objectURL": 0,
+        "newOption": 0,
+        "newImage": 0,
+        "eventProperty": 0,
+        "inlineEventCandidate": 0
+      },
+      "locations": {}
+    },
+    {
+      "path": "auditoria/m2/seguridad.spec.cjs",
+      "area": "pruebas-utilidades",
+      "blob": "1e4f2f004df84b83920c584a9afd361e53490ed1",
+      "counts": {
+        "innerHTML": 0,
+        "outerHTML": 0,
+        "insertAdjacentHTML": 0,
+        "DOMParser": 0,
+        "parseFromString": 0,
+        "createContextualFragment": 0,
+        "documentWrite": 0,
+        "unsafeHTML": 0,
+        "eval": 0,
+        "Function": 0,
+        "execScript": 0,
+        "dynamicImport": 0,
+        "importScripts": 0,
+        "workers": 0,
+        "webAssembly": 0,
+        "timers": 13,
+        "createElement": 14,
+        "createTextNode": 0,
+        "textContent": 56,
+        "innerText": 3,
+        "append": 1,
+        "setAttribute": 0,
+        "styleProperty": 0,
+        "styleAssignment": 0,
+        "dataAttribute": 0,
+        "urlProperty": 5,
+        "srcdoc": 0,
+        "objectURL": 3,
+        "newOption": 0,
+        "newImage": 4,
+        "eventProperty": 27,
+        "inlineEventCandidate": 0
+      },
+      "locations": {
+        "timers": [
+          {
+            "line": 2121,
+            "column": 7
+          },
+          {
+            "line": 2381,
+            "column": 7
+          },
+          {
+            "line": 2467,
+            "column": 7
+          },
+          {
+            "line": 2721,
+            "column": 7
+          },
+          {
+            "line": 2781,
+            "column": 7
+          },
+          {
+            "line": 2824,
+            "column": 7
+          },
+          {
+            "line": 2876,
+            "column": 7
+          },
+          {
+            "line": 2957,
+            "column": 7
+          },
+          {
+            "line": 3022,
+            "column": 7
+          },
+          {
+            "line": 3082,
+            "column": 7
+          },
+          {
+            "line": 3132,
+            "column": 7
+          },
+          {
+            "line": 3222,
+            "column": 7
+          },
+          {
+            "line": 3267,
+            "column": 7
+          }
+        ],
+        "createElement": [
+          {
+            "line": 114,
+            "column": 21
+          },
+          {
+            "line": 375,
+            "column": 24
+          },
+          {
+            "line": 987,
+            "column": 25
+          },
+          {
+            "line": 1112,
+            "column": 26
+          },
+          {
+            "line": 1426,
+            "column": 25
+          },
+          {
+            "line": 1467,
+            "column": 20
+          },
+          {
+            "line": 1526,
+            "column": 59
+          },
+          {
+            "line": 1643,
+            "column": 45
+          },
+          {
+            "line": 1671,
+            "column": 59
+          },
+          {
+            "line": 1683,
+            "column": 34
+          },
+          {
+            "line": 1720,
+            "column": 34
+          },
+          {
+            "line": 2725,
+            "column": 44
+          },
+          {
+            "line": 2930,
+            "column": 20
+          },
+          {
+            "line": 3225,
+            "column": 65
+          }
+        ],
+        "urlProperty": [
+          {
+            "line": 672,
+            "column": 17
+          },
+          {
+            "line": 1434,
+            "column": 27
+          },
+          {
+            "line": 1476,
+            "column": 27
+          },
+          {
+            "line": 1501,
+            "column": 26
+          },
+          {
+            "line": 1534,
+            "column": 66
+          }
+        ],
+        "objectURL": [
+          {
+            "line": 1601,
+            "column": 20
+          },
+          {
+            "line": 1602,
+            "column": 3
+          },
+          {
+            "line": 1604,
+            "column": 24
+          }
+        ],
+        "newImage": [
+          {
+            "line": 1434,
+            "column": 13
+          },
+          {
+            "line": 1476,
+            "column": 13
+          },
+          {
+            "line": 1501,
+            "column": 12
+          },
+          {
+            "line": 1534,
+            "column": 52
+          }
+        ]
+      }
+    },
+    {
+      "path": "auditoria/m2/transaccion-e06.js",
+      "area": "laboratorio",
+      "blob": "7909aecd5dc9ea2a9094e478f1662f7fdd1b257a",
+      "counts": {
+        "innerHTML": 0,
+        "outerHTML": 0,
+        "insertAdjacentHTML": 0,
+        "DOMParser": 0,
+        "parseFromString": 0,
+        "createContextualFragment": 0,
+        "documentWrite": 0,
+        "unsafeHTML": 0,
+        "eval": 0,
+        "Function": 0,
+        "execScript": 0,
+        "dynamicImport": 0,
+        "importScripts": 0,
+        "workers": 0,
+        "webAssembly": 0,
+        "timers": 0,
+        "createElement": 0,
+        "createTextNode": 0,
+        "textContent": 0,
+        "innerText": 0,
+        "append": 0,
+        "setAttribute": 0,
+        "styleProperty": 0,
+        "styleAssignment": 0,
+        "dataAttribute": 0,
+        "urlProperty": 0,
+        "srcdoc": 0,
+        "objectURL": 0,
+        "newOption": 0,
+        "newImage": 0,
+        "eventProperty": 0,
+        "inlineEventCandidate": 0
+      },
+      "locations": {}
+    },
+    {
+      "path": "auditoria/m2/transaccion-v3.spec.cjs",
+      "area": "pruebas-utilidades",
+      "blob": "bcfb3ba18d22dcb3b30bd073d69abec6b416dc15",
+      "counts": {
+        "innerHTML": 0,
+        "outerHTML": 0,
+        "insertAdjacentHTML": 0,
+        "DOMParser": 0,
+        "parseFromString": 0,
+        "createContextualFragment": 0,
+        "documentWrite": 0,
+        "unsafeHTML": 0,
+        "eval": 0,
+        "Function": 0,
+        "execScript": 0,
+        "dynamicImport": 0,
+        "importScripts": 0,
+        "workers": 0,
+        "webAssembly": 0,
+        "timers": 7,
+        "createElement": 0,
+        "createTextNode": 0,
+        "textContent": 17,
+        "innerText": 0,
+        "append": 0,
+        "setAttribute": 0,
+        "styleProperty": 0,
+        "styleAssignment": 0,
+        "dataAttribute": 0,
+        "urlProperty": 0,
+        "srcdoc": 0,
+        "objectURL": 0,
+        "newOption": 0,
+        "newImage": 0,
+        "eventProperty": 62,
+        "inlineEventCandidate": 0
+      },
+      "locations": {
+        "timers": [
+          {
+            "line": 819,
+            "column": 31
+          },
+          {
+            "line": 888,
+            "column": 8
+          },
+          {
+            "line": 912,
+            "column": 8
+          },
+          {
+            "line": 1081,
+            "column": 7
+          },
+          {
+            "line": 1123,
+            "column": 7
+          },
+          {
+            "line": 1138,
+            "column": 7
+          },
+          {
+            "line": 1150,
+            "column": 7
+          }
+        ]
+      }
+    },
+    {
+      "path": "auditoria/m2/validacion-foto-p63.js",
+      "area": "laboratorio",
+      "blob": "bf94bb0045fef53b51b03287ea105f9047db9bd7",
+      "counts": {
+        "innerHTML": 0,
+        "outerHTML": 0,
+        "insertAdjacentHTML": 0,
+        "DOMParser": 0,
+        "parseFromString": 0,
+        "createContextualFragment": 0,
+        "documentWrite": 0,
+        "unsafeHTML": 0,
+        "eval": 0,
+        "Function": 0,
+        "execScript": 0,
+        "dynamicImport": 0,
+        "importScripts": 0,
+        "workers": 0,
+        "webAssembly": 0,
+        "timers": 0,
+        "createElement": 0,
+        "createTextNode": 0,
+        "textContent": 0,
+        "innerText": 0,
+        "append": 0,
+        "setAttribute": 0,
+        "styleProperty": 0,
+        "styleAssignment": 0,
+        "dataAttribute": 0,
+        "urlProperty": 1,
+        "srcdoc": 0,
+        "objectURL": 0,
+        "newOption": 0,
+        "newImage": 1,
+        "eventProperty": 0,
+        "inlineEventCandidate": 0
+      },
+      "locations": {
+        "urlProperty": [
+          {
+            "line": 87,
+            "column": 5
+          }
+        ],
+        "newImage": [
+          {
+            "line": 85,
+            "column": 63
+          }
+        ]
+      }
+    },
+    {
+      "path": "auditoria/m2/verificar-e07-capacidad.cjs",
+      "area": "pruebas-utilidades",
+      "blob": "eb513893859052f46fa776f54c4b7cf842bbd6fd",
+      "counts": {
+        "innerHTML": 0,
+        "outerHTML": 0,
+        "insertAdjacentHTML": 0,
+        "DOMParser": 0,
+        "parseFromString": 0,
+        "createContextualFragment": 0,
+        "documentWrite": 0,
+        "unsafeHTML": 0,
+        "eval": 0,
+        "Function": 0,
+        "execScript": 0,
+        "dynamicImport": 0,
+        "importScripts": 0,
+        "workers": 0,
+        "webAssembly": 0,
+        "timers": 0,
+        "createElement": 0,
+        "createTextNode": 0,
+        "textContent": 0,
+        "innerText": 0,
+        "append": 0,
+        "setAttribute": 0,
+        "styleProperty": 0,
+        "styleAssignment": 0,
+        "dataAttribute": 0,
+        "urlProperty": 0,
+        "srcdoc": 0,
+        "objectURL": 0,
+        "newOption": 0,
+        "newImage": 0,
+        "eventProperty": 0,
+        "inlineEventCandidate": 0
+      },
+      "locations": {}
+    },
+    {
+      "path": "auditoria/pruebas-rc1-m1.cjs",
+      "area": "pruebas-utilidades",
+      "blob": "e73466abcd0783cf6e19b05c8eadcff1764ab856",
+      "counts": {
+        "innerHTML": 0,
+        "outerHTML": 0,
+        "insertAdjacentHTML": 0,
+        "DOMParser": 0,
+        "parseFromString": 0,
+        "createContextualFragment": 0,
+        "documentWrite": 0,
+        "unsafeHTML": 0,
+        "eval": 0,
+        "Function": 7,
+        "execScript": 0,
+        "dynamicImport": 0,
+        "importScripts": 0,
+        "workers": 0,
+        "webAssembly": 0,
+        "timers": 0,
+        "createElement": 0,
+        "createTextNode": 0,
+        "textContent": 0,
+        "innerText": 0,
+        "append": 0,
+        "setAttribute": 0,
+        "styleProperty": 0,
+        "styleAssignment": 0,
+        "dataAttribute": 0,
+        "urlProperty": 0,
+        "srcdoc": 0,
+        "objectURL": 0,
+        "newOption": 0,
+        "newImage": 0,
+        "eventProperty": 0,
+        "inlineEventCandidate": 0
+      },
+      "locations": {
+        "Function": [
+          {
+            "line": 7,
+            "column": 28
+          },
+          {
+            "line": 8,
+            "column": 28
+          },
+          {
+            "line": 14,
+            "column": 18
+          },
+          {
+            "line": 21,
+            "column": 16
+          },
+          {
+            "line": 24,
+            "column": 15
+          },
+          {
+            "line": 26,
+            "column": 16
+          },
+          {
+            "line": 28,
+            "column": 22
+          }
+        ]
+      }
+    },
+    {
+      "path": "auditoria/recuperacion-ui.spec.cjs",
+      "area": "pruebas-utilidades",
+      "blob": "381ff0d857ec2f93dff7085b3897db5fe9066511",
+      "counts": {
+        "innerHTML": 0,
+        "outerHTML": 0,
+        "insertAdjacentHTML": 0,
+        "DOMParser": 0,
+        "parseFromString": 0,
+        "createContextualFragment": 0,
+        "documentWrite": 0,
+        "unsafeHTML": 0,
+        "eval": 0,
+        "Function": 0,
+        "execScript": 0,
+        "dynamicImport": 0,
+        "importScripts": 0,
+        "workers": 0,
+        "webAssembly": 0,
+        "timers": 4,
+        "createElement": 0,
+        "createTextNode": 0,
+        "textContent": 0,
+        "innerText": 0,
+        "append": 0,
+        "setAttribute": 0,
+        "styleProperty": 0,
+        "styleAssignment": 0,
+        "dataAttribute": 0,
+        "urlProperty": 0,
+        "srcdoc": 0,
+        "objectURL": 0,
+        "newOption": 0,
+        "newImage": 0,
+        "eventProperty": 2,
+        "inlineEventCandidate": 0
+      },
+      "locations": {
+        "timers": [
+          {
+            "line": 7,
+            "column": 7
+          },
+          {
+            "line": 33,
+            "column": 7
+          },
+          {
+            "line": 48,
+            "column": 7
+          },
+          {
+            "line": 64,
+            "column": 7
+          }
+        ]
+      }
+    },
+    {
+      "path": "auditoria/restauracion.spec.cjs",
+      "area": "pruebas-utilidades",
+      "blob": "dbb1e8bad48773a953a3582c8d9fa55894201984",
+      "counts": {
+        "innerHTML": 0,
+        "outerHTML": 0,
+        "insertAdjacentHTML": 0,
+        "DOMParser": 0,
+        "parseFromString": 0,
+        "createContextualFragment": 0,
+        "documentWrite": 0,
+        "unsafeHTML": 0,
+        "eval": 0,
+        "Function": 0,
+        "execScript": 0,
+        "dynamicImport": 0,
+        "importScripts": 0,
+        "workers": 0,
+        "webAssembly": 0,
+        "timers": 0,
+        "createElement": 0,
+        "createTextNode": 0,
+        "textContent": 0,
+        "innerText": 0,
+        "append": 0,
+        "setAttribute": 0,
+        "styleProperty": 0,
+        "styleAssignment": 0,
+        "dataAttribute": 0,
+        "urlProperty": 0,
+        "srcdoc": 0,
+        "objectURL": 0,
+        "newOption": 0,
+        "newImage": 0,
+        "eventProperty": 0,
+        "inlineEventCandidate": 0
+      },
+      "locations": {}
+    },
+    {
+      "path": "icon.svg",
+      "area": "V2",
+      "blob": "dc2784a2c0d850f92d5bdd69b926d15ecceb70cc",
+      "counts": {
+        "innerHTML": 0,
+        "outerHTML": 0,
+        "insertAdjacentHTML": 0,
+        "DOMParser": 0,
+        "parseFromString": 0,
+        "createContextualFragment": 0,
+        "documentWrite": 0,
+        "unsafeHTML": 0,
+        "eval": 0,
+        "Function": 0,
+        "execScript": 0,
+        "dynamicImport": 0,
+        "importScripts": 0,
+        "workers": 0,
+        "webAssembly": 0,
+        "timers": 0,
+        "createElement": 0,
+        "createTextNode": 0,
+        "textContent": 0,
+        "innerText": 0,
+        "append": 0,
+        "setAttribute": 0,
+        "styleProperty": 0,
+        "styleAssignment": 0,
+        "dataAttribute": 0,
+        "urlProperty": 0,
+        "srcdoc": 0,
+        "objectURL": 0,
+        "newOption": 0,
+        "newImage": 0,
+        "eventProperty": 0,
+        "inlineEventCandidate": 0
+      },
+      "locations": {}
+    },
+    {
+      "path": "index.html",
+      "area": "V2",
+      "blob": "9dcab42825ad59fa7fa519b482cb986fb1cffd48",
+      "counts": {
+        "innerHTML": 2,
+        "outerHTML": 0,
+        "insertAdjacentHTML": 0,
+        "DOMParser": 0,
+        "parseFromString": 0,
+        "createContextualFragment": 0,
+        "documentWrite": 0,
+        "unsafeHTML": 0,
+        "eval": 0,
+        "Function": 0,
+        "execScript": 0,
+        "dynamicImport": 0,
+        "importScripts": 0,
+        "workers": 0,
+        "webAssembly": 0,
+        "timers": 5,
+        "createElement": 97,
+        "createTextNode": 28,
+        "textContent": 192,
+        "innerText": 0,
+        "append": 219,
+        "setAttribute": 1,
+        "styleProperty": 1,
+        "styleAssignment": 46,
+        "dataAttribute": 1,
+        "urlProperty": 15,
+        "srcdoc": 0,
+        "objectURL": 4,
+        "newOption": 14,
+        "newImage": 3,
+        "eventProperty": 192,
+        "inlineEventCandidate": 1
+      },
+      "locations": {
+        "innerHTML": [
+          {
+            "line": 228,
+            "column": 138
+          },
+          {
+            "line": 228,
+            "column": 264
+          }
+        ],
+        "timers": [
+          {
+            "line": 12,
+            "column": 22374
+          },
+          {
+            "line": 12,
+            "column": 24960
+          },
+          {
+            "line": 67,
+            "column": 517
+          },
+          {
+            "line": 211,
+            "column": 691
+          },
+          {
+            "line": 341,
+            "column": 1360
+          }
+        ],
+        "createElement": [
+          {
+            "line": 1,
+            "column": 35000
+          },
+          {
+            "line": 1,
+            "column": 35460
+          },
+          {
+            "line": 1,
+            "column": 35743
+          },
+          {
+            "line": 1,
+            "column": 37263
+          },
+          {
+            "line": 1,
+            "column": 37549
+          },
+          {
+            "line": 1,
+            "column": 37699
+          },
+          {
+            "line": 1,
+            "column": 37864
+          },
+          {
+            "line": 1,
+            "column": 38605
+          },
+          {
+            "line": 1,
+            "column": 39893
+          },
+          {
+            "line": 12,
+            "column": 1218
+          },
+          {
+            "line": 12,
+            "column": 1373
+          },
+          {
+            "line": 12,
+            "column": 1622
+          },
+          {
+            "line": 12,
+            "column": 1727
+          },
+          {
+            "line": 12,
+            "column": 1844
+          },
+          {
+            "line": 12,
+            "column": 2187
+          },
+          {
+            "line": 12,
+            "column": 24834
+          },
+          {
+            "line": 12,
+            "column": 33419
+          },
+          {
+            "line": 12,
+            "column": 35569
+          },
+          {
+            "line": 12,
+            "column": 35648
+          },
+          {
+            "line": 16,
+            "column": 1173
+          },
+          {
+            "line": 17,
+            "column": 420
+          },
+          {
+            "line": 17,
+            "column": 518
+          },
+          {
+            "line": 25,
+            "column": 418
+          },
+          {
+            "line": 25,
+            "column": 623
+          },
+          {
+            "line": 42,
+            "column": 505
+          },
+          {
+            "line": 42,
+            "column": 638
+          },
+          {
+            "line": 52,
+            "column": 499
+          },
+          {
+            "line": 52,
+            "column": 634
+          },
+          {
+            "line": 62,
+            "column": 430
+          },
+          {
+            "line": 62,
+            "column": 535
+          },
+          {
+            "line": 62,
+            "column": 652
+          },
+          {
+            "line": 62,
+            "column": 900
+          },
+          {
+            "line": 62,
+            "column": 1137
+          },
+          {
+            "line": 67,
+            "column": 429
+          },
+          {
+            "line": 68,
+            "column": 395
+          },
+          {
+            "line": 68,
+            "column": 634
+          },
+          {
+            "line": 80,
+            "column": 522
+          },
+          {
+            "line": 80,
+            "column": 556
+          },
+          {
+            "line": 112,
+            "column": 42
+          },
+          {
+            "line": 113,
+            "column": 329
+          },
+          {
+            "line": 113,
+            "column": 464
+          },
+          {
+            "line": 116,
+            "column": 436
+          },
+          {
+            "line": 161,
+            "column": 55
+          },
+          {
+            "line": 161,
+            "column": 90
+          },
+          {
+            "line": 162,
+            "column": 235
+          },
+          {
+            "line": 162,
+            "column": 453
+          },
+          {
+            "line": 163,
+            "column": 342
+          },
+          {
+            "line": 165,
+            "column": 482
+          },
+          {
+            "line": 197,
+            "column": 138
+          },
+          {
+            "line": 197,
+            "column": 234
+          },
+          {
+            "line": 198,
+            "column": 54
+          },
+          {
+            "line": 200,
+            "column": 49
+          },
+          {
+            "line": 200,
+            "column": 169
+          },
+          {
+            "line": 200,
+            "column": 279
+          },
+          {
+            "line": 206,
+            "column": 878
+          },
+          {
+            "line": 211,
+            "column": 566
+          },
+          {
+            "line": 218,
+            "column": 252
+          },
+          {
+            "line": 229,
+            "column": 110
+          },
+          {
+            "line": 229,
+            "column": 142
+          },
+          {
+            "line": 249,
+            "column": 45
+          },
+          {
+            "line": 249,
+            "column": 81
+          },
+          {
+            "line": 249,
+            "column": 116
+          },
+          {
+            "line": 250,
+            "column": 1200
+          },
+          {
+            "line": 250,
+            "column": 1349
+          },
+          {
+            "line": 250,
+            "column": 1437
+          },
+          {
+            "line": 272,
+            "column": 68
+          },
+          {
+            "line": 273,
+            "column": 38
+          },
+          {
+            "line": 276,
+            "column": 141
+          },
+          {
+            "line": 285,
+            "column": 967
+          },
+          {
+            "line": 290,
+            "column": 102
+          },
+          {
+            "line": 290,
+            "column": 134
+          },
+          {
+            "line": 301,
+            "column": 54
+          },
+          {
+            "line": 301,
+            "column": 451
+          },
+          {
+            "line": 308,
+            "column": 1082
+          },
+          {
+            "line": 313,
+            "column": 291
+          },
+          {
+            "line": 313,
+            "column": 323
+          },
+          {
+            "line": 327,
+            "column": 62
+          },
+          {
+            "line": 327,
+            "column": 163
+          },
+          {
+            "line": 327,
+            "column": 439
+          },
+          {
+            "line": 330,
+            "column": 47
+          },
+          {
+            "line": 330,
+            "column": 79
+          },
+          {
+            "line": 333,
+            "column": 981
+          },
+          {
+            "line": 333,
+            "column": 1119
+          },
+          {
+            "line": 333,
+            "column": 1151
+          },
+          {
+            "line": 336,
+            "column": 2192
+          },
+          {
+            "line": 340,
+            "column": 45
+          },
+          {
+            "line": 340,
+            "column": 174
+          },
+          {
+            "line": 340,
+            "column": 275
+          },
+          {
+            "line": 340,
+            "column": 365
+          },
+          {
+            "line": 340,
+            "column": 433
+          },
+          {
+            "line": 341,
+            "column": 1287
+          },
+          {
+            "line": 342,
+            "column": 743
+          },
+          {
+            "line": 359,
+            "column": 38
+          },
+          {
+            "line": 360,
+            "column": 1007
+          },
+          {
+            "line": 369,
+            "column": 452
+          },
+          {
+            "line": 369,
+            "column": 631
+          },
+          {
+            "line": 369,
+            "column": 779
+          }
+        ],
+        "setAttribute": [
+          {
+            "line": 81,
+            "column": 443
+          }
+        ],
+        "styleProperty": [
+          {
+            "line": 218,
+            "column": 450
+          }
+        ],
+        "styleAssignment": [
+          {
+            "line": 1,
+            "column": 37083
+          },
+          {
+            "line": 1,
+            "column": 37286
+          },
+          {
+            "line": 1,
+            "column": 37574
+          },
+          {
+            "line": 1,
+            "column": 37724
+          },
+          {
+            "line": 1,
+            "column": 37899
+          },
+          {
+            "line": 1,
+            "column": 38348
+          },
+          {
+            "line": 1,
+            "column": 38983
+          },
+          {
+            "line": 1,
+            "column": 40489
+          },
+          {
+            "line": 12,
+            "column": 1647
+          },
+          {
+            "line": 12,
+            "column": 35025
+          },
+          {
+            "line": 16,
+            "column": 130
+          },
+          {
+            "line": 16,
+            "column": 155
+          },
+          {
+            "line": 16,
+            "column": 842
+          },
+          {
+            "line": 16,
+            "column": 885
+          },
+          {
+            "line": 16,
+            "column": 1243
+          },
+          {
+            "line": 24,
+            "column": 1672
+          },
+          {
+            "line": 24,
+            "column": 1699
+          },
+          {
+            "line": 41,
+            "column": 117
+          },
+          {
+            "line": 41,
+            "column": 179
+          },
+          {
+            "line": 41,
+            "column": 404
+          },
+          {
+            "line": 41,
+            "column": 599
+          },
+          {
+            "line": 41,
+            "column": 727
+          },
+          {
+            "line": 51,
+            "column": 1692
+          },
+          {
+            "line": 62,
+            "column": 455
+          },
+          {
+            "line": 68,
+            "column": 423
+          },
+          {
+            "line": 68,
+            "column": 677
+          },
+          {
+            "line": 68,
+            "column": 804
+          },
+          {
+            "line": 68,
+            "column": 895
+          },
+          {
+            "line": 110,
+            "column": 42
+          },
+          {
+            "line": 110,
+            "column": 116
+          },
+          {
+            "line": 132,
+            "column": 357
+          },
+          {
+            "line": 132,
+            "column": 384
+          },
+          {
+            "line": 132,
+            "column": 408
+          },
+          {
+            "line": 132,
+            "column": 431
+          },
+          {
+            "line": 132,
+            "column": 455
+          },
+          {
+            "line": 132,
+            "column": 484
+          },
+          {
+            "line": 132,
+            "column": 512
+          },
+          {
+            "line": 132,
+            "column": 570
+          },
+          {
+            "line": 132,
+            "column": 596
+          },
+          {
+            "line": 132,
+            "column": 619
+          },
+          {
+            "line": 132,
+            "column": 824
+          },
+          {
+            "line": 200,
+            "column": 93
+          },
+          {
+            "line": 327,
+            "column": 464
+          },
+          {
+            "line": 340,
+            "column": 312
+          },
+          {
+            "line": 369,
+            "column": 657
+          },
+          {
+            "line": 369,
+            "column": 704
+          }
+        ],
+        "dataAttribute": [
+          {
+            "line": 12,
+            "column": 2725
+          }
+        ],
+        "urlProperty": [
+          {
+            "line": 1,
+            "column": 37887
+          },
+          {
+            "line": 1,
+            "column": 40771
+          },
+          {
+            "line": 1,
+            "column": 42054
+          },
+          {
+            "line": 12,
+            "column": 24854
+          },
+          {
+            "line": 67,
+            "column": 449
+          },
+          {
+            "line": 109,
+            "column": 76
+          },
+          {
+            "line": 112,
+            "column": 65
+          },
+          {
+            "line": 116,
+            "column": 225
+          },
+          {
+            "line": 133,
+            "column": 257
+          },
+          {
+            "line": 206,
+            "column": 819
+          },
+          {
+            "line": 211,
+            "column": 586
+          },
+          {
+            "line": 217,
+            "column": 427
+          },
+          {
+            "line": 218,
+            "column": 618
+          },
+          {
+            "line": 340,
+            "column": 299
+          },
+          {
+            "line": 341,
+            "column": 1307
+          }
+        ],
+        "objectURL": [
+          {
+            "line": 12,
+            "column": 24760
+          },
+          {
+            "line": 67,
+            "column": 392
+          },
+          {
+            "line": 211,
+            "column": 529
+          },
+          {
+            "line": 341,
+            "column": 1198
+          }
+        ],
+        "newOption": [
+          {
+            "line": 60,
+            "column": 76
+          },
+          {
+            "line": 60,
+            "column": 187
+          },
+          {
+            "line": 134,
+            "column": 97
+          },
+          {
+            "line": 152,
+            "column": 105
+          },
+          {
+            "line": 243,
+            "column": 78
+          },
+          {
+            "line": 243,
+            "column": 178
+          },
+          {
+            "line": 265,
+            "column": 88
+          },
+          {
+            "line": 265,
+            "column": 142
+          },
+          {
+            "line": 296,
+            "column": 66
+          },
+          {
+            "line": 296,
+            "column": 122
+          },
+          {
+            "line": 306,
+            "column": 74
+          },
+          {
+            "line": 306,
+            "column": 170
+          },
+          {
+            "line": 323,
+            "column": 74
+          },
+          {
+            "line": 323,
+            "column": 128
+          }
+        ],
+        "newImage": [
+          {
+            "line": 1,
+            "column": 41854
+          },
+          {
+            "line": 116,
+            "column": 211
+          },
+          {
+            "line": 206,
+            "column": 805
+          }
+        ],
+        "inlineEventCandidate": [
+          {
+            "line": 1,
+            "column": 32981
+          }
+        ]
+      }
+    },
+    {
+      "path": "manifest.webmanifest",
+      "area": "V2",
+      "blob": "1ccd9a9e9ea138071c3aeda76606fd41a6438ff1",
+      "counts": {
+        "innerHTML": 0,
+        "outerHTML": 0,
+        "insertAdjacentHTML": 0,
+        "DOMParser": 0,
+        "parseFromString": 0,
+        "createContextualFragment": 0,
+        "documentWrite": 0,
+        "unsafeHTML": 0,
+        "eval": 0,
+        "Function": 0,
+        "execScript": 0,
+        "dynamicImport": 0,
+        "importScripts": 0,
+        "workers": 0,
+        "webAssembly": 0,
+        "timers": 0,
+        "createElement": 0,
+        "createTextNode": 0,
+        "textContent": 0,
+        "innerText": 0,
+        "append": 0,
+        "setAttribute": 0,
+        "styleProperty": 0,
+        "styleAssignment": 0,
+        "dataAttribute": 0,
+        "urlProperty": 0,
+        "srcdoc": 0,
+        "objectURL": 0,
+        "newOption": 0,
+        "newImage": 0,
+        "eventProperty": 0,
+        "inlineEventCandidate": 0
+      },
+      "locations": {}
+    },
+    {
+      "path": "sw.js",
+      "area": "V2",
+      "blob": "877d02af265a08be00c037a1c9096d33be94bc1b",
+      "counts": {
+        "innerHTML": 0,
+        "outerHTML": 0,
+        "insertAdjacentHTML": 0,
+        "DOMParser": 0,
+        "parseFromString": 0,
+        "createContextualFragment": 0,
+        "documentWrite": 0,
+        "unsafeHTML": 0,
+        "eval": 0,
+        "Function": 0,
+        "execScript": 0,
+        "dynamicImport": 0,
+        "importScripts": 0,
+        "workers": 0,
+        "webAssembly": 0,
+        "timers": 0,
+        "createElement": 0,
+        "createTextNode": 0,
+        "textContent": 0,
+        "innerText": 0,
+        "append": 0,
+        "setAttribute": 0,
+        "styleProperty": 0,
+        "styleAssignment": 0,
+        "dataAttribute": 0,
+        "urlProperty": 0,
+        "srcdoc": 0,
+        "objectURL": 0,
+        "newOption": 0,
+        "newImage": 0,
+        "eventProperty": 0,
+        "inlineEventCandidate": 0
+      },
+      "locations": {}
+    }
+  ]
+}

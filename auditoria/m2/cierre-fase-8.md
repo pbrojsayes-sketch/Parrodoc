@@ -87,3 +87,10 @@ Abrir exclusivamente auditoría de **seguridad frente a inyección de contenido 
 | P9.6 | 181–200 | Matriz literal, comparación de congelamientos, dictamen y puertas de continuidad. |
 
 **Se solicita la aceptación expresa del cierre condicionado de la fase 8 antes de abrir fase 9.** No requiere nueva campaña manual. El CI del commit exclusivamente documental se ejecutará automáticamente; no afirmar su resultado hasta contrastar logs. La fase 9 es auditoría, no autorización de producción.
+
+
+## 5. Aceptación expresa y apertura de fase 9
+
+23/12/2026, El Salvador. Titular: «Acepto el cierre condicionado de la fase 8. Continuemos con la fase 9.»
+
+Cierre documental P8.6, commit 5fd5216f1d424dab8e9e189bb7c7de0f311747a6: [CI 51472290161](https://github.com/pbrojsayes-sketch/Parrodoc/actions/runs/51472290161), job 159064218686, success; logs 68 lógica + 144 formularios + 252 Playwright = **464/464**. Aceptación no elimina bloqueos ni transforma caracterización en remediación. Sólo se autoriza continuar auditoría conforme a §4, con datos ficticios y sin modificar V2, D07, E05, E06, P6.3, P7.2 o P8.4. No migrar, limpiar residuos reales, integrar prototipos, activar correlativos, emitir documentos reales, fusionar o publicar.
