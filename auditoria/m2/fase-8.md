@@ -192,3 +192,15 @@ Se reutiliza prueba anterior de rechazo estructural y autorización previa (P8.3
 Ejecución prevista: 68 lógica + 144 formularios + 252 navegador/ensayos Playwright = 464. Sintaxis de las pruebas nuevas comprobada localmente; aún no contrastadas en CI. Los resultados satisfactorios tampoco resolverían automáticamente 177/178, la autenticidad/frescura V2, ni F19. La copia preventiva de CI no acredita custodia física por el titular. El diagnóstico de residuos no autoriza su limpieza. No activar correlativos, migración principal, fusión, publicación ni modificar recursos funcionales o candidatos congelados.
 
 Próxima P8.6: contrastar CI de P8.5, actualizar matriz literal 161–180 y emitir dictamen condicionado de cierre, diferenciando evidencia, limitaciones y bloqueos reales antes de fase posterior.
+
+
+### Resultado P8.5 contrastado con CI (23/12/2026)
+
+Commit 77fe14eeee79b41c5a41a79ef84f0c96798dc4b4, [CI 51330862429](https://github.com/pbrojsayes-sketch/Parrodoc/actions/runs/51330862429), job 158577420511, success. Registros directos: 68 lógica + 144 formularios + 252 Playwright = **464/464**. P8.5.1/2 PASS (1.5/1.9 s).
+- P85_FAILED_RESTORE_RETRY: primer elemento fotográfico preparado y segundo fallido; canónico, configuración y fotos previas exactos, etapa abandonada cifrada sin los dos marcadores examinados, error genérico sin mensaje privado sintético en estado/consola/error; reinicio conserva origen, preventivos exactos, reintento válido recupera entrante exacto, nuevo conjunto fotográfico, marcador ausente. Residuos previos y abandonados se conservan.
+- P85_CONCURRENT_RESTORE: segunda operación crítica denegada antes de diálogos/descarga; revisión ordinaria concurrente de B mediante persistRows prevalece; A rechazada tras staging, verificación antigua de B rechazada antes de diálogos; reverificación y preventivo exacto del ganador, restauración de B exacta y bloqueo de A; marcador ausente y residuos conservados. No se acredita confidencialidad absoluta ni retorno atómico de configuración en fallos posteriores al commit (P8.4).
+- Sólo perfiles Chromium descartables, archivos ficticios y fallos inyectados; no corte eléctrico real, no prueba física nueva, no limpieza. El PASS de caracterización no resuelve 178, 139/F19 o guardas anteriores. Se continúa a P8.6 exclusivamente documental.
+
+## 7. P8.6 — Consolidación
+
+Dictamen individual y condiciones de cierre en [cierre-fase-8.md](cierre-fase-8.md). La matriz literal aprobada permanece intacta; las clasificaciones se registran en el dictamen. No corresponde autorizar aplicación real ni iniciar fase 9 sin aceptación expresa del titular. 
