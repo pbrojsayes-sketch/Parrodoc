@@ -3857,6 +3857,8 @@ test('M2 P10.4.2 SW actualización: recursos sin cambio de worker, instalación 
 test('M2 P10.5 V2: bloqueo y reapertura con transporte interrumpido, escritura local y reconexión sin sincronización',async({page,context})=>{
  test.setTimeout(90000);
  const lab=await createP104Lab(),pass='P105 acceso exclusivamente ficticio 123',marker='P105 PERSONA FICTICIA SIN SINCRONIZACION',draft='P105 BORRADOR FICTICIO NO ARCHIVADO';
+ const institution={parish:'P105 parroquia ficticia',place:'P105 lugar ficticio',priest:'P105 ministro ficticio',diocese:'P105 diócesis ficticia',locality:'P105 localidad ficticia',contact:'P105 contacto ficticio'};
+ const literalAct='P105 transcripción de ensayo';
  const paths=new Set(['/p104/','/p104/index.html','/p104/manifest.webmanifest','/p104/icon.svg','/p104/sw.js','/favicon.ico','/p104/favicon.ico']);
  let phase='startup',httpObserved=0,workerObserved=0,probeObserved=0,pageProbeObserved=0,workerProbeObserved=0,pageProbeRouted=0,workerProbeRouted=0,blocked=0,unexpected=0,webSockets=0;
  const previousWorkerNetwork=process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS;
@@ -3916,8 +3918,8 @@ test('M2 P10.5 V2: bloqueo y reapertura con transporte interrumpido, escritura l
   expect(probeObserved).toBe(2);expect(workerObserved).toBeGreaterThan(0);
   phase='online';await e01Unlock(page,pass,true);
   await p64Nav(page,'settings');
-  for(const [k,v] of Object.entries({parish:'P105 parroquia ficticia',place:'P105 lugar ficticio',priest:'P105 ministro ficticio'}))await page.locator('#'+k).fill(v);
-  await p64Click(page,'saveInstitution');await expect.poll(()=>page.evaluate(()=>backupConfig()?.parish)).toBe('P105 parroquia ficticia');
+  for(const [k,v] of Object.entries(institution))await page.locator('#'+k).fill(v);
+  await p64Click(page,'saveInstitution');await expect.poll(()=>page.evaluate(()=>backupConfig())).toMatchObject(institution);
   await expect.poll(()=>page.evaluate(()=>busy)).toBe(false);
   // Ensure browser requests cannot obtain the HTML from the network during this phase.
   phase='offline';lab.setDisconnected(true);expect(await lab.proveDisconnected()).toBe(true);
@@ -3926,7 +3928,7 @@ test('M2 P10.5 V2: bloqueo y reapertura con transporte interrumpido, escritura l
   await e01Unlock(page,pass);
   // A single real UI write and photo exercises the local data flow under monitoring.
   await p64Nav(page,'sac');await p64Click(page,'archiveNew');
-  for(const [k,v] of Object.entries({person:marker,volume:'VII',folio:'023',record:'0042',act:'P105 transcripción de ensayo',date:'2026-01-01'}))await page.locator('#'+k).fill(v);
+  for(const [k,v] of Object.entries({person:marker,volume:'VII',folio:'023',record:'0042',act:literalAct,date:'2026-01-01'}))await page.locator('#'+k).fill(v);
   await p64Click(page,'archiveSave');await expect.poll(()=>page.evaluate(()=>vaultRows.length)).toBe(1);
   await expect(page.locator('#photoAdd')).toBeEnabled();
   await page.locator('#photoFiles').setInputFiles({name:'p105-foto-ficticia.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=','base64')});
@@ -3934,7 +3936,8 @@ test('M2 P10.5 V2: bloqueo y reapertura con transporte interrumpido, escritura l
   await expect.poll(()=>page.evaluate(()=>busy)).toBe(false);
   await page.evaluate(async()=>{await miniRead(vaultRows[0].id)});
   const original=await page.evaluate(async()=>({rows:await unseal(await storageGet(),vaultKey),photos:await photoExport(),config:backupConfig()}));
-  expect(original.rows).toHaveLength(1);expect(original.photos).toHaveLength(1);
+  expect(original.rows).toHaveLength(1);expect(original.rows[0]).toMatchObject({sacrament:'baptism',person:marker,act:literalAct,volume:'VII',folio:'023',record:'0042'});
+  expect(original.photos).toHaveLength(1);expect(original.config).toMatchObject(institution);
   const before=await p104Snapshot(page);
   // Manual lock and wrong/right credential, all under the verified transport cut.
   await page.locator('#lockNow').click();await locked();expect(await p104Snapshot(page)).toBe(before);
@@ -3956,7 +3959,17 @@ test('M2 P10.5 V2: bloqueo y reapertura con transporte interrumpido, escritura l
   await expect(page.locator('#archiveList')).toContainText(marker);
   await page.locator('#archiveList').getByRole('button',{name:'Recuperar partida',exact:true}).click();
   await expect(page.locator('#person')).toHaveValue(marker);await expect(page.locator('#photoList img')).toHaveCount(1);
-  await page.locator('#date').fill('2026-01-01');await p64Click(page,'preview');await expect(page.locator('#paper')).toContainText(marker);
+  // The baptism template reproduces the literal act, not the separate search/index name.
+  await expect(page.locator('#act')).toHaveValue(literalAct);
+  await page.locator('#date').fill('2026-01-01');await p64Click(page,'preview');
+  const paper=page.locator('#paper');
+  await expect(paper).toBeVisible();
+  await expect(paper).toContainText('Constancia de Bautismo.');
+  await expect(paper).toContainText('tomo VII, folio 023');
+  await expect(paper).toContainText('«'+literalAct+'»');
+  await expect(paper).toContainText(institution.parish);
+  await expect(paper).toContainText(institution.priest);
+  await expect(paper).not.toContainText(marker);
   expect(await page.evaluate(async()=>({rows:await unseal(await storageGet(),vaultKey),photos:await photoExport(),config:backupConfig()}))).toEqual(original);
   expect(await p104Snapshot(page)).toBe(before);
   expect(await p104Cache(page,lab)).toEqual(lab.inventory('A'));
