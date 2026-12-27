@@ -3991,3 +3991,151 @@ test('M2 P10.5 V2: bloqueo y reapertura con transporte interrumpido, escritura l
   }
  }
 });
+
+
+/* P11.2 — two differential controls. No real records, spreadsheet formula execution,
+   printer/OS spool, workflow/dependency or production changes. */
+function p112CSVFixtures(){
+ const base=p72Fixtures().find(r=>r.sacrament==='letter'&&r.letterType==='Carta oficial');
+ const people=['=1+2','\u200b+2','＠1','\tP112 TEXTO','P112 NOMBRE "LITERAL",;\nsegunda línea'];
+ const institution={parish:'P112 PARROQUIA FICTICIA',place:'P112 LUGAR FICTICIO',priest:'-2',diocese:'',locality:'',contact:'',logo:'',letterhead:true};
+ const subject='=2,"LITERAL";\r\nsegunda línea';
+ return {people,subject,rows:people.map((person,i)=>{
+  const row={...structuredClone(base),id:'p112-registro-ficticio-'+i,person,spouse:'',letterInstitution:'+1',letterSubject:subject};
+  const expedition={id:'p112-expedicion-ficticia-'+i,recordId:row.id,model:'letter:Carta oficial',version:1,date:row.issueDate,at:'2026-01-02T12:00:00.000Z',status:'issued',data:structuredClone(row),institution:structuredClone(institution),format:'letter-v1',tree:['P112 COPIA FICTICIA '+i]};
+  return {...row,expeditions:[expedition]};
+ })};
+}
+function p112ReadCSV(bytes){
+ // Python 3 is already required by the CI static server; use the independent standard parser.
+ return JSON.parse(require('node:child_process').execFileSync('python3',['-c',
+  'import csv,io,json,sys; f=io.TextIOWrapper(sys.stdin.buffer,encoding="utf-8-sig",newline=""); print(json.dumps(list(csv.reader(f,strict=True)),ensure_ascii=True))'
+ ],{input:bytes,encoding:'utf8',maxBuffer:1024*1024}));
+}
+test('M2 P11.2.1 CSV reales ficticios: estructura, neutralización y avisos de ambas rutas',async({page})=>{
+ test.setTimeout(60000);
+ const f=p112CSVFixtures(),messages=[],prompts=[];
+ const auth=d=>{if(d.type()==='prompt'){prompts.push(d.message());return d.accept(p71Password)}messages.push(d.message());return d.accept()};
+ page.on('dialog',auth);
+ try{
+  await p71Start(page);await page.evaluate(rows=>persistRows(rows),f.rows);
+  const before=await page.evaluate(()=>storageGet());
+  const samples=[['=1+2',true],['+1',true],['-1',true],['@1',true],['＝1',true],['＋1',true],['－1',true],['＠1',true],['\ttexto',true],['\rtexto',true],['\ntexto',true],['  =1',true],['\u00a0-1',true],['\ufeff+1',true],['\u200b=1',true],['\u200f@1',true],['\u202e=1',true],['\u2060+1',true],['\u0000=1',true],['\u007f-1',true],['=1,";=2',true],['Nombre "literal",;\nsegunda línea',false],['Año 2026',false],['texto =1',false],['',false],['0042',false]];
+  const wire=await page.evaluate(values=>values.map(rcCsvCell).join('\r\n'),samples.map(x=>x[0]));
+  expect(p112ReadCSV(Buffer.from(wire))).toEqual(samples.map(([s,protect])=>[(protect?"'":"")+s]));
+  const expectedPeople=f.people.map((p,i)=>i===4?p:"'"+p).sort();
+  const routes=[
+   {view:'admin',button:'adminCSV',filename:'ParroDoc-indice-administrativo.csv',headers:['Categoría','Tipo','Interesado o destinatario','Segundo interesado','Institución','Asunto','Expedición']},
+   {view:'docarchive',button:'daCSV',filename:'ParroDoc-indice.csv',headers:['Fecha documental','Modelo','Interesado / destinatario','Estado','Firmante','Tomo','Folio','Partida','Reimpresiones']}
+  ];
+  for(const route of routes){
+   if(route.view==='admin')await p64Nav(page,'admin');else await p64Click(page,'daNav');
+   await expect.poll(()=>page.evaluate(()=>activeView)).toBe(route.view);
+   const downloadPromise=page.waitForEvent('download',{timeout:10000});
+   await page.evaluate(id=>$(id).onclick(),route.button);
+   const d=await downloadPromise;
+   try{
+    expect(d.suggestedFilename()).toBe(route.filename);
+    const bytes=require('node:fs').readFileSync(await d.path());
+    expect([...bytes.subarray(0,3)]).toEqual([239,187,191]);
+    const rows=p112ReadCSV(bytes);
+    expect(rows[0]).toEqual(route.headers);expect(rows).toHaveLength(f.rows.length+1);
+    expect(rows.every(r=>r.length===route.headers.length)).toBe(true);
+    expect(rows.slice(1).map(r=>r[2]).sort()).toEqual(expectedPeople);
+    for(const row of rows.slice(1)){
+     if(route.view==='admin'){expect(row[4]).toBe("'+1");expect(row[5]).toBe("'"+f.subject)}
+     else expect(row[4]).toBe("'-2");
+     expect(row.join('|')).not.toMatch(/p112-(?:registro|expedicion)-ficticio-/);
+    }
+   }finally{await d.delete()}
+  }
+  expect(prompts).toHaveLength(2);
+  expect(messages.some(m=>m.includes('CSV no estará cifrado'))).toBe(true);
+  expect(messages.some(m=>m.includes('no quedan cifrados automáticamente'))).toBe(true);
+  expect(await page.evaluate(()=>storageGet())).toBe(before);
+  expect(await p64Persistent(page)).toEqual(f.rows);
+  console.log('P112_CSV_BYTES '+JSON.stringify({routes:2,rowsPerRoute:5,isolatedCases:26,widths:[7,9],bom:true,exactParsedCells:true,formulaPrefixesNeutralized:true,warnings:2,reauthPrompts:2,payloadUnchanged:true,spreadsheetExecuted:false,realData:false}));
+ }finally{page.off('dialog',auth)}
+});
+
+test('M2 P11.2.2 estado imprimible expedido, PDF sintético y limpieza ante fallo de impresión',async({page})=>{
+ test.setTimeout(90000);
+ const act='P112 TRANSCRIPCION FICTICIA',person='P112 INDICE FICTICIO';
+ const auth=d=>d.type()==='prompt'?d.accept(p71Password):d.accept();
+ page.on('dialog',auth);
+ try{
+  await p71Start(page);await p64Nav(page,'sac');await p64Click(page,'archiveNew');
+  for(const [k,v] of Object.entries({person,volume:'VII',folio:'023',record:'0042',act,date:'2026-01-01'}))await page.locator('#'+k).fill(v);
+  await p64Click(page,'archiveSave');await expect.poll(()=>page.evaluate(()=>({count:vaultRows.length,busy}))).toEqual({count:1,busy:false});
+  await page.locator('#date').fill('2026-01-01');await p64Click(page,'preview');
+  const paper=page.locator('#paper');await expect(paper).toBeVisible();await expect(paper).toContainText(act);
+  await expect(page.locator('#issueCommit')).toBeVisible();
+  await page.emulateMedia({media:'print'});await expect(paper).toBeHidden();
+  await page.emulateMedia({media:'screen'});await p64Click(page,'issueCommit');
+  await expect.poll(()=>page.evaluate(()=>({count:vaultRows[0].expeditions?.length,busy}))).toEqual({count:1,busy:false});
+  const rows=await p64Persistent(page),row=rows[0],issued=row.expeditions[0];
+  expect(issued.status).toBe('issued');
+  await page.emulateMedia({media:'print'});await expect(paper).toBeVisible();
+  await expect(paper).toContainText(act);await expect(paper).toContainText('tomo VII, folio 023');
+  const printable=await paper.innerText();
+  for(const id of [row.id,issued.id])expect(printable).not.toContain(id);
+  expect(printable).not.toMatch(/correlativo|código QR|código de barras/i);
+  expect(await paper.locator('svg,canvas').count()).toBe(0);
+  // Chromium generates an in-memory PDF from an actually issued, visible document.
+  const pdf=await page.pdf({format:'Letter',printBackground:true,displayHeaderFooter:false});
+  expect(pdf.subarray(0,5).toString()).toBe('%PDF-');
+  let pdfText='unavailable';
+  const extraction=require('node:child_process').spawnSync('pdftotext',['-enc','UTF-8','-','-'],{input:pdf,encoding:'utf8',timeout:10000,maxBuffer:1024*1024});
+  if(extraction.error?.code!=='ENOENT'){
+   expect(extraction.error).toBeUndefined();expect(extraction.status).toBe(0);
+   const t=extraction.stdout.replace(/\s+/gu,' ').trim();
+   expect(t).toContain(act);expect(t).toContain('tomo VII, folio 023');
+   for(const id of [row.id,issued.id])expect(t).not.toContain(id);
+   expect(t).not.toMatch(/correlativo|código QR|código de barras/i);pdfText='verified';
+  }
+  await page.emulateMedia({media:'screen'});
+  // Ordinary history is visible on screen, but not in print media.
+  await p64Click(page,'histNav');await page.evaluate(id=>histView(id),issued.id);
+  await expect(page.locator('#histDialog')).toBeVisible();
+  await expect(page.locator('#histPaper')).toContainText(act);
+  await page.emulateMedia({media:'print'});await expect(page.locator('#histDialog')).toBeHidden();
+  await page.emulateMedia({media:'screen'});await page.evaluate(()=>histClose());
+  // Force only the print sink to fail, after actual authorized preparation.
+  await page.evaluate(()=>{
+   globalThis.p112Prints=[];
+   window.print=()=>{
+    const rp=document.body.classList.contains('rpPrinting'),area=$(rp?'rpPrint':'daPrintArea');
+    p112Prints.push({rp,area:area.textContent,visible:!area.hidden&&area.getClientRects().length>0,
+     classActive:document.body.classList.contains(rp?'rpPrinting':'daPrinting'),pageStyle:!!$('daPageStyle')});
+    throw Error('P112 fallo de impresión ficticio');
+   };
+  });
+  await page.evaluate(id=>rpOpen(id,'pdf'),issued.id);await expect(page.locator('#rpDialog')).toBeVisible();
+  await page.locator('#rpReason').selectOption('Envío digital');
+  await page.emulateMedia({media:'print'});await page.evaluate(()=>$('rpConfirm').onclick());
+  const rp=await page.evaluate(()=>p112Prints[0]);
+  expect(rp).toMatchObject({rp:true,visible:true,classActive:true,pageStyle:false});expect(rp.area).toContain(act);
+  for(const id of [row.id,issued.id])expect(rp.area).not.toContain(id);
+  expect(await page.evaluate(()=>!busy&&$('rpPrint').hidden&&!$('rpPrint').textContent&&!document.body.classList.contains('rpPrinting'))).toBe(true);
+  const afterRequest=await p64Persistent(page);
+  expect(afterRequest[0].expeditions[0].reprints).toHaveLength(1);
+  const {reprints,...copy}=afterRequest[0].expeditions[0];expect(copy).toEqual(issued);
+  await page.emulateMedia({media:'screen'});await p64Click(page,'daNav');await p64Click(page,'daIndex');
+  await expect(page.locator('#daDialog')).toBeVisible();await expect(page.locator('#daPreview')).toContainText('Índice de documentos expedidos');
+  await page.emulateMedia({media:'print'});await page.evaluate(()=>$('daPrint').onclick());
+  const da=await page.evaluate(()=>p112Prints[1]);
+  expect(da).toMatchObject({rp:false,visible:true,classActive:true,pageStyle:true});
+  expect(da.area).toContain(person);expect(da.area).toContain('VII');expect(da.area).toContain('023');expect(da.area).toContain('0042');
+  for(const id of [row.id,issued.id,reprints[0].id])expect(da.area).not.toContain(id);
+  expect(await page.evaluate(()=>!busy&&!daAuthorizedPreview&&$('daPrintArea').hidden&&!$('daPrintArea').textContent&&!$('daPreview').textContent&&!$('daPageStyle')&&!document.body.classList.contains('daPrinting'))).toBe(true);
+  await page.emulateMedia({media:'screen'});await p64Click(page,'daIndex');await expect(page.locator('#daDialog')).toBeVisible();
+  const raw=await page.evaluate(()=>storageGet());await page.evaluate(()=>lockVault());
+  await page.emulateMedia({media:'print'});await page.evaluate(async()=>{await $('issuePrint').onclick();await $('rpConfirm').onclick();await $('daPrint').onclick()});
+  expect(await page.evaluate(()=>({locked:!vaultKey,approved:!!daAuthorizedPreview,clean:['paper','histPaper','daPreview','rpPrint','daPrintArea'].every(id=>!$(id).textContent),printing:document.body.classList.contains('rpPrinting')||document.body.classList.contains('daPrinting'),style:!!$('daPageStyle'),calls:p112Prints.length}))).toEqual({locked:true,approved:false,clean:true,printing:false,style:false,calls:2});
+  expect(await page.evaluate(()=>storageGet())).toBe(raw);
+  await page.evaluate(()=>{p112Prints=[]}); // discard intentionally retained synthetic stub observations
+  await page.emulateMedia({media:'screen'});await e01Unlock(page,p71Password);
+  expect(await p64Persistent(page)).toEqual(afterRequest);
+  console.log('P112_PRINT_BOUNDARY '+JSON.stringify({draftHidden:true,issuedVisible:true,historicHidden:true,pdfGenerated:true,pdfText,technicalIDsAbsent:true,printErrorsSimulated:2,tempCleanup:true,lockedPreviewRevoked:true,noPrintAfterLock:true,requestPersisted:true,payloadExact:true,physicalPrint:false,realData:false}));
+ }finally{page.off('dialog',auth);await page.emulateMedia({media:'screen'})}
+});
