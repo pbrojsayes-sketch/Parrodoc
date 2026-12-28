@@ -18,7 +18,7 @@ jobs:
         with:
           node-version: '22.24.0'
           package-manager-cache: false
-      - name: Verify exact R01 parent and reviewed R02.1 changes
+      - name: Verify R01 and R02.1 scope and retry-only changes
         shell: bash
         run: |
           set -euo pipefail
@@ -79,7 +79,12 @@ jobs:
             sleep 1
           done
           curl -fsS http://127.0.0.1:8765/ > /dev/null
-          ./auditoria/node_modules/.bin/playwright test auditoria/m2/seguridad.spec.cjs --grep 'P6\\.5\\.2 R02\\.1|P7\\.2\\.3 R02\\.1' --workers=1 --reporter=list
+          # List discovery explicitly, then require both named controls, not merely a nonempty suite.
+          focus='P6[.]5[.]2 R02[.]1|P7[.]2[.]3 R02[.]1'
+          ./auditoria/node_modules/.bin/playwright test auditoria/m2/seguridad.spec.cjs --grep "$focus" --list --reporter=list | tee /tmp/parrodoc-r021-focused-list.log
+          test "$(grep -Fc 'P6.5.2 R02.1' /tmp/parrodoc-r021-focused-list.log)" = 1
+          test "$(grep -Fc 'P7.2.3 R02.1' /tmp/parrodoc-r021-focused-list.log)" = 1
+          ./auditoria/node_modules/.bin/playwright test auditoria/m2/seguridad.spec.cjs --grep "$focus" --workers=1 --reporter=list
           ./auditoria/node_modules/.bin/playwright test auditoria/documentos.spec.cjs auditoria/integridad.spec.cjs auditoria/restauracion.spec.cjs auditoria/cierre.spec.cjs auditoria/ciclo-ui.spec.cjs auditoria/recuperacion-ui.spec.cjs auditoria/m2/seguridad.spec.cjs auditoria/m2/prototipo-v3.spec.cjs auditoria/m2/transaccion-v3.spec.cjs --workers=1 --reporter=list
       - name: Recheck exact approved changes even on failure
         if: always()
