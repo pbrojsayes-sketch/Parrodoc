@@ -1,0 +1,105 @@
+name: RC1 M2 R01 remediacion controlada
+on:
+  push:
+    branches: [rc1-m2-remediacion]
+permissions:
+  contents: read
+jobs:
+  r01:
+    if: github.ref == 'refs/heads/rc1-m2-remediacion'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7; pinned
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7; pinned
+        with:
+          node-version: '22.24.0'
+          package-manager-cache: false
+      - name: Verify baseline and select R01 mode
+        id: mode
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node --version)" = v22.24.0
+          node --version
+          npm --version
+          python3 --version
+          node auditoria/remediacion/verificar-baseline.cjs
+          if test -f auditoria/package-lock.json; then
+            echo 'locked=yes' >> "$GITHUB_OUTPUT"
+          else
+            echo 'locked=no' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Resolve lock metadata only (no installation or execution)
+        if: steps.mode.outputs.locked == 'no'
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm --prefix auditoria install --package-lock-only --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org/
+          node auditoria/remediacion/verificar-lock.cjs
+          test ! -d auditoria/node_modules
+          sha256sum auditoria/package-lock.json
+          echo 'R01_LOCK_BEGIN'
+          cat auditoria/package-lock.json
+          echo 'R01_LOCK_END'
+          echo 'R01_LOCK_PROPOSED_ONLY; no browser regression run'
+      - name: Validate committed lock and install exact packages
+        if: steps.mode.outputs.locked == 'yes'
+        shell: bash
+        run: |
+          set -euo pipefail
+          node auditoria/remediacion/verificar-lock.cjs
+          sha256sum auditoria/package-lock.json
+          npm --prefix auditoria ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org/
+          npm --prefix auditoria ls --all
+          npm --prefix auditoria audit --audit-level=high --registry=https://registry.npmjs.org/
+          ./auditoria/node_modules/.bin/playwright --version
+      - name: Node logic and original forms
+        if: steps.mode.outputs.locked == 'yes'
+        run: |
+          set -euo pipefail
+          node auditoria/pruebas-rc1-m1.cjs
+          node auditoria/formularios.cjs
+      - name: Install declared Chromium build on ephemeral runner
+        if: steps.mode.outputs.locked == 'yes'
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./auditoria/node_modules/.bin/playwright install --with-deps chromium
+          node - <<'NODE'
+          const assert = require('node:assert/strict');
+          const fs = require('node:fs');
+          const b = JSON.parse(fs.readFileSync('auditoria/node_modules/playwright-core/browsers.json','utf8'));
+          for (const name of ['chromium','chromium-headless-shell']) {
+            const entry = b.browsers.find(x=>x.name===name);
+            assert.equal(entry.revision,'1260');
+            assert.equal(entry.browserVersion,'161.0.8219.4');
+          }
+          const { chromium } = require('./auditoria/node_modules/playwright');
+          (async()=>{
+            const browser = await chromium.launch();
+            try {
+              assert.equal(browser.version(), '161.0.8219.4');
+              console.log('R01_BROWSER_OK ' + browser.version());
+            } finally { await browser.close(); }
+          })().catch(e=>{console.error(e); process.exit(1);});
+          NODE
+      - name: Differential control — all original Playwright tests, unchanged
+        if: steps.mode.outputs.locked == 'yes'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/parrodoc-r01-server.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8765/ > /dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8765/ > /dev/null
+          ./auditoria/node_modules/.bin/playwright test auditoria/documentos.spec.cjs auditoria/integridad.spec.cjs auditoria/restauracion.spec.cjs auditoria/cierre.spec.cjs auditoria/ciclo-ui.spec.cjs auditoria/recuperacion-ui.spec.cjs auditoria/m2/seguridad.spec.cjs auditoria/m2/prototipo-v3.spec.cjs auditoria/m2/transaccion-v3.spec.cjs --workers=1 --reporter=list
+      - name: Recheck baseline
+        if: steps.mode.outputs.locked == 'yes'
+        run: node auditoria/remediacion/verificar-baseline.cjs

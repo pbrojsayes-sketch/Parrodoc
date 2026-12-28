@@ -1,0 +1,388 @@
+{
+  "schema": 1,
+  "base": "090f82e0bc9f0149625e0ab2a6278cde6684da81",
+  "frozen": "c22bebe5f57dd716e31cfc1e964ee11e71a47faf",
+  "scope": "Baseline R01 only; preserve all pre-existing Git blobs byte-for-byte. Future authenticated change must be documented and assessed individually.",
+  "baseline_run": 52338273089,
+  "baseline_job": 161874627391,
+  "counts": {
+    "logic": 68,
+    "forms": 144,
+    "playwright": 269,
+    "total": 481
+  },
+  "entries": [
+    {
+      "path": ".github/workflows/rc1-audit.yml",
+      "sha": "040f8cd33fd663b967ca70faa47917132fb0a9f3"
+    },
+    {
+      "path": ".github/workflows/rc1-m2-f17.yml",
+      "sha": "c9e0112d9d5088295a2785fbb9e5c539c96396d8"
+    },
+    {
+      "path": ".github/workflows/rc1-m2-local-launcher.yml",
+      "sha": "643b6de5b9a3a8a0ff054f1366803bfda3e005b8"
+    },
+    {
+      "path": "README.md",
+      "sha": "edbdf8101c54dc75a9fe708ff1a488bdef0c015f"
+    },
+    {
+      "path": "auditoria/ciclo-ui.spec.cjs",
+      "sha": "52f1c776b026c31f9789489cc40c4ca867798ef4"
+    },
+    {
+      "path": "auditoria/cierre-tecnico.md",
+      "sha": "83a295236aeb4844f6a049be9176f20d47962a87"
+    },
+    {
+      "path": "auditoria/cierre.spec.cjs",
+      "sha": "c08b03127a2b7f0fc4896cde6a625440f206ffdf"
+    },
+    {
+      "path": "auditoria/documentos.spec.cjs",
+      "sha": "1b2264fc43e454ed59c8afa633a8537ce27311a3"
+    },
+    {
+      "path": "auditoria/formularios.cjs",
+      "sha": "2193f62a5ee9a314caf3e4af53acb85efdf40b72"
+    },
+    {
+      "path": "auditoria/integridad.spec.cjs",
+      "sha": "36622aee9fc0de94869ecdae69e0a843413344b0"
+    },
+    {
+      "path": "auditoria/m2/cierre-fase-10.md",
+      "sha": "af1526c5a95b6f8ed67d10a9f7155c4d0febdf99"
+    },
+    {
+      "path": "auditoria/m2/cierre-fase-11.md",
+      "sha": "a42899955dabe5e47da9aac87f3c09dd17aa606c"
+    },
+    {
+      "path": "auditoria/m2/cierre-fase-12.md",
+      "sha": "dbf872963f331ced074d9de6e4d82fa9aec0e458"
+    },
+    {
+      "path": "auditoria/m2/cierre-fase-2.md",
+      "sha": "360c67064fa75c1a3a66211a79bd473366abdeae"
+    },
+    {
+      "path": "auditoria/m2/cierre-fase-3.md",
+      "sha": "926c4187235f4ffc92c3bff6aae70e0e4ec9579e"
+    },
+    {
+      "path": "auditoria/m2/cierre-fase-4.md",
+      "sha": "2fc34873cf60f339c11ea77f14822957ddd73859"
+    },
+    {
+      "path": "auditoria/m2/cierre-fase-5.md",
+      "sha": "954b8a8af0a3e524270076e8c864e07b40079d21"
+    },
+    {
+      "path": "auditoria/m2/cierre-fase-6.md",
+      "sha": "12f37e4a98152bb7a2264a05c0cd76a90b76d01c"
+    },
+    {
+      "path": "auditoria/m2/cierre-fase-7.md",
+      "sha": "8885cb089d233159539c2cc7d0446cf735a235e7"
+    },
+    {
+      "path": "auditoria/m2/cierre-fase-8.md",
+      "sha": "bbbb08b465e7dd3c61d8fee0490f89ffec7a78b7"
+    },
+    {
+      "path": "auditoria/m2/cierre-fase-9.md",
+      "sha": "ef40a87c489852243f090a0706e864330c9fa30e"
+    },
+    {
+      "path": "auditoria/m2/compatibilidad-csp-p95.cjs",
+      "sha": "985defa040871d2f8ef599887b154802592f1f6a"
+    },
+    {
+      "path": "auditoria/m2/compatibilidad-e06.js",
+      "sha": "31d4dc6cb90c807dc50f60ec9dd0e4eabbb4b499"
+    },
+    {
+      "path": "auditoria/m2/custodia-experimental-d04.js",
+      "sha": "5303741ae0096230cc5514f6303196dad05bb792"
+    },
+    {
+      "path": "auditoria/m2/diagnostico-documental-p72.js",
+      "sha": "308c0a73cc5a96ccc2a89098aec152ee496711c3"
+    },
+    {
+      "path": "auditoria/m2/diagnostico-marcador-p84.js",
+      "sha": "463f1e77c8bb8d9bd83afd76f236effa37d31b02"
+    },
+    {
+      "path": "auditoria/m2/diagnostico-sw-p104.cjs",
+      "sha": "dad352a5a7f93eb60d8cc7b0f174da5479ec850c"
+    },
+    {
+      "path": "auditoria/m2/dictamen-C07-066.md",
+      "sha": "9abaddf138dc84ff7aa8def3a7f1e844b39627fe"
+    },
+    {
+      "path": "auditoria/m2/diseno-criptografico.md",
+      "sha": "db2cb9f9b909923aee3bd07532bb620d7727785c"
+    },
+    {
+      "path": "auditoria/m2/e07-windows.md",
+      "sha": "6af8659af7b4ecd0835eb2cb9c0c92a15f438ee1"
+    },
+    {
+      "path": "auditoria/m2/f17-capacidad.py",
+      "sha": "6abdf1ff839209e47158477a088efcb169fac1bb"
+    },
+    {
+      "path": "auditoria/m2/f17-ci-smoke.py",
+      "sha": "eebbbdefb96e0d62544be6fcf1d4bc89b1d51543"
+    },
+    {
+      "path": "auditoria/m2/fase-1.md",
+      "sha": "e4b49f69a00b9491832fc58906a837ba00951229"
+    },
+    {
+      "path": "auditoria/m2/fase-10.md",
+      "sha": "2f0d1b9198ed388434a078a67fd209a3890d8275"
+    },
+    {
+      "path": "auditoria/m2/fase-11.md",
+      "sha": "13cc5f4db3588bc9e369ec4770e1e186afe382dc"
+    },
+    {
+      "path": "auditoria/m2/fase-12.md",
+      "sha": "b298c2d1033c7c9ce56968ec4d50dae87fe23521"
+    },
+    {
+      "path": "auditoria/m2/fase-2.md",
+      "sha": "5d60e95a22eefd2cd2db628b7bec3315302e3e14"
+    },
+    {
+      "path": "auditoria/m2/fase-3.md",
+      "sha": "4b33ad872fa08a16ff9caf16138b2e213489de3b"
+    },
+    {
+      "path": "auditoria/m2/fase-4.md",
+      "sha": "62aff382412d7ddcf942de420eeae6c552175537"
+    },
+    {
+      "path": "auditoria/m2/fase-5.md",
+      "sha": "87cf7bace9d1a883c6defcd82b9632f070060389"
+    },
+    {
+      "path": "auditoria/m2/fase-6.md",
+      "sha": "2a988e5cb5b11649b37a7ae44b25b0310a8af3e9"
+    },
+    {
+      "path": "auditoria/m2/fase-7.md",
+      "sha": "ff71350c9110d50e7b4bf3bcecd2964233ee7afc"
+    },
+    {
+      "path": "auditoria/m2/fase-8.md",
+      "sha": "852650f3581ed457e7b3f87c1fbf1bac06c60105"
+    },
+    {
+      "path": "auditoria/m2/fase-9.md",
+      "sha": "d65dddaf71a8ad191aeb19ae5123c38d3cacba6e"
+    },
+    {
+      "path": "auditoria/m2/guia-F17-Windows.md",
+      "sha": "dc433040271868975c7934201bccbdc684c5f2db"
+    },
+    {
+      "path": "auditoria/m2/guia-inicio-C06.md",
+      "sha": "8855e85ad0b0d2274552adb4c0f4689acb3d5e90"
+    },
+    {
+      "path": "auditoria/m2/integridad-cadena-p102.json",
+      "sha": "48f39d1bca48766314888dff7a50d4bb43650b2c"
+    },
+    {
+      "path": "auditoria/m2/interfaz-e05.js",
+      "sha": "1d4c00f0d96e2365047ae9cc663bafdfb80cac22"
+    },
+    {
+      "path": "auditoria/m2/interfaz-experimental-d07.js",
+      "sha": "998d092ac07b54fbae07730728c425c1322f6051"
+    },
+    {
+      "path": "auditoria/m2/inventario-dependencias-p101.json",
+      "sha": "d97dc600133c365982021af269fbcd75d606955f"
+    },
+    {
+      "path": "auditoria/m2/inventario-regresion-p122.md",
+      "sha": "7d43e7f0839cf2ade1b6b6f10c4cc86c745dbf29"
+    },
+    {
+      "path": "auditoria/m2/inventario-superficies-p91.cjs",
+      "sha": "83f0d6bf52c1dfe16fe04c28c0dacd2b30fdce38"
+    },
+    {
+      "path": "auditoria/m2/inventario-superficies-p91.json",
+      "sha": "57063169f80eb0b0f018b7a767e1722bc1305b1b"
+    },
+    {
+      "path": "auditoria/m2/laboratorio-d07.html",
+      "sha": "d347eda8720d0435ffc1ac3da68fc6a5eb9b2b77"
+    },
+    {
+      "path": "auditoria/m2/laboratorio-e05.css",
+      "sha": "16ff92f295bee79baab466a1def0318486e0c672"
+    },
+    {
+      "path": "auditoria/m2/laboratorio-e05.html",
+      "sha": "50a09482ef3e39fa276a8375b0d6db80966cc35a"
+    },
+    {
+      "path": "auditoria/m2/lanzador-d07.py",
+      "sha": "666ad192105ca0d040311abbaa5427313a379b5c"
+    },
+    {
+      "path": "auditoria/m2/lanzador-e05.py",
+      "sha": "7788de1a201b271a2fc377c344a8d478f1a6c536"
+    },
+    {
+      "path": "auditoria/m2/matriz-250.md",
+      "sha": "5f6769f06c6f4b946a8fe896a18888fd66a822d0"
+    },
+    {
+      "path": "auditoria/m2/matriz-consolidada-001-250.md",
+      "sha": "8168fb7d62707299a4c1b332352d16725d588545"
+    },
+    {
+      "path": "auditoria/m2/matriz-consolidada-051-080.md",
+      "sha": "09f413ac0b03b385e13188769b8a86125d6ff811"
+    },
+    {
+      "path": "auditoria/m2/migracion-experimental-d03.js",
+      "sha": "2e480a63e60614c8616fee6294d4ecd84b84d421"
+    },
+    {
+      "path": "auditoria/m2/nucleo-e05.js",
+      "sha": "907a7931eafffbb8e9bee20f5e08bfe38305b735"
+    },
+    {
+      "path": "auditoria/m2/plan-cierre-fase-3.md",
+      "sha": "789fa117cd8968c3e37312753d1d5446ad3ba8a2"
+    },
+    {
+      "path": "auditoria/m2/politica-csp-p94.cjs",
+      "sha": "fc45a8c4dcd39a1fdb02876b5ee5013562ccaaeb"
+    },
+    {
+      "path": "auditoria/m2/preparar-pruebas.ps1",
+      "sha": "fea93e05f6709c195dfa25bbc912dcf24bfb5791"
+    },
+    {
+      "path": "auditoria/m2/procedimiento-actualizacion-p103.md",
+      "sha": "4ce34a009683ddd3378c5336439078ef9a9ba753"
+    },
+    {
+      "path": "auditoria/m2/protocolo-d07-windows.md",
+      "sha": "0e88de34ad7a53f599649072d10b278ae2803fc4"
+    },
+    {
+      "path": "auditoria/m2/protocolo-dispositivos.md",
+      "sha": "014c14b0a84fc3cb36954c3bbc4cd8c56e713eff"
+    },
+    {
+      "path": "auditoria/m2/prototipo-browser.js",
+      "sha": "bdb066ec2afcd98a65e572eb5f424949679f8b8e"
+    },
+    {
+      "path": "auditoria/m2/prototipo-v3.cjs",
+      "sha": "ed624aacb5222d152fe83769637a6af52e89107c"
+    },
+    {
+      "path": "auditoria/m2/prototipo-v3.spec.cjs",
+      "sha": "ee30257242f6b9a3e9ad6ca0e6c1936c5ab5086d"
+    },
+    {
+      "path": "auditoria/m2/registro-riesgos-p123.md",
+      "sha": "13e81c2bd23ff58f847192e63be09bf7f9435779"
+    },
+    {
+      "path": "auditoria/m2/respaldo-experimental-d07.js",
+      "sha": "67d3b8398a724dcb16afd4a2a272c92dc9c1fa02"
+    },
+    {
+      "path": "auditoria/m2/resultados-dispositivos.md",
+      "sha": "fdc97f40bd6099fc5130bcaa61faa2d0a4f8cb3a"
+    },
+    {
+      "path": "auditoria/m2/revision-exposicion-p103.json",
+      "sha": "089c731e54e7205e08f38b266a77f13f5a3018f7"
+    },
+    {
+      "path": "auditoria/m2/seguridad.spec.cjs",
+      "sha": "88c90f1ad7f9eebe2e4fd774070a20b0c5b84471"
+    },
+    {
+      "path": "auditoria/m2/transaccion-e06.js",
+      "sha": "7909aecd5dc9ea2a9094e478f1662f7fdd1b257a"
+    },
+    {
+      "path": "auditoria/m2/transaccion-v3.spec.cjs",
+      "sha": "bcfb3ba18d22dcb3b30bd073d69abec6b416dc15"
+    },
+    {
+      "path": "auditoria/m2/validacion-foto-p63.js",
+      "sha": "bf94bb0045fef53b51b03287ea105f9047db9bd7"
+    },
+    {
+      "path": "auditoria/m2/validacion-manual-p124.md",
+      "sha": "73658b9bb869d3ce6d5b0fa98b16954a9cb9daad"
+    },
+    {
+      "path": "auditoria/m2/verificar-e07-capacidad.cjs",
+      "sha": "eb513893859052f46fa776f54c4b7cf842bbd6fd"
+    },
+    {
+      "path": "auditoria/matriz-250.md",
+      "sha": "659a75742b7f280de3b181df6f2687628425804e"
+    },
+    {
+      "path": "auditoria/navegador.md",
+      "sha": "2d9916bf70ed6378ffdf8642a52f04cb3cf598da"
+    },
+    {
+      "path": "auditoria/pruebas-rc1-m1.cjs",
+      "sha": "e73466abcd0783cf6e19b05c8eadcff1764ab856"
+    },
+    {
+      "path": "auditoria/rc1-m1.md",
+      "sha": "50cc17c6d1b85e4f7142223133a97f2f27e04f39"
+    },
+    {
+      "path": "auditoria/recuperacion-ui.spec.cjs",
+      "sha": "381ff0d857ec2f93dff7085b3897db5fe9066511"
+    },
+    {
+      "path": "auditoria/restauracion.spec.cjs",
+      "sha": "dbb1e8bad48773a953a3582c8d9fa55894201984"
+    },
+    {
+      "path": "auditoria/validacion-usuario.md",
+      "sha": "5ea14d13e0d838e54db8a42f3aa866538bdca4e5"
+    },
+    {
+      "path": "icon.svg",
+      "sha": "dc2784a2c0d850f92d5bdd69b926d15ecceb70cc"
+    },
+    {
+      "path": "index.html",
+      "sha": "9dcab42825ad59fa7fa519b482cb986fb1cffd48"
+    },
+    {
+      "path": "manifest.webmanifest",
+      "sha": "1ccd9a9e9ea138071c3aeda76606fd41a6438ff1"
+    },
+    {
+      "path": "sw.js",
+      "sha": "877d02af265a08be00c037a1c9096d33be94bc1b"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "name": "parrodoc-auditoria-remediacion",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Dependencias exclusivas de pruebas de remediación; no distribución productiva",
+  "devDependencies": {
+    "@playwright/test": "1.66.1"
+  }
+}
