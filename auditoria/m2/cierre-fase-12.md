@@ -164,3 +164,12 @@ Cada intervención debe producir evidencia verificable por requisito (versión e
 - Recomendación al titular: «Acepto el cierre condicionado de la fase 12 y de la auditoría del módulo 2, sin aprobar su promoción ni autorizar la migración, fusión o publicación. Autorizo iniciar R01 — Preparación de la remediación controlada, manteniendo intacto el candidato congelado y usando únicamente datos ficticios.» Puede aceptar sólo el cierre y decidir después la siguiente etapa. No se presume aceptación.
 
 P12.5 no realiza cambios de código funcional, no genera correlativos, no migra, no fusiona, no publica, no activa laboratorios, no trata datos reales. Commit exclusivamente documental en rc1-m2-seguridad. La regresión que dispare este commit no se acredita hasta consultar su resultado. La evidencia de cierre es CI457 y los registros enumerados, no una ejecución anticipada. 
+
+
+## 8. Aceptación expresa del titular y autorización de preparación R01
+
+28/12/2026, El Salvador. El titular declara expresamente: «Acepto el cierre condicionado de la fase 12 y de la auditoría del módulo 2. Autorizo iniciar R01 — Preparación de la remediación controlada, manteniendo intacto el candidato congelado, sin migración principal, correlativos, fusión ni publicación.»
+
+Se registra **cierre condicionado de la fase 12 y de la auditoría aceptado**. No equivale a aprobación integral del módulo 2, ni modifica el dictamen 148 V / 87 P / 15 B (250 P sigue sin aprobación integral procedente; ya existe aceptación del cierre de auditoría). No se levanta 247 ni otros requisitos, no se modifica V2 congelado ni se autoriza intervenir datos reales. El titular autoriza exclusivamente abrir R01 de preparación (candidato separado, referencias, herramientas de pruebas y criterios de control), no implementación R02–R06 ni migración principal, correlativos, fusión o publicación. 
+
+[CI #458](https://github.com/pbrojsayes-sketch/Parrodoc/actions/runs/52338273089), commit 5815f7b1486e0022cea72c18b3febb594bc0a000, job 161874627391, success: logs directos 68 lógica + 144 formularios + 269 Playwright = **481/481** (Playwright 4,9 min). Persiste caracterización P65/P84/P112; mismo Node 22.23.5/Chromium 141.0.7390.37, no corrección acreditada. Este apéndice es exclusivamente documental; el candidato permanece congelado. Nueva rama de preparación propuesta: `rc1-m2-remediacion`, iniciada desde este cierre de auditoría aceptado, no desde main. Toda modificación futura se separará de la rama de auditoría, manteniendo fuente literal y evidencias.
