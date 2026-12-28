@@ -86,7 +86,10 @@ jobs:
             } finally { await browser.close(); }
           })().catch(e=>{console.error(e); process.exit(1);});
           NODE
-      - name: Differential control — all original Playwright tests, unchanged
+      - name: Verify CSSOM and PDF page geometry (synthetic fixture only)
+        if: steps.mode.outputs.locked == 'yes'
+        run: node auditoria/remediacion/probar-page-size-r01.cjs
+      - name: Differential control — all 269 cases, one documented test-only adaptation
         if: steps.mode.outputs.locked == 'yes'
         shell: bash
         run: |
@@ -100,6 +103,6 @@ jobs:
           done
           curl -fsS http://127.0.0.1:8765/ > /dev/null
           ./auditoria/node_modules/.bin/playwright test auditoria/documentos.spec.cjs auditoria/integridad.spec.cjs auditoria/restauracion.spec.cjs auditoria/cierre.spec.cjs auditoria/ciclo-ui.spec.cjs auditoria/recuperacion-ui.spec.cjs auditoria/m2/seguridad.spec.cjs auditoria/m2/prototipo-v3.spec.cjs auditoria/m2/transaccion-v3.spec.cjs --workers=1 --reporter=list
-      - name: Recheck baseline
-        if: steps.mode.outputs.locked == 'yes'
+      - name: Recheck baseline and exact reviewed adaptation even on failure
+        if: always() && steps.mode.outputs.locked == 'yes'
         run: node auditoria/remediacion/verificar-baseline.cjs

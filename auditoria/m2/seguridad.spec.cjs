@@ -3630,6 +3630,7 @@ test('M2 P9.4.3 CSP cabecera: frame-ancestors impide inclusión externa y permit
 
 // P9.5 — header over exact frozen V2 response bytes in a fresh synthetic browser context.
 const {createP95Lab,PAGE_STYLES:p95PageStyles}=require('./compatibilidad-csp-p95.cjs');
+const {canonicalPageSize}=require('../remediacion/page-size-r01.cjs');
 async function p95Start(page,lab){
  await p94Inspect(page);const response=await page.goto(lab.origin+'/');
  expect(response.headers()['content-security-policy']).toBe(lab.policy);
@@ -3707,7 +3708,7 @@ for(const mode of ['static-hashes','page-hashes'])test('M2 P9.5.2 '+mode+': índ
    const proof=await page.evaluate(i=>p95Prints[i],i);
    expect(proof).toMatchObject({style:p95PageStyles[i],visible:true,printing:true});expect(proof.area).toContain(title);
    if(mode==='static-hashes')expect(proof.rules).toEqual([]);
-   else{expect(proof.rules).toHaveLength(1);expect(proof.rules[0].size.toLowerCase().trim().split(/\s+/).sort()).toEqual(['letter',orientation].sort());}
+   else{expect(proof.rules).toHaveLength(1);expect(canonicalPageSize(proof.rules[0].size)).toEqual(['letter',orientation].sort());}
    await expect(page.locator('#daPageStyle')).toHaveCount(0);await expect(page.locator('#daPrintArea')).toBeHidden();expect(await page.locator('#daPrintArea').textContent()).toBe('');
   }
   if(mode==='static-hashes')await p94Directives(page,['style-src-elem']);
