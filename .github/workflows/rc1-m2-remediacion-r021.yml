@@ -1,0 +1,86 @@
+name: RC1 M2 R02.1 revocacion inmediata
+on:
+  push:
+    branches: [rc1-m2-remediacion]
+permissions:
+  contents: read
+jobs:
+  r021:
+    if: github.ref == 'refs/heads/rc1-m2-remediacion'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7; pinned
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7; pinned
+        with:
+          node-version: '22.24.0'
+          package-manager-cache: false
+      - name: Verify exact R01 parent and reviewed R02.1 changes
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node --version)" = v22.24.0
+          node --version
+          npm --version
+          python3 --version
+          node auditoria/remediacion/verificar-r021.cjs
+      - name: Validate committed lock and install exact packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          node auditoria/remediacion/verificar-lock.cjs
+          sha256sum auditoria/package-lock.json
+          npm --prefix auditoria ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org/
+          npm --prefix auditoria ls --all
+          npm --prefix auditoria audit --audit-level=high --registry=https://registry.npmjs.org/
+          ./auditoria/node_modules/.bin/playwright --version
+      - name: Node logic and original forms
+        run: |
+          set -euo pipefail
+          node auditoria/pruebas-rc1-m1.cjs
+          node auditoria/formularios.cjs
+      - name: Install declared Chromium build on ephemeral runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./auditoria/node_modules/.bin/playwright install --with-deps chromium
+          node - <<'NODE'
+          const assert = require('node:assert/strict');
+          const fs = require('node:fs');
+          const b = JSON.parse(fs.readFileSync('auditoria/node_modules/playwright-core/browsers.json','utf8'));
+          for (const name of ['chromium','chromium-headless-shell']) {
+            const entry = b.browsers.find(x=>x.name===name);
+            assert.equal(entry.revision,'1260');
+            assert.equal(entry.browserVersion,'161.0.8219.4');
+          }
+          const { chromium } = require('./auditoria/node_modules/playwright');
+          (async()=>{
+            const browser = await chromium.launch();
+            try {
+              assert.equal(browser.version(), '161.0.8219.4');
+              console.log('R02_1_BROWSER_OK ' + browser.version());
+            } finally { await browser.close(); }
+          })().catch(e=>{console.error(e); process.exit(1);});
+          NODE
+      - name: Verify CSSOM and PDF page geometry (synthetic fixture only)
+        run: node auditoria/remediacion/probar-page-size-r01.cjs
+      - name: R02.1 focused control then full 269-case regression
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/parrodoc-r021-server.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8765/ > /dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8765/ > /dev/null
+          ./auditoria/node_modules/.bin/playwright test auditoria/m2/seguridad.spec.cjs --grep 'P6\\.5\\.2 R02\\.1|P7\\.2\\.3 R02\\.1' --workers=1 --reporter=list
+          ./auditoria/node_modules/.bin/playwright test auditoria/documentos.spec.cjs auditoria/integridad.spec.cjs auditoria/restauracion.spec.cjs auditoria/cierre.spec.cjs auditoria/ciclo-ui.spec.cjs auditoria/recuperacion-ui.spec.cjs auditoria/m2/seguridad.spec.cjs auditoria/m2/prototipo-v3.spec.cjs auditoria/m2/transaccion-v3.spec.cjs --workers=1 --reporter=list
+      - name: Recheck exact approved changes even on failure
+        if: always()
+        run: node auditoria/remediacion/verificar-r021.cjs

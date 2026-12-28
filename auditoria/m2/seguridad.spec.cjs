@@ -1966,7 +1966,7 @@ test('M2 P6.5.1 consulta sacramental actual e histórica: revocación completa, 
  }finally{page.off('console',report);page.off('pageerror',error)}
 });
 
-test('M2 P6.5.2 caracterización de bloqueo pendiente en corrección real: deniega escritura, pero quedan consultas internas',async({page})=>{
+test('M2 P6.5.2 R02.1 bloqueo pendiente en corrección real: revoca consulta, limpia filtros y deniega escritura',async({page})=>{
  const f=await p65Seed(page),r=f.rows[0];
  await page.locator('#globalQuery').fill(r.person);
  await p64Nav(page,'archive');
@@ -1985,22 +1985,28 @@ test('M2 P6.5.2 caracterización de bloqueo pendiente en corrección real: denie
    lockVault();
    const immediately={pending:pendingLock,keyRetained:!!vaultKey,hidden:$('form').hidden,
     editorCleared:!$('person').value&&!$('act').value&&!$('margin').value&&!$('revPassword').value,
-    queriesRetained:$('globalQuery').value===r.person&&$('archiveQuery').value===r.person&&$('filterVolume').value===r.volume,
+    queriesRetained:!!$('globalQuery').value||!!$('archiveQuery').value||!!$('filterVolume').value,
     initialResultsCleared:!$('globalResults').textContent,dialogs:document.querySelectorAll('dialog[open]').length};
    let sessionDenied=false;try{m2SessionCheck(vaultKey)}catch{sessionDenied=true}
    let internalReadAccepted=false;try{internalReadAccepted=archiveRead().some(x=>x.id===r.id&&x.person===r.person)}catch{}
-   // A synthetic event on the hidden query, not an ordinary user action or a claimed visible unlock.
-   $('globalQuery').dispatchEvent(new Event('input'));
+   // Reintroduce a synthetic query after revocation to exercise handlers, not only cleared input.
+   $('globalQuery').value=r.person;$('globalQuery').dispatchEvent(new Event('input'));
+   $('archiveQuery').value=r.person;archiveRender();adminRender();dashboardRender();
+   await histRender();await rpRender();await anRender();await daRender();await storageRefresh();
+   const liveReadersDenied=!revRow(r.id)&&!adminRows().length&&!adminIndex().length&&!histEntries().length&&!rpEntries().length;
+   const derivedViewsClear=['archiveList','adminList','globalResults','recentDocs','dashCounts','histList','rpList','anList','daList','storageReport'].every(id=>!$(id).textContent.includes(r.person));
+   const freshnessDenied=!await histFresh()&&!await daFresh();
+   $('globalQuery').value='';$('archiveQuery').value='';
    const hiddenResultsRepopulated=$('globalResults').textContent.includes(r.person)&&$('form').hidden;
    release();await task;
-   return {immediately,sessionDenied,internalReadAccepted,hiddenResultsRepopulated,done:{locked:!vaultKey,pending:pendingLock,rows:vaultRows.length}};
+   return {immediately,sessionDenied,internalReadAccepted,hiddenResultsRepopulated,liveReadersDenied,derivedViewsClear,freshnessDenied,done:{locked:!vaultKey,pending:pendingLock,rows:vaultRows.length}};
   }finally{derive=original;if(release)release()}
  },r);
- expect(outcome).toEqual({immediately:{pending:true,keyRetained:true,hidden:true,editorCleared:true,queriesRetained:true,initialResultsCleared:true,dialogs:0},sessionDenied:true,internalReadAccepted:true,hiddenResultsRepopulated:true,done:{locked:true,pending:false,rows:0}});
+ expect(outcome).toEqual({immediately:{pending:true,keyRetained:true,hidden:true,editorCleared:true,queriesRetained:false,initialResultsCleared:true,dialogs:0},sessionDenied:true,internalReadAccepted:false,hiddenResultsRepopulated:false,liveReadersDenied:true,derivedViewsClear:true,freshnessDenied:true,done:{locked:true,pending:false,rows:0}});
  expect(await p65LockedSnapshot(page,f.markers)).toEqual(p65FullyLocked);
  expect(await e01Inventory(page)).toEqual(before);
  await e01Unlock(page,p65Password);expect(await p64Persistent(page)).toEqual(f.rows);
- console.log('P65_PENDING_LOCK_CHARACTERIZATION '+JSON.stringify(outcome));
+ console.log('R02_1_PENDING_LOCK_REVOCATION '+JSON.stringify(outcome));
 });
 
 test('M2 P6.5.3 consultas y diagnóstico tardíos no muestran datos tras revocación; mensajes sin marcadores',async({page})=>{
@@ -2283,7 +2289,7 @@ test('M2 P7.2.2 diagnóstico experimental no destructivo de 24 modelos y version
  console.log('P72_EXPERIMENTAL_DIAGNOSTIC '+JSON.stringify({models:24,validRows:25,reviewRows:cases.length+1,exactSource:true,safeCodes:true}));
 });
 
-test('M2 P7.2.3 caracterización transversal: filtro administrativo pendiente de bloqueo y exportaciones denegadas',async({page})=>{
+test('M2 P7.2.3 R02.1 frontera administrativa: filtro limpiado, consulta y exportaciones denegadas',async({page})=>{
  const row=p72Fixtures().find(r=>r.sacrament==='letter'),auth=d=>d.accept(),downloads=[];
  page.on('dialog',auth);page.on('download',d=>downloads.push(d.suggestedFilename()));
  try{
@@ -2299,10 +2305,10 @@ test('M2 P7.2.3 caracterización transversal: filtro administrativo pendiente de
    derive=async(...args)=>{const key=await original(...args);start();await new Promise(r=>release=r);return key};
    try{
     const task=$('revConfirm').onclick();await entered;lockVault();
-    const pending=!!pendingLock&&$('form').hidden,filterRetained=$('adminQuery').value===row.person;
+    const pending=!!pendingLock&&$('form').hidden,filterRetained=!!$('adminQuery').value;
     let cryptoDenied=false;try{m2SessionCheck(vaultKey)}catch{cryptoDenied=true}
     const listBefore=!$('adminList').textContent,internalIndex=adminIndex().some(r=>r.includes(row.person));
-    $('adminQuery').dispatchEvent(new Event('input'));
+    $('adminQuery').value=row.person;$('adminQuery').dispatchEvent(new Event('input'));
     const hiddenResult=$('adminList').textContent.includes(row.person)&&$('form').hidden;
     await $('adminCSV').onclick();await $('adminPDF').onclick();
     const printEmpty=$('paper').hidden&&!$('paper').textContent;
@@ -2310,10 +2316,10 @@ test('M2 P7.2.3 caracterización transversal: filtro administrativo pendiente de
     return {pending,filterRetained,cryptoDenied,listBefore,internalIndex,hiddenResult,printEmpty,finished:!vaultKey&&!pendingLock&&!$('adminQuery').value&&!$('adminList').textContent};
    }finally{derive=original;if(release)release()}
   },row);
-  expect(outcome).toEqual({pending:true,filterRetained:true,cryptoDenied:true,listBefore:true,internalIndex:true,hiddenResult:true,printEmpty:true,finished:true});
+  expect(outcome).toEqual({pending:true,filterRetained:false,cryptoDenied:true,listBefore:true,internalIndex:false,hiddenResult:false,printEmpty:true,finished:true});
   expect(downloads).toEqual([]);expect(await e01Inventory(page)).toEqual(before);
   await e01Unlock(page,p71Password);expect(await p64Persistent(page)).toEqual([row]);
-  console.log('P72_PENDING_ADMIN_CHARACTERIZATION '+JSON.stringify(outcome));
+  console.log('R02_1_PENDING_ADMIN_REVOCATION '+JSON.stringify(outcome));
  }finally{page.off('dialog',auth)}
 });
 
