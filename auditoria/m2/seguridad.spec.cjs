@@ -3634,8 +3634,8 @@ test('M2 P9.4.3 CSP cabecera: frame-ancestors impide inclusión externa y permit
 });
 
 
-// P9.5 — header over exact frozen V2 response bytes in a fresh synthetic browser context.
-const {createP95Lab,PAGE_STYLES:p95PageStyles}=require('./compatibilidad-csp-p95.cjs');
+// P9.5 — header over exact reviewed R02.1 response bytes in a fresh synthetic browser context.
+const {createP95Lab,PAGE_STYLES:p95PageStyles}=require('../remediacion/compatibilidad-csp-r021.cjs');
 const {canonicalPageSize}=require('../remediacion/page-size-r01.cjs');
 async function p95Start(page,lab){
  await p94Inspect(page);const response=await page.goto(lab.origin+'/');
@@ -3651,7 +3651,7 @@ async function p95Raster(locator,src){
  await expect(locator).toHaveAttribute('src',src);
  await expect.poll(()=>locator.evaluate(el=>[el.complete,el.naturalWidth,el.naturalHeight])).toEqual([true,12,9]);
 }
-test('M2 P9.5.1 CSP hashes V2 exacto: logo/foto, reapertura offline con cabecera en caché y dos descargas cifradas',async({page,context})=>{
+test('M2 P9.5.1 R02.1 CSP hashes candidato exacto: logo/foto, reapertura offline con cabecera en caché y dos descargas cifradas',async({page,context})=>{
  test.setTimeout(90000);const lab=await createP95Lab('static-hashes');
  const auth=d=>d.type()==='prompt'?d.accept(p71Password):d.accept();page.on('dialog',auth);
  try{
@@ -3691,10 +3691,10 @@ test('M2 P9.5.1 CSP hashes V2 exacto: logo/foto, reapertura offline con cabecera
   await p94Directives(page,['style-src-attr']);
   const violations=await page.evaluate(()=>p94Violations.filter(v=>v.disposition==='enforce').map(v=>v.directive));
   expect(violations).not.toContain('script-src-elem');expect(violations).not.toContain('img-src');expect(violations).not.toContain('connect-src');expect(violations).not.toContain('worker-src');
-  console.log('P95_OFFLINE_RASTERS_BACKUPS '+JSON.stringify({frozenResources:4,cachedHeaderExact:true,offlineReload:true,reopenedExact:true,logoDecoded:true,photoDecoded:true,jsonDownloadExact:true,pdocDownloadExact:true,unchangedPayload:true,styleAttrBlocked:true,violations:[...new Set(violations)],realData:false}));
+  console.log('P95_OFFLINE_RASTERS_BACKUPS '+JSON.stringify({reviewedR021Resources:4,cachedHeaderExact:true,offlineReload:true,reopenedExact:true,logoDecoded:true,photoDecoded:true,jsonDownloadExact:true,pdocDownloadExact:true,unchangedPayload:true,styleAttrBlocked:true,violations:[...new Set(violations)],realData:false}));
  }finally{page.off('dialog',auth);await context.setOffline(false);await lab.close()}
 });
-for(const mode of ['static-hashes','page-hashes'])test('M2 P9.5.2 '+mode+': índice e informe de V2, regla @page bloqueada o autorizada por huella exacta',async({page})=>{
+for(const mode of ['static-hashes','page-hashes'])test('M2 P9.5.2 '+mode+': índice e informe de R02.1, regla @page bloqueada o autorizada por huella exacta',async({page})=>{
  test.setTimeout(60000);const lab=await createP95Lab(mode),auth=d=>d.type()==='prompt'?d.accept(p71Password):d.accept();page.on('dialog',auth);
  try{
   // Stub physical printing only; the original authorized data and CSSOM path still runs.
@@ -3724,8 +3724,8 @@ for(const mode of ['static-hashes','page-hashes'])test('M2 P9.5.2 '+mode+': índ
  }finally{page.off('dialog',auth);await lab.close()}
 });
 
-// P10.4 — differential SW characterization, no edits to frozen V2, no real data.
-const {createP104Lab}=require('./diagnostico-sw-p104.cjs');
+// P10.4 R02.1 — differential SW characterization of reviewed candidate, no real data.
+const {createP104Lab}=require('../remediacion/diagnostico-sw-r021.cjs');
 async function p104Ready(page,lab){
  await page.evaluate(()=>navigator.serviceWorker.ready);
  await expect.poll(()=>page.evaluate(()=>!!navigator.serviceWorker.controller),{timeout:15000}).toBe(true);
@@ -3763,7 +3763,7 @@ async function p104Update(page,target){
  },target);
 }
 
-test('M2 P10.4.1 SW exacto: ámbito de subdirectorio, inventario de bytes y rutas no precacheadas',async({page,context})=>{
+test('M2 P10.4.1 R02.1 SW exacto: ámbito de subdirectorio, inventario de bytes y rutas no precacheadas',async({page,context})=>{
  test.setTimeout(60000);
  const lab=await createP104Lab();
  let peer;
@@ -3792,11 +3792,11 @@ test('M2 P10.4.1 SW exacto: ámbito de subdirectorio, inventario de bytes y ruta
   expect(await peer.evaluate(()=>navigator.serviceWorker.controller===null)).toBe(true);
   // Scope bounds control, not same-origin storage: the outside page can enumerate the cache namespace.
   expect(await peer.evaluate(()=>caches.keys())).toContain(lab.cache);
-  console.log('P104_SCOPE '+JSON.stringify({frozenResources:4,sha256Exact:true,scope:'/p104/',nonAssetGetPostNetworkOnly:true,nonNavigation404:true,navigation404ShellFallback:true,outsideUncontrolled:true,sameOriginCacheVisible:true,noDynamicCache:true,realData:false}));
+  console.log('P104_SCOPE '+JSON.stringify({reviewedR021Resources:4,sha256Exact:true,scope:'/p104/',nonAssetGetPostNetworkOnly:true,nonNavigation404:true,navigation404ShellFallback:true,outsideUncontrolled:true,sameOriginCacheVisible:true,noDynamicCache:true,realData:false}));
  }finally{if(peer)await peer.close();await lab.close()}
 });
 
-test('M2 P10.4.2 SW actualización: recursos sin cambio de worker, instalación fallida, cachés y pestañas mixtas',async({page,context})=>{
+test('M2 P10.4.2 R02.1 SW actualización: recursos sin cambio de worker, instalación fallida, cachés y pestañas mixtas',async({page,context})=>{
  test.setTimeout(90000);
  const lab=await createP104Lab(),password='P104 contraseña exclusivamente ficticia 123';
  let second;
@@ -3861,7 +3861,7 @@ test('M2 P10.4.2 SW actualización: recursos sin cambio de worker, instalación 
 
 // P10.5 — hard transport cut plus egress observation. Reuse P104's tested
 // origin and transport control; no duplicate backups, issuances or update simulations.
-test('M2 P10.5 V2: bloqueo y reapertura con transporte interrumpido, escritura local y reconexión sin sincronización',async({page,context})=>{
+test('M2 P10.5 R02.1: bloqueo y reapertura con transporte interrumpido, escritura local y reconexión sin sincronización',async({page,context})=>{
  test.setTimeout(90000);
  const lab=await createP104Lab(),pass='P105 acceso exclusivamente ficticio 123',marker='P105 PERSONA FICTICIA SIN SINCRONIZACION',draft='P105 BORRADOR FICTICIO NO ARCHIVADO';
  const institution={parish:'P105 parroquia ficticia',place:'P105 lugar ficticio',priest:'P105 ministro ficticio',diocese:'P105 diócesis ficticia',locality:'P105 localidad ficticia',contact:'P105 contacto ficticio'};
@@ -3897,7 +3897,7 @@ test('M2 P10.5 V2: bloqueo y reapertura con transporte interrumpido, escritura l
   expect(await page.evaluate(async url=>await (await fetch(url,{cache:'no-store',credentials:'omit'})).text(),probe)).toBe('P104 probe GET');
   expect(counts().map((n,i)=>n-before[i])).toEqual([1,0,1,0]);
   const worker=context.serviceWorkers().find(w=>w.url()===lab.base+'sw.js');
-  expect(worker,'active frozen Service Worker for positive control').toBeTruthy();
+  expect(worker,'active reviewed R02.1 Service Worker for positive control').toBeTruthy();
   expect(await worker.evaluate(async url=>await (await fetch(url,{cache:'no-store',credentials:'omit'})).text(),probe)).toBe('P104 probe GET');
   expect(counts().map((n,i)=>n-before[i])).toEqual([1,1,1,1]);
   expect(lab.requests.slice(serverStart).filter(r=>r.path==='/p104/probe')).toEqual([

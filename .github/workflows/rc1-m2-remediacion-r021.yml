@@ -18,7 +18,7 @@ jobs:
         with:
           node-version: '22.24.0'
           package-manager-cache: false
-      - name: Verify R01 and R02.1 scope and retry-only changes
+      - name: Verify R01 and R02.1 exact scope and lab retry changes
         shell: bash
         run: |
           set -euo pipefail
@@ -27,6 +27,7 @@ jobs:
           npm --version
           python3 --version
           node auditoria/remediacion/verificar-r021.cjs
+          node auditoria/remediacion/probar-laboratorios-r021.cjs
       - name: Validate committed lock and install exact packages
         shell: bash
         run: |
@@ -67,7 +68,7 @@ jobs:
           NODE
       - name: Verify CSSOM and PDF page geometry (synthetic fixture only)
         run: node auditoria/remediacion/probar-page-size-r01.cjs
-      - name: R02.1 focused control then full 269-case regression
+      - name: R02.1 focused revocation and exact-resource controls then full 269-case regression
         shell: bash
         run: |
           set -euo pipefail
@@ -85,6 +86,10 @@ jobs:
           test "$(grep -Fc 'P6.5.2 R02.1' /tmp/parrodoc-r021-focused-list.log)" = 1
           test "$(grep -Fc 'P7.2.3 R02.1' /tmp/parrodoc-r021-focused-list.log)" = 1
           ./auditoria/node_modules/.bin/playwright test auditoria/m2/seguridad.spec.cjs --grep "$focus" --workers=1 --reporter=list
+          labfocus='P9[.]5[.]1 R02[.]1|P9[.]5[.]2 |P10[.]4[.]1 R02[.]1|P10[.]4[.]2 R02[.]1|P10[.]5 R02[.]1'
+          ./auditoria/node_modules/.bin/playwright test auditoria/m2/seguridad.spec.cjs --grep "$labfocus" --list --reporter=list | tee /tmp/parrodoc-r021-lab-list.log
+          grep -Fx 'Total: 6 tests in 1 file' /tmp/parrodoc-r021-lab-list.log
+          ./auditoria/node_modules/.bin/playwright test auditoria/m2/seguridad.spec.cjs --grep "$labfocus" --workers=1 --reporter=list
           ./auditoria/node_modules/.bin/playwright test auditoria/documentos.spec.cjs auditoria/integridad.spec.cjs auditoria/restauracion.spec.cjs auditoria/cierre.spec.cjs auditoria/ciclo-ui.spec.cjs auditoria/recuperacion-ui.spec.cjs auditoria/m2/seguridad.spec.cjs auditoria/m2/prototipo-v3.spec.cjs auditoria/m2/transaccion-v3.spec.cjs --workers=1 --reporter=list
       - name: Recheck exact approved changes even on failure
         if: always()
