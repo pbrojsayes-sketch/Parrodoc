@@ -81,15 +81,18 @@ test('Recuperación repetida tras fallo de cuota local y rechazo de escritura co
  const other=await context.newPage();await other.goto(url);await unlock(other);
  const result=await page.evaluate(async()=>{
   const raw=await storageGet(),before=localStorage.getItem(configId),after=JSON.stringify({...JSON.parse(before),parish:'Institución A'});
-  await storagePut(raw,raw,undefined,{before,after});
+  const env=JSON.parse(raw),next=await seal(archiveRead(),vaultKey,bytes(env.salt),env.photoSet);await storagePut(next,raw,await rcPhotoRevision(),{before,after});
   const set=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k===configId)throw new DOMException('Cuota simulada','QuotaExceededError');return set.call(this,k,v)};
-  let rejected=false;try{await storageGet()}catch{rejected=true}finally{Storage.prototype.setItem=set}
+  let rejected=false;try{await rcRecoverRestore(await rcPendingRestore(),vaultKey,await unseal(next,vaultKey),()=>!!vaultKey&&!pendingLock)}catch{rejected=true}finally{Storage.prototype.setItem=set}
   const pending=(await storageKeys()).includes('@restore-config');
   let blocked=false;try{await storagePut(raw,raw)}catch{blocked=true}
   return {rejected,pending,blocked,unchanged:localStorage.getItem(configId)===before};
  });
  expect(result).toEqual({rejected:true,pending:true,blocked:true,unchanged:true});
- await Promise.all([page.evaluate(()=>storageGet()),other.evaluate(()=>storageGet())]);
+ await page.reload();await other.reload();await expect(page.locator('#unlock')).toBeEnabled();await expect(other.locator('#unlock')).toBeEnabled();
+ const attempt=async p=>{await p.locator('#secret').fill(pass);await p.locator('#unlock').click();await expect.poll(()=>p.evaluate(()=>busy)).toBe(false)};
+ await Promise.all([attempt(page),attempt(other)]);
+ expect(await page.evaluate(async()=> (await storageKeys()).includes('@restore-config'))).toBe(false);
  expect(await page.evaluate(async()=>({pending:(await storageKeys()).includes('@restore-config'),config:backupConfig().parish}))).toEqual({pending:false,config:'Institución A'});
  await page.reload();await unlock(page);expect(await page.locator('#parish').inputValue()).toBe('Institución A');
  expect((await rows(page))[0].record).toBe('0043');

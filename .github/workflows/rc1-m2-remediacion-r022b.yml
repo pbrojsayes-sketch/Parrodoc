@@ -1,12 +1,11 @@
 name: RC1 M2 R02.2b barrera de marcadores legados
 on:
-  push:
-    branches: [rc1-m2-remediacion]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
   r022b:
-    if: github.ref == 'refs/heads/rc1-m2-remediacion'
+    if: github.ref == 'refs/heads/rc1-m2-remediacion' && github.sha == 'c1049dcfc2de0c61a74164332dc6ac7b920c2cb4'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
