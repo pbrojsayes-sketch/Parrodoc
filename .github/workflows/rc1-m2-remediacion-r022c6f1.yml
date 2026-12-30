@@ -1,0 +1,145 @@
+name: RC1 M2 R02.2c6f1 corrección de autenticación en pruebas
+on:
+  push:
+    branches: [rc1-m2-remediacion]
+permissions:
+  contents: read
+jobs:
+  r022c6f1:
+    if: github.ref == 'refs/heads/rc1-m2-remediacion'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7; pinned
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7; pinned
+        with:
+          node-version: '22.24.0'
+          package-manager-cache: false
+      - name: Verify exact R02.2c6 parent and R02.2c6f1 test-only correction
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node --version)" = v22.24.0
+          node --version
+          npm --version
+          python3 --version
+          node auditoria/remediacion/verificar-r022c6f1.cjs
+          node auditoria/remediacion/probar-laboratorios-r022c6.cjs
+          node auditoria/remediacion/probar-anclaje-crypto-r022c3f1.cjs
+      - name: Validate committed lock and install exact packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          node auditoria/remediacion/verificar-lock.cjs
+          sha256sum auditoria/package-lock.json
+          npm --prefix auditoria ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org/
+          npm --prefix auditoria ls --all
+          npm --prefix auditoria audit --audit-level=high --registry=https://registry.npmjs.org/
+          ./auditoria/node_modules/.bin/playwright --version
+      - name: Node logic and original forms
+        run: |
+          set -euo pipefail
+          node auditoria/pruebas-rc1-m1.cjs
+          node auditoria/formularios.cjs
+      - name: Install declared Chromium build on ephemeral runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./auditoria/node_modules/.bin/playwright install --with-deps chromium
+          node - <<'NODE'
+          const assert = require('node:assert/strict');
+          const fs = require('node:fs');
+          const b = JSON.parse(fs.readFileSync('auditoria/node_modules/playwright-core/browsers.json','utf8'));
+          for (const name of ['chromium','chromium-headless-shell']) {
+            const entry = b.browsers.find(x=>x.name===name);
+            assert.equal(entry.revision,'1260');
+            assert.equal(entry.browserVersion,'161.0.8219.4');
+          }
+          const { chromium } = require('./auditoria/node_modules/playwright');
+          (async()=>{
+            const browser = await chromium.launch();
+            try {
+              assert.equal(browser.version(), '161.0.8219.4');
+              console.log('R02_2_BROWSER_OK ' + browser.version());
+            } finally { await browser.close(); }
+          })().catch(e=>{console.error(e); process.exit(1);});
+          NODE
+      - name: Verify CSSOM and PDF page geometry (synthetic fixture only)
+        run: node auditoria/remediacion/probar-page-size-r01.cjs
+      - name: R02.2a authenticated marker and atomic recovery (isolated browser)
+        run: node auditoria/remediacion/probar-marcador-r022.cjs
+      - name: R02.2c6f1 renewed-credential reopen and full 307-case regression (aggregate failures)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/parrodoc-r021-server.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8765/ > /dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8765/ > /dev/null
+          status=0
+          rotatefocus='rotación UI real: clave y salt nuevos|aborto real tras add fotográfico y reintento completo'
+          ./auditoria/node_modules/.bin/playwright test auditoria/remediacion/atomicidad-v2-r022c6.spec.cjs --grep "$rotatefocus" --list --reporter=list | tee /tmp/parrodoc-r022c6f1-focused-list.log
+          grep -Fx 'Total: 2 tests in 1 file' /tmp/parrodoc-r022c6f1-focused-list.log
+          ./auditoria/node_modules/.bin/playwright test auditoria/remediacion/atomicidad-v2-r022c6.spec.cjs --grep "$rotatefocus" --workers=1 --reporter=list || status=1
+          ./auditoria/node_modules/.bin/playwright test auditoria/remediacion/atomicidad-v2-r022c6.spec.cjs --list --reporter=list | tee /tmp/parrodoc-r022c6-list.log
+          grep -Fx 'Total: 7 tests in 1 file' /tmp/parrodoc-r022c6-list.log
+          ./auditoria/node_modules/.bin/playwright test auditoria/remediacion/atomicidad-v2-r022c6.spec.cjs --workers=1 --reporter=list || status=1
+          ./auditoria/node_modules/.bin/playwright test auditoria/remediacion/atomicidad-v2-r022c5.spec.cjs --list --reporter=list | tee /tmp/parrodoc-r022c5-list.log
+          grep -Fx 'Total: 7 tests in 1 file' /tmp/parrodoc-r022c5-list.log
+          ./auditoria/node_modules/.bin/playwright test auditoria/remediacion/atomicidad-v2-r022c5.spec.cjs --workers=1 --reporter=list || status=1
+          photofocus='aborto de transacción fotográfica tras put exitoso'
+          ./auditoria/node_modules/.bin/playwright test auditoria/remediacion/atomicidad-v2-r022c4b3.spec.cjs --grep "$photofocus" --list --reporter=list | tee /tmp/parrodoc-r022c4b3f1-photo-list.log
+          grep -Fx 'Total: 1 test in 1 file' /tmp/parrodoc-r022c4b3f1-photo-list.log
+          ./auditoria/node_modules/.bin/playwright test auditoria/remediacion/atomicidad-v2-r022c4b3.spec.cjs --grep "$photofocus" --workers=1 --reporter=list || status=1
+          ./auditoria/node_modules/.bin/playwright test auditoria/remediacion/atomicidad-v2-r022c4b3.spec.cjs --list --reporter=list | tee /tmp/parrodoc-r022c4b3-list.log
+          grep -Fx 'Total: 8 tests in 1 file' /tmp/parrodoc-r022c4b3-list.log
+          ./auditoria/node_modules/.bin/playwright test auditoria/remediacion/atomicidad-v2-r022c4b3.spec.cjs --workers=1 --reporter=list || status=1
+          ./auditoria/node_modules/.bin/playwright test auditoria/remediacion/atomicidad-v2-r022c4b2.spec.cjs --list --reporter=list | tee /tmp/parrodoc-r022c4b2-list.log
+          grep -Fx 'Total: 5 tests in 1 file' /tmp/parrodoc-r022c4b2-list.log
+          ./auditoria/node_modules/.bin/playwright test auditoria/remediacion/atomicidad-v2-r022c4b2.spec.cjs --workers=1 --reporter=list || status=1
+          ./auditoria/node_modules/.bin/playwright test auditoria/remediacion/atomicidad-v2-r022c4b1.spec.cjs --list --reporter=list | tee /tmp/parrodoc-r022c4b1-list.log
+          grep -Fx 'Total: 4 tests in 1 file' /tmp/parrodoc-r022c4b1-list.log
+          ./auditoria/node_modules/.bin/playwright test auditoria/remediacion/atomicidad-v2-r022c4b1.spec.cjs --workers=1 --reporter=list || status=1
+          ./auditoria/node_modules/.bin/playwright test auditoria/remediacion/atomicidad-v2-r022c4a.spec.cjs --list --reporter=list | tee /tmp/parrodoc-r022c4a-list.log
+          grep -Fx 'Total: 4 tests in 1 file' /tmp/parrodoc-r022c4a-list.log
+          ./auditoria/node_modules/.bin/playwright test auditoria/remediacion/atomicidad-v2-r022c4a.spec.cjs --workers=1 --reporter=list || status=1
+          casfocus='Dos pestañas: escritura obsoleta rechazada'
+          ./auditoria/node_modules/.bin/playwright test auditoria/cierre.spec.cjs --grep "$casfocus" --list --reporter=list | tee /tmp/parrodoc-r022c3f3-cas-list.log
+          grep -Fx 'Total: 1 test in 1 file' /tmp/parrodoc-r022c3f3-cas-list.log
+          ./auditoria/node_modules/.bin/playwright test auditoria/cierre.spec.cjs --grep "$casfocus" --workers=1 --reporter=list || status=1
+          # List discovery explicitly, then require both named controls, not merely a nonempty suite.
+          focus='P6[.]5[.]2 R02[.]1|P7[.]2[.]3 R02[.]1'
+          ./auditoria/node_modules/.bin/playwright test auditoria/m2/seguridad.spec.cjs --grep "$focus" --list --reporter=list | tee /tmp/parrodoc-r021-focused-list.log
+          test "$(grep -Fc 'P6.5.2 R02.1' /tmp/parrodoc-r021-focused-list.log)" = 1
+          test "$(grep -Fc 'P7.2.3 R02.1' /tmp/parrodoc-r021-focused-list.log)" = 1
+          ./auditoria/node_modules/.bin/playwright test auditoria/m2/seguridad.spec.cjs --grep "$focus" --workers=1 --reporter=list || status=1
+          labfocus='P9[.]5[.]1 R02[.]1|P9[.]5[.]2 |P10[.]4[.]1 R02[.]1|P10[.]4[.]2 R02[.]1|P10[.]5 R02[.]1'
+          ./auditoria/node_modules/.bin/playwright test auditoria/m2/seguridad.spec.cjs --grep "$labfocus" --list --reporter=list | tee /tmp/parrodoc-r021-lab-list.log
+          grep -Fx 'Total: 6 tests in 1 file' /tmp/parrodoc-r021-lab-list.log
+          ./auditoria/node_modules/.bin/playwright test auditoria/m2/seguridad.spec.cjs --grep "$labfocus" --workers=1 --reporter=list || status=1
+          markerfocus='P8[.]4[.]1 R02[.]2c1|P8[.]4[.]2 R02[.]2b|E01 R02[.]2c1|E03 R02[.]2c1|C04 restauración confirmada'
+          ./auditoria/node_modules/.bin/playwright test auditoria/m2/seguridad.spec.cjs --grep "$markerfocus" --list --reporter=list | tee /tmp/parrodoc-r022c1-marker-list.log
+          grep -Fx 'Total: 7 tests in 1 file' /tmp/parrodoc-r022c1-marker-list.log
+          ./auditoria/node_modules/.bin/playwright test auditoria/m2/seguridad.spec.cjs --grep "$markerfocus" --workers=1 --reporter=list || status=1
+          deletefocus='R02[.]2c2 eliminación|R02[.]2c2 marcador de eliminación|eliminación local requiere confirmación|borrado transaccional rechaza'
+          ./auditoria/node_modules/.bin/playwright test auditoria/m2/seguridad.spec.cjs --grep "$deletefocus" --list --reporter=list | tee /tmp/parrodoc-r022c2-delete-list.log
+          grep -Fx 'Total: 5 tests in 1 file' /tmp/parrodoc-r022c2-delete-list.log
+          ./auditoria/node_modules/.bin/playwright test auditoria/m2/seguridad.spec.cjs --grep "$deletefocus" --workers=1 --reporter=list || status=1
+          anchorfocus='R02[.]2c3 anclaje criptográfico'
+          ./auditoria/node_modules/.bin/playwright test auditoria/m2/seguridad.spec.cjs --grep "$anchorfocus" --list --reporter=list | tee /tmp/parrodoc-r022c3-anchor-list.log
+          grep -Fx 'Total: 2 tests in 1 file' /tmp/parrodoc-r022c3-anchor-list.log
+          ./auditoria/node_modules/.bin/playwright test auditoria/m2/seguridad.spec.cjs --grep "$anchorfocus" --workers=1 --reporter=list || status=1
+          ./auditoria/node_modules/.bin/playwright test auditoria/documentos.spec.cjs auditoria/integridad.spec.cjs auditoria/restauracion.spec.cjs auditoria/cierre.spec.cjs auditoria/ciclo-ui.spec.cjs auditoria/recuperacion-ui.spec.cjs auditoria/m2/seguridad.spec.cjs auditoria/m2/prototipo-v3.spec.cjs auditoria/m2/transaccion-v3.spec.cjs auditoria/remediacion/atomicidad-v2-r022c4a.spec.cjs auditoria/remediacion/atomicidad-v2-r022c4b1.spec.cjs auditoria/remediacion/atomicidad-v2-r022c4b2.spec.cjs auditoria/remediacion/atomicidad-v2-r022c4b3.spec.cjs auditoria/remediacion/atomicidad-v2-r022c5.spec.cjs auditoria/remediacion/atomicidad-v2-r022c6.spec.cjs --list --reporter=list | tee /tmp/parrodoc-r022c6-full-list.log
+          grep -E '^Total: 307 tests in [0-9]+ files$' /tmp/parrodoc-r022c6-full-list.log
+          ./auditoria/node_modules/.bin/playwright test auditoria/documentos.spec.cjs auditoria/integridad.spec.cjs auditoria/restauracion.spec.cjs auditoria/cierre.spec.cjs auditoria/ciclo-ui.spec.cjs auditoria/recuperacion-ui.spec.cjs auditoria/m2/seguridad.spec.cjs auditoria/m2/prototipo-v3.spec.cjs auditoria/m2/transaccion-v3.spec.cjs auditoria/remediacion/atomicidad-v2-r022c4a.spec.cjs auditoria/remediacion/atomicidad-v2-r022c4b1.spec.cjs auditoria/remediacion/atomicidad-v2-r022c4b2.spec.cjs auditoria/remediacion/atomicidad-v2-r022c4b3.spec.cjs auditoria/remediacion/atomicidad-v2-r022c5.spec.cjs auditoria/remediacion/atomicidad-v2-r022c6.spec.cjs --workers=1 --reporter=list || status=1
+          exit "$status"
+      - name: Recheck exact approved changes even on failure
+        if: always()
+        run: node auditoria/remediacion/verificar-r022c6f1.cjs

@@ -64,7 +64,7 @@ async function decoded(page,raw){
  return page.evaluate(async({raw,password})=>rcAtomicDecode(raw,await derive(password,bytes(JSON.parse(raw).salt)),()=>true),{raw,password});
 }
 async function enter(page,secret=password){
- await attempt(page);await expect(page.locator('#atomicInspection')).toBeVisible();
+ await attempt(page,secret);await expect(page.locator('#atomicInspection')).toBeVisible();
  await page.locator('#atomicEditorPanel summary').click();await fill(page,'atomicEditorSecret',secret);await click(page,'atomicEditorOpen');
  await expect.poll(()=>page.evaluate(()=>busy)).toBe(false);
 }
