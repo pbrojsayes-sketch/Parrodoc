@@ -435,6 +435,14 @@ test('M2 reautenticación rechaza archivo canónico cambiado durante la comproba
  }finally{await other.close()}
 });
 
+async function r022c3PendingSource(page,password,kind){
+ return page.evaluate(async({password,kind})=>{
+  const snap=await rcPendingRestore(),env=JSON.parse(snap.raw),key=await derive(password,bytes(env.salt));
+  const m=snap.marker,aad=kind==='delete-archive-v2'?await rcDeleteAAD(snap.raw):await rcRestoreAAD(snap.raw),d=await m2DecryptJSON({name:'AES-GCM',iv:bytes(m.iv),additionalData:aad},key,bytes(m.ct));
+  const source=await unseal(d.source,key),target=await unseal(snap.raw,key,kind);
+  return {source:d.source,pending:rcPendingKind(snap.raw),targetMatchesSource:JSON.stringify(source)===JSON.stringify(target)};
+ },{password,kind});
+}
 test('M2 R02.2c2 eliminación interrumpida tras confirmar intención: conservación y reapertura autenticada',async({page})=>{
  const p='credencial ficticia 123';await page.goto('http://127.0.0.1:8765/');await e01Unlock(page,p,true);
  await page.evaluate(async()=>{const row={id:'fixture-delete-interrupt',sacrament:'baptism',...Object.fromEntries(recordKeys.map(k=>[k,'fixture']))};await persistRows([row]);await photoWrite(row.id,{items:[],removed:[]},null);localStorage.setItem(configId,JSON.stringify({parish:'Institución ficticia',logo:'',letterhead:true}));localStorage.setItem(m2IdlePreference,'5');localStorage.setItem('parrodoc.lastBackup','2026-01-01');localStorage.setItem('unrelated-fixture','keep');const original=m2DeleteLocal;m2DeleteLocal=async(...args)=>{await original(...args);window.__deleteCommitted=true;await new Promise(()=>{})}});
@@ -442,8 +450,9 @@ test('M2 R02.2c2 eliminación interrumpida tras confirmar intención: conservaci
  try{
  const download=page.waitForEvent('download');const operation=page.evaluate(()=>$('m2DeleteArchive').onclick()).catch(()=>{});await download;await expect.poll(()=>page.evaluate(()=>window.__deleteCommitted===true)).toBe(true);
  const pending=await e01Inventory(page),m=JSON.parse(Object.fromEntries(pending.entries)['@restore-config']);
- expect(m.kind).toBe('delete-archive-v1');expect(Object.keys(m).sort()).toEqual(['ct','iv','kind']);expect(JSON.stringify(m)).not.toContain('Institución ficticia');
- expect(pending.entries.filter(([k])=>k!=='@restore-config')).toEqual(before.entries);expect(pending.local).toEqual(before.local);
+ expect(m.kind).toBe('delete-archive-v2');expect(Object.keys(m).sort()).toEqual(['ct','iv','kind']);expect(JSON.stringify(m)).not.toContain('Institución ficticia');
+ expect(pending.entries.filter(([k])=>!['@restore-config','@vault-v2'].includes(k))).toEqual(before.entries.filter(([k])=>k!=='@vault-v2'));expect(pending.local).toEqual(before.local);
+ expect(await r022c3PendingSource(page,p,'delete-archive-v2')).toEqual({source:JSON.parse(Object.fromEntries(before.entries)['@vault-v2']),pending:'delete-archive-v2',targetMatchesSource:true});
  await page.reload();await operation;await expect(page.locator('#unlock')).toBeEnabled();await expect(page.locator('#repeatBox')).toBeHidden();await expect(page.locator('#gateStatus')).toContainText('Eliminación pendiente de autenticación');expect(await e01Inventory(page)).toEqual(pending);
  const attempt=async password=>{await page.locator('#secret').fill(password);await page.locator('#unlock').click();await expect.poll(()=>page.evaluate(()=>busy)).toBe(false)};
  await attempt('credencial ficticia incorrecta');expect(confirmations).toBe(1);expect(await e01Inventory(page)).toEqual(pending);
@@ -462,7 +471,7 @@ test('M2 R02.2c2 eliminación confirmada con fallo de limpieza conserva fuente y
  await page.evaluate(()=>{const original=m2DeleteLocal;m2DeleteLocal=async(...args)=>{await original(...args);const remove=Storage.prototype.removeItem;Storage.prototype.removeItem=function(k){if(k===m2IdlePreference)throw new DOMException('fallo ficticio','QuotaExceededError');return remove.call(this,k)}}});
  const auth=d=>d.type()==='prompt'?d.accept(d.message().includes('ELIMINAR ARCHIVO')?'ELIMINAR ARCHIVO':p):d.accept();page.on('dialog',auth);other.on('dialog',auth);
  try{const dl=page.waitForEvent('download');await page.evaluate(()=>$('m2DeleteArchive').onclick());await dl;await expect(page.locator('#unlock')).toBeEnabled();await expect(page.locator('#gateStatus')).toContainText('limpieza pendiente');
- const pending=await e01Inventory(page);expect(pending.entries.filter(([k])=>k!=='@restore-config')).toEqual(before.entries);expect(Object.fromEntries(pending.local)['parrodoc.institution.v1']).toBeUndefined();expect(Object.fromEntries(pending.local)['parrodoc.security.idleMinutes']).toBe('5');
+ const pending=await e01Inventory(page);expect(pending.entries.filter(([k])=>!['@restore-config','@vault-v2'].includes(k))).toEqual(before.entries.filter(([k])=>k!=='@vault-v2'));expect(await r022c3PendingSource(page,p,'delete-archive-v2')).toEqual({source:JSON.parse(Object.fromEntries(before.entries)['@vault-v2']),pending:'delete-archive-v2',targetMatchesSource:true});expect(Object.fromEntries(pending.local)['parrodoc.institution.v1']).toBeUndefined();expect(Object.fromEntries(pending.local)['parrodoc.security.idleMinutes']).toBe('5');
  await expect(other.locator('#gate')).toBeVisible();await other.locator('#secret').fill(p);await other.locator('#unlock').click();await expect(other.locator('#repeatBox')).toBeVisible();await expect(other.locator('#gateStatus')).toContainText('Archivo local eliminado');expect(await other.evaluate(async()=>({raw:await storageGet(),keys:await storageKeys(),idle:localStorage.getItem(m2IdlePreference)}))).toEqual({raw:null,keys:[],idle:null});
  await page.reload();await expect(page.locator('#unlock')).toBeEnabled();await expect(page.locator('#repeatBox')).toBeVisible();
  console.log('R022C2_DELETE_PARTIAL_RETRY_OK full IDB source retained, partial local cleanup, other tab authenticated retry');
@@ -475,13 +484,13 @@ test('M2 R02.2c2 marcador de eliminación: legado, adulteración, cruce de domin
  await page.goto('http://127.0.0.1:8765/');await e01Unlock(page,p,true);
  await page.evaluate(async()=>{const row={id:'delete-guard-fixture',sacrament:'baptism',...Object.fromEntries(recordKeys.map(k=>[k,'fixture']))};await persistRows([row]);await photoWrite(row.id,{items:[],removed:[]},null);localStorage.setItem(configId,JSON.stringify({parish:'R022C2 INSTITUCION FICTICIA',logo:'',letterhead:true}));localStorage.setItem('unrelated-fixture','keep')});
  const base=await e01Inventory(page),proof=await page.evaluate(async()=>{const snap=await rcSnapshot();await m2DeleteLocal(snap);return (await rcPendingRestore()).marker});
- const intended=await e01Inventory(page);expect(intended.entries.filter(([k])=>k!=='@restore-config')).toEqual(base.entries);expect(intended.local).toEqual(base.local);
+ const intended=await e01Inventory(page);expect(intended.entries.filter(([k])=>!['@restore-config','@vault-v2'].includes(k))).toEqual(base.entries.filter(([k])=>k!=='@vault-v2'));expect(intended.local).toEqual(base.local);expect(await r022c3PendingSource(page,p,'delete-archive-v2')).toEqual({source:JSON.parse(Object.fromEntries(base.entries)['@vault-v2']),pending:'delete-archive-v2',targetMatchesSource:true});
  let prompts=0;const auth=d=>{prompts++;return d.type()==='prompt'?d.accept('ELIMINAR ARCHIVO'):d.accept()};page.on('dialog',auth);
  const attempt=async()=>{await page.locator('#secret').fill(p);await page.locator('#unlock').click();await expect.poll(()=>page.evaluate(()=>busy)).toBe(false);await expect(page.locator('#gate')).toBeVisible()};
  const inject=async marker=>{await e03Marker(page,marker);const inv=await e01Inventory(page);await page.reload();return inv};
  try{
- for(const changed of [{...proof,ct:(proof.ct[0]==='A'?'B':'A')+proof.ct.slice(1)},{...proof,iv:(proof.iv[0]==='A'?'B':'A')+proof.iv.slice(1)},{...proof,kind:'restore-config-v1'}]){
-  const inv=await inject(changed);await expect(page.locator('#unlock')).toBeEnabled();await attempt();expect(await e01Inventory(page)).toEqual(inv);expect(prompts).toBe(0);
+ for(const changed of [{...proof,ct:(proof.ct[0]==='A'?'B':'A')+proof.ct.slice(1)},{...proof,iv:(proof.iv[0]==='A'?'B':'A')+proof.iv.slice(1)},{...proof,kind:'restore-config-v2'}]){
+  const inv=await inject(changed);if(changed.kind!==proof.kind){await expect(page.locator('#unlock')).toBeDisabled();await expect(page.locator('#gateStatus')).toContainText('El acceso está detenido')}else{await expect(page.locator('#unlock')).toBeEnabled();await attempt()}expect(await e01Inventory(page)).toEqual(inv);expect(prompts).toBe(0);
  }
  await e03Marker(page,proof);await page.evaluate(()=>localStorage.setItem(configId,'{"parish":"DIVERGENTE FICTICIA","logo":"","letterhead":true}'));const diverged=await e01Inventory(page);await page.reload();await attempt();expect(await e01Inventory(page)).toEqual(diverged);expect(prompts).toBe(0);
  await page.evaluate(value=>localStorage.setItem(configId,value),Object.fromEntries(intended.local)['parrodoc.institution.v1']);
@@ -1075,10 +1084,10 @@ test('M2 E01 R02.2c1 marcador institucional cifrado y recuperación solo tras au
   const row={...Object.fromEntries(recordKeys.map(k=>[k,recordMarker+' '+k])),sacrament:'baptism',id:'e01-marker-row'};
   await persistRows([row]);
   const old=await storageGet(),env=JSON.parse(old),raw=await seal(archiveRead(),vaultKey,bytes(env.salt),env.photoSet),before=localStorage.getItem(configId),after=JSON.stringify({parish:cfgMarker,logo:'',letterhead:true});
-  await storagePut(raw,old,await rcPhotoRevision(),{before,after});return {row,raw,before,after};
+  await storagePut(raw,old,await rcPhotoRevision(),{before,after});return {row,raw:(await rcPendingRestore()).raw,old,before,after};
  },{recordMarker,cfgMarker});
  const pending=await e01Inventory(page),marker=JSON.parse(pending.entries.find(([k])=>k==='@restore-config')[1]);
- expect(Object.keys(marker).sort()).toEqual(['ct','iv','kind']);expect(marker.kind).toBe('restore-config-v1');
+ expect(Object.keys(marker).sort()).toEqual(['ct','iv','kind']);expect(marker.kind).toBe('restore-config-v2');expect(await r022c3PendingSource(page,password,'restore-config-v2')).toEqual({source:fixture.old,pending:'restore-config-v2',targetMatchesSource:true});
  expect(Object.fromEntries(pending.local)['parrodoc.institution.v1']??null).toBe(fixture.before);
  for(const value of [cfgMarker,recordMarker,password])expect(JSON.stringify(pending).includes(value)).toBe(false);
  await page.reload();await expect(page.locator('#unlock')).toBeEnabled();expect(await e01Inventory(page)).toEqual(pending);
@@ -1348,7 +1357,7 @@ test('M2 E03 R02.2c1 autenticidad del marcador: manipulación, legado, revocaci�
  const marker=await page.evaluate(async()=>{
   const old=await storageGet(),env=JSON.parse(old),raw=await seal(archiveRead(),vaultKey,bytes(env.salt),env.photoSet),before=localStorage.getItem(configId),after=JSON.stringify({...backupConfig(),parish:'E03 RESTAURACION FICTICIA ORIGINAL'});
   await storagePut(raw,old,await rcPhotoRevision(),{before,after});
-  return {raw,after,marker:(await rcPendingRestore()).marker};
+  return {raw:(await rcPendingRestore()).raw,after,marker:(await rcPendingRestore()).marker};
  });
  const alternate=JSON.stringify({...fixture.config,parish:'E03 RESTAURACION FICTICIA ALTERADA'});
  await e03Marker(page,{raw:marker.raw,config:alternate});const legacy=await e01Inventory(page);
@@ -1366,10 +1375,45 @@ test('M2 E03 R02.2c1 autenticidad del marcador: manipulación, legado, revocaci�
  await page.reload();await e01Unlock(page,password);
  expect(await page.evaluate(async()=>({rows:archiveRead(),photos:await photoExport(),config:backupConfig()}))).toEqual({rows:fixture.rows,photos:fixture.photos,config:JSON.parse(marker.after)});
  const completed=await e01Inventory(page);expect(completed.entries.some(([k])=>k==='@restore-config')).toBe(false);
- await e03Marker(page,marker.marker);const replay=await e01Inventory(page);await page.reload();await expect(page.locator('#unlock')).toBeEnabled();
- await page.locator('#secret').fill(password);await page.locator('#unlock').click();await expect.poll(()=>page.evaluate(()=>busy)).toBe(false);await expect(page.locator('#gate')).toBeVisible();expect(await e01Inventory(page)).toEqual(replay);
+ await e03Marker(page,marker.marker);const replay=await e01Inventory(page);await page.reload();await expect(page.locator('#unlock')).toBeDisabled();await expect(page.locator('#gateStatus')).toContainText('El acceso está detenido');await expect(page.locator('#gate')).toBeVisible();expect(await e01Inventory(page)).toEqual(replay);
  await e03Marker(page,null);expect(await e01Inventory(page)).toEqual(completed);await page.reload();await e01Unlock(page,password);
  console.log('R022C1_TAMPER_AND_REPLAY_OK legacy, ciphertext, iv, revocation, replay');
+});
+
+for(const kind of ['restore-config-v2','delete-archive-v2'])test('M2 R02.2c3 anclaje criptográfico del canónico '+kind,async({page})=>{
+ test.setTimeout(90000);const password='R022C3 credencial ficticia 123',fixture=await e02Seed(page,password);
+ const prepared=await page.evaluate(async kind=>{
+  const source=await storageGet(),o=JSON.parse(source),rows=archiveRead(),before=localStorage.getItem(configId);
+  const after=JSON.stringify({...backupConfig(),parish:'R022C3 DESTINO FICTICIO'});
+  if(kind==='restore-config-v2'){rows[0].person='R022C3 REGISTRO DESTINO FICTICIO';const next=await seal(rows,vaultKey,bytes(o.salt),o.photoSet);await storagePut(next,source,await rcPhotoRevision(),{before,after})}
+  else await m2DeleteLocal(await rcSnapshot());
+  const snap=await rcPendingRestore();return {source,raw:snap.raw,marker:snap.marker,rows,before,after};
+ },kind);
+ const exact=await e01Inventory(page);
+ expect(JSON.parse(prepared.raw).pending.kind).toBe(kind);expect(prepared.raw).not.toBe(prepared.source);
+ expect(await r022c3PendingSource(page,password,kind)).toEqual({source:prepared.source,pending:kind,targetMatchesSource:kind==='delete-archive-v2'});
+ // Change only the disposable origin's explicitly injected operational state.
+ const set=async(raw,marker)=>page.evaluate(async({raw,marker})=>{const db=await photoDB();await new Promise((resolve,reject)=>{const tx=db.transaction('encrypted','readwrite'),store=tx.objectStore('encrypted');store.put(raw,storageKey);if(marker===null)store.delete('@restore-config');else store.put(marker,'@restore-config');tx.oncomplete=resolve;tx.onabort=reject})},{raw,marker});
+ const attempt=async()=>{await page.locator('#secret').fill(password);await page.locator('#unlock').click();await expect.poll(()=>page.evaluate(()=>busy)).toBe(false);await expect(page.locator('#gate')).toBeVisible()};
+ let prompts=0;const auth=d=>{prompts++;return d.type()==='prompt'?d.accept('ELIMINAR ARCHIVO'):d.accept()};page.on('dialog',auth);
+ try{
+ await set(prepared.raw,null);const suppressed=await e01Inventory(page);
+ expect(await page.evaluate(async raw=>{const fail=async fn=>{try{await fn();return false}catch{return true}};return [await fail(()=>storageGet()),await fail(()=>storagePut(raw,raw))]},prepared.raw)).toEqual([true,true]);
+ await page.reload();await expect(page.locator('#unlock')).toBeDisabled();await expect(page.locator('#gateStatus')).toContainText('El acceso está detenido');expect(await e01Inventory(page)).toEqual(suppressed);
+ const stripped=JSON.parse(prepared.raw);delete stripped.pending;
+ await set(JSON.stringify(stripped),null);const noFlag=await e01Inventory(page);await page.reload();await expect(page.locator('#unlock')).toBeEnabled();await attempt();expect(await e01Inventory(page)).toEqual(noFlag);
+ // A syntax-valid different UUID changes AAD, not just the marker.
+ const altered=JSON.parse(prepared.raw);altered.pending.id='01234567-89ab-4def-8abc-0123456789ab';
+ await set(JSON.stringify(altered),prepared.marker);const newId=await e01Inventory(page);await page.reload();await expect(page.locator('#unlock')).toBeEnabled();await attempt();expect(await e01Inventory(page)).toEqual(newId);
+ // Marker from the old candidate is never accepted without authenticated anchor.
+ await set(prepared.raw,{...prepared.marker,kind:kind.replace(/v2$/,'v1')});const legacy=await e01Inventory(page);await page.reload();await expect(page.locator('#unlock')).toBeDisabled();await expect(page.locator('#gateStatus')).toContainText('El acceso está detenido');expect(await e01Inventory(page)).toEqual(legacy);
+ expect(prompts).toBe(0);
+ await set(prepared.raw,prepared.marker);expect(await e01Inventory(page)).toEqual(exact);await page.reload();await expect(page.locator('#unlock')).toBeEnabled();
+ if(kind==='restore-config-v2'){
+  await e01Unlock(page,password);expect(await page.evaluate(async()=>({rows:archiveRead(),photos:await photoExport(),config:backupConfig(),kind:rcPendingKind(await storageGet())}))).toEqual({rows:prepared.rows,photos:fixture.photos,config:JSON.parse(prepared.after),kind:null});expect(prompts).toBe(0);
+ }else{await attempt();await expect(page.locator('#repeatBox')).toBeVisible();expect(await page.evaluate(async()=>({keys:await storageKeys(),raw:await storageGet()}))).toEqual({keys:[],raw:null});expect(prompts).toBe(1)}
+ console.log('R022C3_PENDING_ANCHOR_OK '+kind+' missing marker denied, stripped anchor denied, UUID alteration denied, legacy denied, exact authenticated recovery');
+ }finally{page.off('dialog',auth)}
 });
 
 test('M2 E03 CAS del almacenamiento: guardas incompatibles y una única escritura ganadora en la misma revisión',async({page})=>{
@@ -3145,10 +3189,10 @@ test('M2 P8.4.1 R02.2c1 aborto tras configurar: autenticación, conservación y 
   const old=await storageGet(),env=JSON.parse(old),before=localStorage.getItem(configId),rows=archiveRead();
   rows[0].person='P84 NUEVO REGISTRO FICTICIO';const afterConfig={...backupConfig(),parish:'P84 CONFIGURACION FICTICIA COMPROMETIDA'};
   const after=JSON.stringify(afterConfig),next=await seal(rows,vaultKey,bytes(env.salt),env.photoSet);
-  await storagePut(next,old,await rcPhotoRevision(),{before,after});return {old,next,before,after,rows,afterConfig};
+  await storagePut(next,old,await rcPhotoRevision(),{before,after});return {old,next:(await rcPendingRestore()).raw,before,after,rows,afterConfig};
  });
  const pending=await e01Inventory(page),entries=Object.fromEntries(pending.entries);
- expect(JSON.parse(entries['@vault-v2'])).toBe(prepared.next);expect(JSON.parse(entries['@restore-config']).kind).toBe('restore-config-v1');
+ expect(JSON.parse(entries['@vault-v2'])).toBe(prepared.next);expect(JSON.parse(entries['@restore-config']).kind).toBe('restore-config-v2');expect(await r022c3PendingSource(page,password,'restore-config-v2')).toEqual({source:prepared.old,pending:'restore-config-v2',targetMatchesSource:false});
  expect(Object.fromEntries(pending.local)['parrodoc.institution.v1']).toBe(prepared.before);
  await page.addInitScript(()=>{
   if(sessionStorage.getItem('p84-fault-fixture')!=='1')return;
@@ -3163,6 +3207,8 @@ test('M2 P8.4.1 R02.2c1 aborto tras configurar: autenticación, conservación y 
  const afterAbort=await e01Inventory(page);expect(afterAbort.entries).toEqual(pending.entries);
  expect(Object.fromEntries(afterAbort.local)['parrodoc.institution.v1']).toBe(prepared.after);
  expect(afterAbort.local.filter(([k])=>k!=='parrodoc.institution.v1')).toEqual(pending.local.filter(([k])=>k!=='parrodoc.institution.v1'));
+ await e03Marker(page,null);const suppressed=await e01Inventory(page);await page.reload();await expect(page.locator('#unlock')).toBeDisabled();await expect(page.locator('#gateStatus')).toContainText('El acceso está detenido');expect(await e01Inventory(page)).toEqual(suppressed);
+ await e03Marker(page,JSON.parse(entries['@restore-config']));expect(await e01Inventory(page)).toEqual(afterAbort);
  await page.evaluate(()=>localStorage.setItem(configId,JSON.stringify({parish:'P84 CONFIGURACION FICTICIA DIVERGENTE',logo:'',letterhead:true})));
  const divergent=await e01Inventory(page);await page.reload();await expect(page.locator('#unlock')).toBeEnabled();
  await page.locator('#secret').fill(password);await page.locator('#unlock').click();await expect.poll(()=>page.evaluate(()=>busy)).toBe(false);await expect(page.locator('#gate')).toBeVisible();expect(await e01Inventory(page)).toEqual(divergent);
@@ -3698,8 +3744,8 @@ test('M2 P9.4.3 CSP cabecera: frame-ancestors impide inclusión externa y permit
 });
 
 
-// P9.5 — header over exact reviewed R02.2c2 response bytes in a fresh synthetic browser context.
-const {createP95Lab,PAGE_STYLES:p95PageStyles}=require('../remediacion/compatibilidad-csp-r022c2.cjs');
+// P9.5 — header over exact reviewed R02.2c3 response bytes in a fresh synthetic browser context.
+const {createP95Lab,PAGE_STYLES:p95PageStyles}=require('../remediacion/compatibilidad-csp-r022c3.cjs');
 const {canonicalPageSize}=require('../remediacion/page-size-r01.cjs');
 async function p95Start(page,lab){
  await p94Inspect(page);const response=await page.goto(lab.origin+'/');
@@ -3788,8 +3834,8 @@ for(const mode of ['static-hashes','page-hashes'])test('M2 P9.5.2 '+mode+': índ
  }finally{page.off('dialog',auth);await lab.close()}
 });
 
-// P10.4 R02.1 — differential SW characterization of reviewed R02.2c2 candidate, no real data.
-const {createP104Lab}=require('../remediacion/diagnostico-sw-r022c2.cjs');
+// P10.4 R02.1 — differential SW characterization of reviewed R02.2c3 candidate, no real data.
+const {createP104Lab}=require('../remediacion/diagnostico-sw-r022c3.cjs');
 async function p104Ready(page,lab){
  await page.evaluate(()=>navigator.serviceWorker.ready);
  await expect.poll(()=>page.evaluate(()=>!!navigator.serviceWorker.controller),{timeout:15000}).toBe(true);
@@ -3961,7 +4007,7 @@ test('M2 P10.5 R02.1: bloqueo y reapertura con transporte interrumpido, escritur
   expect(await page.evaluate(async url=>await (await fetch(url,{cache:'no-store',credentials:'omit'})).text(),probe)).toBe('P104 probe GET');
   expect(counts().map((n,i)=>n-before[i])).toEqual([1,0,1,0]);
   const worker=context.serviceWorkers().find(w=>w.url()===lab.base+'sw.js');
-  expect(worker,'active reviewed R02.2c2 Service Worker for positive control').toBeTruthy();
+  expect(worker,'active reviewed R02.2c3 Service Worker for positive control').toBeTruthy();
   expect(await worker.evaluate(async url=>await (await fetch(url,{cache:'no-store',credentials:'omit'})).text(),probe)).toBe('P104 probe GET');
   expect(counts().map((n,i)=>n-before[i])).toEqual([1,1,1,1]);
   expect(lab.requests.slice(serverStart).filter(r=>r.path==='/p104/probe')).toEqual([
