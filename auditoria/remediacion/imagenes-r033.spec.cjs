@@ -221,7 +221,11 @@ test('R03.4 conjunto documental, gráfico y fotográfico: 12 originales, avisos 
 test('R03.4 foto dañada o exceso de 12: JSON y PDOC no restaurables aunque los avisos documentales sean aceptables',async({page})=>{
  test.setTimeout(120000);
  await cleanSeed(page);const before=await inventory(page);
- await nav(page,'settings');await page.locator('#backupPanel summary').click();
+ page.setDefaultTimeout(15000);
+ await nav(page,'settings');
+ if(!await page.locator('#backupPanel').evaluate(el=>el.open))await page.locator('#backupPanel summary').click();
+ await expect(page.locator('#backupPanel')).toHaveJSProperty('open',true);
+ await expect(page.locator('#restorePass')).toBeVisible();
  await page.evaluate(()=>{const b=$('backupVerify'),h=b.onclick;let serial=0;b.onclick=function(...args){
   const task=h.apply(this,args);if(!task||typeof task.then!=='function')throw Error('Real verification task missing');
   window.r034VerifyObservation={id:++serial,task};return task}});
