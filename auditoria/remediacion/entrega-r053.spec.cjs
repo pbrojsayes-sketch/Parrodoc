@@ -89,10 +89,15 @@ test('R05.3 entrega verificada real: cabeceras restrictivas, contenido literal y
   const response=await page.goto(lab.base);expect(response.headers()['content-security-policy']).toBe(DOC_POLICY);expect(response.headers()['x-frame-options']).toBe('DENY');
   await ready(page,'r053a');const fixture=await seed(page);
   expect(await page.evaluate(()=>({handler:$('issuePrint').getAttribute('onclick'),css:document.getElementById('letterhead').getAttribute('style'),sheet:!!document.querySelector('style').sheet}))).toEqual({handler:null,css:null,sheet:true});
-  await page.locator('#nav button[data-view="archive"]').click();await page.locator('#archiveList').getByRole('button',{name:'Recuperar partida',exact:true}).click();await expect(page.locator('#person')).toHaveValue(person);
+  await page.locator('#nav button[data-view="archive"]').click();
+  let confirmation=null;
+  page.once('dialog',async d=>{confirmation={type:d.type(),message:d.message()};await d.accept()});
+  await page.locator('#archiveList').getByRole('button',{name:'Recuperar partida',exact:true}).click();
+  expect(confirmation).toEqual({type:'confirm',message:'¿Cargar esta partida? Se reemplazarán los campos actuales.'});
+  await expect(page.locator('#person')).toHaveValue(person);
   await expect(page.locator('#photoList img')).toHaveCount(1);
-  await page.locator('#preview').click();await expect(page.locator('#paper')).toContainText(person);await expect(page.locator('#paper img')).toHaveCount(1);
-  expect(await page.locator('#paper img').evaluate(x=>x.naturalWidth)).toBe(3);
+  await page.locator('#date').fill('2026-01-01');await page.locator('#preview').click();await expect(page.locator('#paper')).toContainText(person);await expect(page.locator('#paper img')).toHaveCount(1);
+  await expect.poll(()=>page.locator('#paper img').evaluate(x=>x.naturalWidth)).toBe(3);
   // Calibrated inert injection probes only, after ordinary operation was checked.
   const before=await page.evaluate(()=>r053Violations.slice());expect(before).not.toContain('script-src-elem');expect(before).not.toContain('style-src-attr');
   const probes=await page.evaluate(async()=>{
