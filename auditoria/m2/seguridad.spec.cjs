@@ -3751,8 +3751,8 @@ test('M2 P9.4.3 CSP cabecera: frame-ancestors impide inclusión externa y permit
 });
 
 
-// P9.5 — header over exact reviewed R04.2 response bytes in a fresh synthetic browser context.
-const {createP95Lab,PAGE_STYLES:p95PageStyles}=require('../remediacion/compatibilidad-csp-r042.cjs');
+// P9.5 — header over exact reviewed R05.1 response bytes in a fresh synthetic browser context.
+const {createP95Lab,PAGE_STYLES:p95PageStyles}=require('../remediacion/compatibilidad-csp-r051.cjs');
 const {canonicalPageSize}=require('../remediacion/page-size-r01.cjs');
 async function p95Start(page,lab){
  await p94Inspect(page);const response=await page.goto(lab.origin+'/');
@@ -3841,8 +3841,8 @@ for(const mode of ['static-hashes','page-hashes'])test('M2 P9.5.2 '+mode+': índ
  }finally{page.off('dialog',auth);await lab.close()}
 });
 
-// P10.4 R02.1 — differential SW characterization of reviewed R04.2 candidate, no real data.
-const {createP104Lab}=require('../remediacion/diagnostico-sw-r042.cjs');
+// P10.4 R02.1 — differential SW characterization of reviewed R05.1 candidate, no real data.
+const {createP104Lab}=require('../remediacion/diagnostico-sw-r051.cjs');
 async function p104Ready(page,lab){
  await page.evaluate(()=>navigator.serviceWorker.ready);
  await expect.poll(()=>page.evaluate(()=>!!navigator.serviceWorker.controller),{timeout:15000}).toBe(true);
@@ -4014,7 +4014,7 @@ test('M2 P10.5 R02.1: bloqueo y reapertura con transporte interrumpido, escritur
   expect(await page.evaluate(async url=>await (await fetch(url,{cache:'no-store',credentials:'omit'})).text(),probe)).toBe('P104 probe GET');
   expect(counts().map((n,i)=>n-before[i])).toEqual([1,0,1,0]);
   const worker=context.serviceWorkers().find(w=>w.url()===lab.base+'sw.js');
-  expect(worker,'active reviewed R04.2 Service Worker for positive control').toBeTruthy();
+  expect(worker,'active reviewed R05.1 Service Worker for positive control').toBeTruthy();
   expect(await worker.evaluate(async url=>await (await fetch(url,{cache:'no-store',credentials:'omit'})).text(),probe)).toBe('P104 probe GET');
   expect(counts().map((n,i)=>n-before[i])).toEqual([1,1,1,1]);
   expect(lab.requests.slice(serverStart).filter(r=>r.path==='/p104/probe')).toEqual([
@@ -4250,12 +4250,11 @@ test('M2 P11.2.2 PDF expedido, caracterización de índice oculto y limpieza ant
   await expect(page.locator('#daDialog')).toBeVisible();await expect(page.locator('#daPreview')).toContainText('Índice de documentos expedidos');
   await page.emulateMedia({media:'print'});await page.evaluate(()=>$('daPrint').onclick());
   const da=await page.evaluate(()=>p112Prints[1]);
-  // Known defect demonstrated by run #449: print CSS hides the ancestor #form.
-  // This is a characterization, NOT a successful print-visibility assertion.
-  // Require the computed cause, not merely the original false boolean.
-  expect(da).toMatchObject({rp:false,visible:false,classActive:true,pageStyle:true,
-   areaHidden:false,areaDisplay:'block',rects:0,parentId:'form',formContains:true,formHidden:false,formDisplay:'none'});
-  console.log('P112_DA_PRINT_LIMITATION '+JSON.stringify({ancestor:'form',ancestorDisplay:da.formDisplay,areaDisplay:da.areaDisplay,rects:da.rects,visible:da.visible,functionalDefect:true,realData:false}));
+  // R05.1 repairs the historical R11-A defect: print the isolated direct child of main.
+  expect(da).toMatchObject({rp:false,visible:true,classActive:true,pageStyle:true,
+   areaHidden:false,areaDisplay:'block',parentId:'',formContains:false,formHidden:false,formDisplay:'none'});
+  expect(da.rects).toBeGreaterThan(0);
+  console.log('P112_DA_PRINT_REPAIRED '+JSON.stringify({ancestor:'main',formDisplay:da.formDisplay,areaDisplay:da.areaDisplay,rects:da.rects,visible:da.visible,functionalDefect:false,realData:false}));
   expect(da.area).toContain(person);expect(da.area).toContain('VII');expect(da.area).toContain('023');expect(da.area).toContain('0042');
   for(const id of [row.id,issued.id,reprints[0].id])expect(da.area).not.toContain(id);
   expect(await page.evaluate(()=>!busy&&!daAuthorizedPreview&&$('daPrintArea').hidden&&!$('daPrintArea').textContent&&!$('daPreview').textContent&&!$('daPageStyle')&&!document.body.classList.contains('daPrinting'))).toBe(true);
@@ -4267,6 +4266,6 @@ test('M2 P11.2.2 PDF expedido, caracterización de índice oculto y limpieza ant
   await page.evaluate(()=>{p112Prints=[]}); // discard intentionally retained synthetic stub observations
   await page.emulateMedia({media:'screen'});await e01Unlock(page,p71Password);
   expect(await p64Persistent(page)).toEqual(afterRequest);
-  console.log('P112_PRINT_BOUNDARY '+JSON.stringify({draftHidden:true,issuedVisible:true,historicHidden:true,pdfGenerated:true,pdfText,technicalIDsAbsent:true,documentIndexPrintable:false,documentIndexHiddenByForm:true,printErrorsSimulated:2,tempCleanup:true,lockedPreviewRevoked:true,noPrintAfterLock:true,requestPersisted:true,payloadExact:true,physicalPrint:false,realData:false}));
+  console.log('P112_PRINT_BOUNDARY '+JSON.stringify({draftHidden:true,issuedVisible:true,historicHidden:true,pdfGenerated:true,pdfText,technicalIDsAbsent:true,documentIndexPrintable:true,documentIndexHiddenByForm:false,printErrorsSimulated:2,tempCleanup:true,lockedPreviewRevoked:true,noPrintAfterLock:true,requestPersisted:true,payloadExact:true,physicalPrint:false,realData:false}));
  }finally{page.off('dialog',auth);await page.emulateMedia({media:'screen'})}
 });
