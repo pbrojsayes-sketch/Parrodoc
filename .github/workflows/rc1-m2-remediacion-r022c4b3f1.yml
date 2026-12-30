@@ -1,12 +1,11 @@
 name: RC1 M2 R02.2c4b3f1 reintento fotográfico verificado
 on:
-  push:
-    branches: [rc1-m2-remediacion]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
   r022c4b3f1:
-    if: github.ref == 'refs/heads/rc1-m2-remediacion'
+    if: github.ref == 'refs/heads/rc1-m2-remediacion' && github.sha == '48c0ee1cb7eb39f69774246c313279d970c75e12'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:

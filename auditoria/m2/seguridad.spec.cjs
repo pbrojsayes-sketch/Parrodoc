@@ -3751,8 +3751,8 @@ test('M2 P9.4.3 CSP cabecera: frame-ancestors impide inclusión externa y permit
 });
 
 
-// P9.5 — header over exact reviewed R02.2c4b3 response bytes in a fresh synthetic browser context.
-const {createP95Lab,PAGE_STYLES:p95PageStyles}=require('../remediacion/compatibilidad-csp-r022c4b3.cjs');
+// P9.5 — header over exact reviewed R02.2c5 response bytes in a fresh synthetic browser context.
+const {createP95Lab,PAGE_STYLES:p95PageStyles}=require('../remediacion/compatibilidad-csp-r022c5.cjs');
 const {canonicalPageSize}=require('../remediacion/page-size-r01.cjs');
 async function p95Start(page,lab){
  await p94Inspect(page);const response=await page.goto(lab.origin+'/');
@@ -3841,8 +3841,8 @@ for(const mode of ['static-hashes','page-hashes'])test('M2 P9.5.2 '+mode+': índ
  }finally{page.off('dialog',auth);await lab.close()}
 });
 
-// P10.4 R02.1 — differential SW characterization of reviewed R02.2c4b3 candidate, no real data.
-const {createP104Lab}=require('../remediacion/diagnostico-sw-r022c4b3.cjs');
+// P10.4 R02.1 — differential SW characterization of reviewed R02.2c5 candidate, no real data.
+const {createP104Lab}=require('../remediacion/diagnostico-sw-r022c5.cjs');
 async function p104Ready(page,lab){
  await page.evaluate(()=>navigator.serviceWorker.ready);
  await expect.poll(()=>page.evaluate(()=>!!navigator.serviceWorker.controller),{timeout:15000}).toBe(true);
@@ -4014,7 +4014,7 @@ test('M2 P10.5 R02.1: bloqueo y reapertura con transporte interrumpido, escritur
   expect(await page.evaluate(async url=>await (await fetch(url,{cache:'no-store',credentials:'omit'})).text(),probe)).toBe('P104 probe GET');
   expect(counts().map((n,i)=>n-before[i])).toEqual([1,0,1,0]);
   const worker=context.serviceWorkers().find(w=>w.url()===lab.base+'sw.js');
-  expect(worker,'active reviewed R02.2c4b3 Service Worker for positive control').toBeTruthy();
+  expect(worker,'active reviewed R02.2c5 Service Worker for positive control').toBeTruthy();
   expect(await worker.evaluate(async url=>await (await fetch(url,{cache:'no-store',credentials:'omit'})).text(),probe)).toBe('P104 probe GET');
   expect(counts().map((n,i)=>n-before[i])).toEqual([1,1,1,1]);
   expect(lab.requests.slice(serverStart).filter(r=>r.path==='/p104/probe')).toEqual([

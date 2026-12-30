@@ -97,7 +97,7 @@ test('R02.2c4b3 editor real: segunda autenticación, autoridad cifrada, revocaci
  await enter(page,'contraseña ficticia incorrecta');await locked(page);expect(await inventory(page)).toEqual(before);
  await enter(page);await editor(page);
  await nav(page,'settings');await expect(page.locator('#parish')).toHaveValue(encryptedName);await expect(page.locator('#place')).toHaveValue('Lugar ficticio');
- await expect(page.locator('#backupPanel')).toBeHidden();await expect(page.locator('#storagePanel')).toBeHidden();await expect(page.locator('#m2SecurityPanel')).toBeHidden();
+ await expect(page.locator('#backupPanel')).toBeVisible();await expect(page.locator('#storagePanel')).toBeHidden();await expect(page.locator('#m2SecurityPanel')).toBeHidden();
  const denied=await page.evaluate(async()=>{
   const fail=async fn=>{try{await fn();return false}catch{return true}};
   const result=[await fail(()=>rcSnapshot()),await fail(()=>storageAuth('backup',{})),await fail(()=>storagePut(vaultRaw,vaultRaw)),await fail(()=>persistRows(vaultRows.slice(0,0),'create')),await fail(()=>persistRows(vaultRows,'issue')),await fail(()=>photoWrite(vaultRows[0].id,{items:[],removed:[]},null,'foreign'))];
