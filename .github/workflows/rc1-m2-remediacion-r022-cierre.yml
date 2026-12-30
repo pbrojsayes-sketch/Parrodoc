@@ -1,7 +1,6 @@
 name: RC1 M2 R02.2 cierre funcional integrado
 on:
-  push:
-    branches: [rc1-m2-remediacion]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:

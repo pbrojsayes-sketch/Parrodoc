@@ -59,7 +59,7 @@ const value=(inv,key)=>Object.fromEntries(inv.entries)[key];
 const nav=(page,view)=>page.locator('#nav button[data-view="'+view+'"]').click();
 const click=(page,id)=>page.locator('#'+id).click();
 const fill=(page,id,v)=>page.locator('#'+id).fill(v);
-const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=','base64');
+const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=','base64');
 async function decoded(page,raw){
  return page.evaluate(async({raw,password})=>rcAtomicDecode(raw,await derive(password,bytes(JSON.parse(raw).salt)),()=>true),{raw,password});
 }
