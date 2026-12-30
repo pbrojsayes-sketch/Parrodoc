@@ -435,30 +435,74 @@ test('M2 reautenticación rechaza archivo canónico cambiado durante la comproba
  }finally{await other.close()}
 });
 
-test('M2 eliminación interrumpida después del commit se completa al recargar',async({page})=>{
- const p='credencial ficticia 123';await page.goto('http://127.0.0.1:8765/');await page.locator('#secret').fill(p);await page.locator('#repeatSecret').fill(p);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
+test('M2 R02.2c2 eliminación interrumpida tras confirmar intención: conservación y reapertura autenticada',async({page})=>{
+ const p='credencial ficticia 123';await page.goto('http://127.0.0.1:8765/');await e01Unlock(page,p,true);
  await page.evaluate(async()=>{const row={id:'fixture-delete-interrupt',sacrament:'baptism',...Object.fromEntries(recordKeys.map(k=>[k,'fixture']))};await persistRows([row]);await photoWrite(row.id,{items:[],removed:[]},null);localStorage.setItem(configId,JSON.stringify({parish:'Institución ficticia',logo:'',letterhead:true}));localStorage.setItem(m2IdlePreference,'5');localStorage.setItem('parrodoc.lastBackup','2026-01-01');localStorage.setItem('unrelated-fixture','keep');const original=m2DeleteLocal;m2DeleteLocal=async(...args)=>{await original(...args);window.__deleteCommitted=true;await new Promise(()=>{})}});
- const auth=d=>d.type()==='prompt'?d.accept(d.message().includes('ELIMINAR ARCHIVO')?'ELIMINAR ARCHIVO':p):d.accept();page.on('dialog',auth);
+ const before=await e01Inventory(page);let allow=true,confirmations=0;const auth=d=>{if(d.type()==='prompt'&&d.message().includes('ELIMINAR ARCHIVO')){confirmations++;return d.accept(allow?'ELIMINAR ARCHIVO':'CANCELAR')}return d.type()==='prompt'?d.accept(p):d.accept()};page.on('dialog',auth);
  try{
  const download=page.waitForEvent('download');const operation=page.evaluate(()=>$('m2DeleteArchive').onclick()).catch(()=>{});await download;await expect.poll(()=>page.evaluate(()=>window.__deleteCommitted===true)).toBe(true);
- expect(await page.evaluate(async()=>({keys:await storageKeys(),config:localStorage.getItem(configId)!==null}))).toEqual({keys:['@restore-config'],config:true});
- await page.reload();await operation;await expect(page.locator('#unlock')).toBeEnabled();await expect(page.locator('#repeatBox')).toBeVisible();
+ const pending=await e01Inventory(page),m=JSON.parse(Object.fromEntries(pending.entries)['@restore-config']);
+ expect(m.kind).toBe('delete-archive-v1');expect(Object.keys(m).sort()).toEqual(['ct','iv','kind']);expect(JSON.stringify(m)).not.toContain('Institución ficticia');
+ expect(pending.entries.filter(([k])=>k!=='@restore-config')).toEqual(before.entries);expect(pending.local).toEqual(before.local);
+ await page.reload();await operation;await expect(page.locator('#unlock')).toBeEnabled();await expect(page.locator('#repeatBox')).toBeHidden();await expect(page.locator('#gateStatus')).toContainText('Eliminación pendiente de autenticación');expect(await e01Inventory(page)).toEqual(pending);
+ const attempt=async password=>{await page.locator('#secret').fill(password);await page.locator('#unlock').click();await expect.poll(()=>page.evaluate(()=>busy)).toBe(false)};
+ await attempt('credencial ficticia incorrecta');expect(confirmations).toBe(1);expect(await e01Inventory(page)).toEqual(pending);
+ allow=false;await attempt(p);expect(confirmations).toBe(2);await expect(page.locator('#gateStatus')).toContainText('Operación cancelada');expect(await e01Inventory(page)).toEqual(pending);
+ allow=true;await attempt(p);expect(confirmations).toBe(3);await expect(page.locator('#repeatBox')).toBeVisible();await expect(page.locator('#gateStatus')).toContainText('Archivo local eliminado');
  expect(await page.evaluate(async()=>({keys:await storageKeys(),raw:await storageGet(),config:localStorage.getItem(configId),idle:m2IdleLimit,last:localStorage.getItem('parrodoc.lastBackup'),unrelated:localStorage.getItem('unrelated-fixture')}))).toEqual({keys:[],raw:null,config:null,idle:600000,last:null,unrelated:'keep'});
+ console.log('R022C2_DELETE_REOPEN_OK source exact, wrong credential denied, cancellation exact, fresh written confirmation');
  }finally{page.off('dialog',auth)}
 });
 
-test('M2 eliminación confirmada con fallo de limpieza conserva marcador y permite reintento',async({page,context})=>{
- const p='credencial ficticia 123';await page.goto('http://127.0.0.1:8765/');await page.locator('#secret').fill(p);await page.locator('#repeatSecret').fill(p);await page.locator('#unlock').click();await expect(page.locator('#form')).toBeVisible();
- await page.evaluate(()=>{localStorage.setItem(configId,JSON.stringify({parish:'Institución ficticia',logo:'',letterhead:true}));localStorage.setItem(m2IdlePreference,'5');localStorage.setItem('parrodoc.lastBackup','2026-01-01')});
- const other=await context.newPage();try{
- await other.goto('http://127.0.0.1:8765/');await other.locator('#secret').fill(p);await other.locator('#unlock').click();await expect(other.locator('#form')).toBeVisible();
+test('M2 R02.2c2 eliminación confirmada con fallo de limpieza conserva fuente y marcador y exige reintento autenticado',async({page,context})=>{
+ const p='credencial ficticia 123';await page.goto('http://127.0.0.1:8765/');await e01Unlock(page,p,true);
+ await page.evaluate(async()=>{const row={id:'fixture-delete-quota',sacrament:'baptism',...Object.fromEntries(recordKeys.map(k=>[k,'fixture']))};await persistRows([row]);await photoWrite(row.id,{items:[],removed:[]},null);localStorage.setItem(configId,JSON.stringify({parish:'Institución ficticia',logo:'',letterhead:true}));localStorage.setItem(m2IdlePreference,'5');localStorage.setItem('parrodoc.lastBackup','2026-01-01')});
+ const before=await e01Inventory(page),other=await context.newPage();try{
+ await other.goto('http://127.0.0.1:8765/');await e01Unlock(other,p);
  await page.evaluate(()=>{const original=m2DeleteLocal;m2DeleteLocal=async(...args)=>{await original(...args);const remove=Storage.prototype.removeItem;Storage.prototype.removeItem=function(k){if(k===m2IdlePreference)throw new DOMException('fallo ficticio','QuotaExceededError');return remove.call(this,k)}}});
- const auth=d=>d.type()==='prompt'?d.accept(d.message().includes('ELIMINAR ARCHIVO')?'ELIMINAR ARCHIVO':p):d.accept();page.on('dialog',auth);
- try{const dl=page.waitForEvent('download');await page.evaluate(()=>$('m2DeleteArchive').onclick());await dl;await expect(page.locator('#unlock')).toBeDisabled();await expect(page.locator('#gateStatus')).toContainText('limpieza pendiente');expect(await page.evaluate(()=>storageKeys())).toEqual(['@restore-config']);
- await expect(other.locator('#gate')).toBeVisible();await other.locator('#secret').fill(p);await other.locator('#unlock').click();await expect(other.locator('#repeatBox')).toBeVisible();await expect(other.locator('#gateStatus')).toContainText('archivo anterior ya no existe');expect(await other.evaluate(async()=>({raw:await storageGet(),keys:await storageKeys(),idle:localStorage.getItem(m2IdlePreference)}))).toEqual({raw:null,keys:[],idle:null});
+ const auth=d=>d.type()==='prompt'?d.accept(d.message().includes('ELIMINAR ARCHIVO')?'ELIMINAR ARCHIVO':p):d.accept();page.on('dialog',auth);other.on('dialog',auth);
+ try{const dl=page.waitForEvent('download');await page.evaluate(()=>$('m2DeleteArchive').onclick());await dl;await expect(page.locator('#unlock')).toBeEnabled();await expect(page.locator('#gateStatus')).toContainText('limpieza pendiente');
+ const pending=await e01Inventory(page);expect(pending.entries.filter(([k])=>k!=='@restore-config')).toEqual(before.entries);expect(Object.fromEntries(pending.local)['parrodoc.institution.v1']).toBeUndefined();expect(Object.fromEntries(pending.local)['parrodoc.security.idleMinutes']).toBe('5');
+ await expect(other.locator('#gate')).toBeVisible();await other.locator('#secret').fill(p);await other.locator('#unlock').click();await expect(other.locator('#repeatBox')).toBeVisible();await expect(other.locator('#gateStatus')).toContainText('Archivo local eliminado');expect(await other.evaluate(async()=>({raw:await storageGet(),keys:await storageKeys(),idle:localStorage.getItem(m2IdlePreference)}))).toEqual({raw:null,keys:[],idle:null});
  await page.reload();await expect(page.locator('#unlock')).toBeEnabled();await expect(page.locator('#repeatBox')).toBeVisible();
- }finally{page.off('dialog',auth)}
+ console.log('R022C2_DELETE_PARTIAL_RETRY_OK full IDB source retained, partial local cleanup, other tab authenticated retry');
+ }finally{page.off('dialog',auth);other.off('dialog',auth)}
  }finally{await other.close()}
+});
+
+test('M2 R02.2c2 marcador de eliminación: legado, adulteración, cruce de dominio, divergencia, revocación y replay',async({page})=>{
+ test.setTimeout(90000);const p='credencial ficticia eliminación R022C2';
+ await page.goto('http://127.0.0.1:8765/');await e01Unlock(page,p,true);
+ await page.evaluate(async()=>{const row={id:'delete-guard-fixture',sacrament:'baptism',...Object.fromEntries(recordKeys.map(k=>[k,'fixture']))};await persistRows([row]);await photoWrite(row.id,{items:[],removed:[]},null);localStorage.setItem(configId,JSON.stringify({parish:'R022C2 INSTITUCION FICTICIA',logo:'',letterhead:true}));localStorage.setItem('unrelated-fixture','keep')});
+ const base=await e01Inventory(page),proof=await page.evaluate(async()=>{const snap=await rcSnapshot();await m2DeleteLocal(snap);return (await rcPendingRestore()).marker});
+ const intended=await e01Inventory(page);expect(intended.entries.filter(([k])=>k!=='@restore-config')).toEqual(base.entries);expect(intended.local).toEqual(base.local);
+ let prompts=0;const auth=d=>{prompts++;return d.type()==='prompt'?d.accept('ELIMINAR ARCHIVO'):d.accept()};page.on('dialog',auth);
+ const attempt=async()=>{await page.locator('#secret').fill(p);await page.locator('#unlock').click();await expect.poll(()=>page.evaluate(()=>busy)).toBe(false);await expect(page.locator('#gate')).toBeVisible()};
+ const inject=async marker=>{await e03Marker(page,marker);const inv=await e01Inventory(page);await page.reload();return inv};
+ try{
+ for(const changed of [{...proof,ct:(proof.ct[0]==='A'?'B':'A')+proof.ct.slice(1)},{...proof,iv:(proof.iv[0]==='A'?'B':'A')+proof.iv.slice(1)},{...proof,kind:'restore-config-v1'}]){
+  const inv=await inject(changed);await expect(page.locator('#unlock')).toBeEnabled();await attempt();expect(await e01Inventory(page)).toEqual(inv);expect(prompts).toBe(0);
+ }
+ await e03Marker(page,proof);await page.evaluate(()=>localStorage.setItem(configId,'{"parish":"DIVERGENTE FICTICIA","logo":"","letterhead":true}'));const diverged=await e01Inventory(page);await page.reload();await attempt();expect(await e01Inventory(page)).toEqual(diverged);expect(prompts).toBe(0);
+ await page.evaluate(value=>localStorage.setItem(configId,value),Object.fromEntries(intended.local)['parrodoc.institution.v1']);
+ await page.evaluate(async()=>{const db=await photoDB();await new Promise((res,rej)=>{const tx=db.transaction('encrypted','readwrite');tx.objectStore('encrypted').put('fixture','r022c2-residual-extra');tx.oncomplete=res;tx.onabort=rej})});
+ const extra=await e01Inventory(page);await page.reload();await attempt();expect(await e01Inventory(page)).toEqual(extra);expect(prompts).toBe(0);
+ await page.evaluate(async()=>{const db=await photoDB();await new Promise((res,rej)=>{const tx=db.transaction('encrypted','readwrite');tx.objectStore('encrypted').delete('r022c2-residual-extra');tx.oncomplete=res;tx.onabort=rej})});
+ await page.reload();await expect(page.locator('#unlock')).toBeEnabled();
+ await page.evaluate(()=>{const original=m2DecryptJSON;m2DecryptJSON=async(...args)=>{const result=await original(...args);if(args[3])lockVault();return result}});
+ await attempt();expect(await e01Inventory(page)).toEqual(intended);expect(prompts).toBe(0);
+ await page.reload();await expect(page.locator('#unlock')).toBeEnabled();
+ await page.evaluate(()=>{const original=IDBObjectStore.prototype.clear;IDBObjectStore.prototype.clear=function(...args){const req=original.apply(this,args);if(this.name==='encrypted')this.transaction.abort();return req}});
+ await attempt();expect(prompts).toBe(1);await expect(page.locator('#gateStatus')).toContainText('no se ha confirmado el estado de los datos');const aborted=await e01Inventory(page);expect(aborted.entries).toEqual(intended.entries);expect(Object.fromEntries(aborted.local)['parrodoc.institution.v1']).toBeUndefined();expect(Object.fromEntries(aborted.local)['unrelated-fixture']).toBe('keep');
+ await page.reload();await attempt();expect(prompts).toBe(2);await expect(page.locator('#repeatBox')).toBeVisible();expect(await page.evaluate(()=>storageKeys())).toEqual([]);
+ // A previously authenticated deletion marker cannot authorize anything without its original encrypted source.
+ const replay=await inject(proof);await expect(page.locator('#unlock')).toBeDisabled();await expect(page.locator('#gateStatus')).toContainText('El acceso está detenido');expect(await e01Inventory(page)).toEqual(replay);
+ // A legacy deletion marker alone in an otherwise empty store must never clear local data.
+ await page.evaluate(()=>localStorage.setItem(configId,'{"parish":"LEGADO FICTICIO","logo":"","letterhead":true}'));
+ const legacy=await inject({raw:null,config:null,deleteArchive:true});await expect(page.locator('#unlock')).toBeDisabled();await expect(page.locator('#gateStatus')).toContainText('El acceso está detenido');expect(await e01Inventory(page)).toEqual(legacy);expect(prompts).toBe(2);
+ expect(await page.evaluate(()=>localStorage.getItem('unrelated-fixture'))).toBe('keep');
+ console.log('R022C2_DELETE_REJECT_OK legacy, replay, ciphertext, iv, cross-domain, local divergence, inventory divergence, revocation, clear abort and retry');
+ }finally{page.off('dialog',auth)}
 });
 
 test('M2 creación simultánea en dos pestañas conserva exclusivamente el archivo ganador',async({page,context})=>{
@@ -3654,8 +3698,8 @@ test('M2 P9.4.3 CSP cabecera: frame-ancestors impide inclusión externa y permit
 });
 
 
-// P9.5 — header over exact reviewed R02.2c1 response bytes in a fresh synthetic browser context.
-const {createP95Lab,PAGE_STYLES:p95PageStyles}=require('../remediacion/compatibilidad-csp-r022c1.cjs');
+// P9.5 — header over exact reviewed R02.2c2 response bytes in a fresh synthetic browser context.
+const {createP95Lab,PAGE_STYLES:p95PageStyles}=require('../remediacion/compatibilidad-csp-r022c2.cjs');
 const {canonicalPageSize}=require('../remediacion/page-size-r01.cjs');
 async function p95Start(page,lab){
  await p94Inspect(page);const response=await page.goto(lab.origin+'/');
@@ -3744,8 +3788,8 @@ for(const mode of ['static-hashes','page-hashes'])test('M2 P9.5.2 '+mode+': índ
  }finally{page.off('dialog',auth);await lab.close()}
 });
 
-// P10.4 R02.1 — differential SW characterization of reviewed R02.2c1 candidate, no real data.
-const {createP104Lab}=require('../remediacion/diagnostico-sw-r022c1.cjs');
+// P10.4 R02.1 — differential SW characterization of reviewed R02.2c2 candidate, no real data.
+const {createP104Lab}=require('../remediacion/diagnostico-sw-r022c2.cjs');
 async function p104Ready(page,lab){
  await page.evaluate(()=>navigator.serviceWorker.ready);
  await expect.poll(()=>page.evaluate(()=>!!navigator.serviceWorker.controller),{timeout:15000}).toBe(true);
@@ -3917,7 +3961,7 @@ test('M2 P10.5 R02.1: bloqueo y reapertura con transporte interrumpido, escritur
   expect(await page.evaluate(async url=>await (await fetch(url,{cache:'no-store',credentials:'omit'})).text(),probe)).toBe('P104 probe GET');
   expect(counts().map((n,i)=>n-before[i])).toEqual([1,0,1,0]);
   const worker=context.serviceWorkers().find(w=>w.url()===lab.base+'sw.js');
-  expect(worker,'active reviewed R02.2c1 Service Worker for positive control').toBeTruthy();
+  expect(worker,'active reviewed R02.2c2 Service Worker for positive control').toBeTruthy();
   expect(await worker.evaluate(async url=>await (await fetch(url,{cache:'no-store',credentials:'omit'})).text(),probe)).toBe('P104 probe GET');
   expect(counts().map((n,i)=>n-before[i])).toEqual([1,1,1,1]);
   expect(lab.requests.slice(serverStart).filter(r=>r.path==='/p104/probe')).toEqual([
