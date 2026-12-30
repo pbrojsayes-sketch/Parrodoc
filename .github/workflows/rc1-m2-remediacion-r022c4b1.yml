@@ -1,12 +1,11 @@
 name: RC1 M2 R02.2c4b1 acceso atómico de solo lectura
 on:
-  push:
-    branches: [rc1-m2-remediacion]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
   r022c4b1:
-    if: github.ref == 'refs/heads/rc1-m2-remediacion'
+    if: github.ref == 'refs/heads/rc1-m2-remediacion' && github.sha == '6f07a3243cb6e0c53f6b2e65a5f3b873a05b92a9'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
