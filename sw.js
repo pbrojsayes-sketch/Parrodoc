@@ -7,7 +7,7 @@ const CACHE=PREFIX+RELEASE;
 const ASSETS=Object.freeze({
  './':['304cfaf5b68fe4b7852968219daf28d2db90092a88f01249d7f25c09d6569b87','text/html'],
  './index.html':['304cfaf5b68fe4b7852968219daf28d2db90092a88f01249d7f25c09d6569b87','text/html'],
- './manifest.webmanifest':['002024e042ff3d28dd126c7a0613b144aa21471a1e92356531471f6fed61990a','application/manifest+json'],
+ './manifest.webmanifest':['8e98e04a56bd5842837f172fd6997ed25e6a5be4ecdbd9bd9e7ca4551ab30564','application/manifest+json'],
  './icon.svg':['490322634ebe60fbd0c20fa60124e5b339551de9920bf145321a5249eed38699','image/svg+xml']
 });
 const urls=new Map(Object.entries(ASSETS).map(([path,pin])=>[new URL(path,self.registration.scope).href,pin]));

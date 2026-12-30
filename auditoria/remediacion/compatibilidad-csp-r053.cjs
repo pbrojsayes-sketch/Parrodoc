@@ -9,7 +9,7 @@ const crypto=require('node:crypto');
 const {POLICY:P94}=require('../m2/politica-csp-p94.cjs');
 const FILES=Object.freeze({
  'index.html':['text/html; charset=utf-8','7b4c70ae369bf37b1c1b5d530d0b5676a9671513'],
- 'sw.js':['text/javascript; charset=utf-8','70ecb0413bbf7e2f3b7421e1d462246874bf3c99'],
+ 'sw.js':['text/javascript; charset=utf-8','4693cf71078e1c6d2b3c891619f34c2aaa5316f0'],
  'manifest.webmanifest':['application/manifest+json','1ccd9a9e9ea138071c3aeda76606fd41a6438ff1'],
  'icon.svg':['image/svg+xml','dc2784a2c0d850f92d5bdd69b926d15ecceb70cc']
 });

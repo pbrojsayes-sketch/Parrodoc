@@ -8,8 +8,8 @@ const PAGE_STYLES=['@page{size:letter landscape;margin:12mm}','@page{size:letter
 const cspHash=bytes=>"'sha256-"+crypto.createHash('sha256').update(bytes).digest('base64')+"'";
 const EXPECTED=Object.freeze({
  'index.html':['text/html; charset=utf-8','304cfaf5b68fe4b7852968219daf28d2db90092a88f01249d7f25c09d6569b87'],
- 'sw.js':['text/javascript; charset=utf-8','b0599e62356fb868e5834be2d14bffc47012937b6f0b19a4b738d014467f032b'],
- 'manifest.webmanifest':['application/manifest+json','002024e042ff3d28dd126c7a0613b144aa21471a1e92356531471f6fed61990a'],
+ 'sw.js':['text/javascript; charset=utf-8','163f6184df2c96db0e135dcc43a0e3a8a33af8cc9f3a245907f2c4de7091d82f'],
+ 'manifest.webmanifest':['application/manifest+json','8e98e04a56bd5842837f172fd6997ed25e6a5be4ecdbd9bd9e7ca4551ab30564'],
  'icon.svg':['image/svg+xml','490322634ebe60fbd0c20fa60124e5b339551de9920bf145321a5249eed38699']
 });
 function policy(html){
