@@ -1,12 +1,11 @@
 name: RC1 M2 R02.2c3f3 corrección de prueba CAS
 on:
-  push:
-    branches: [rc1-m2-remediacion]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
   r022c3f3:
-    if: github.ref == 'refs/heads/rc1-m2-remediacion'
+    if: github.ref == 'refs/heads/rc1-m2-remediacion' && github.sha == '6c25a9dbe607ef5b9f7c52b1c1666bb8ee892e19'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
