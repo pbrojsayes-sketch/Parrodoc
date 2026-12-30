@@ -155,18 +155,40 @@ test('R02.2c4b3 editor real: alta y retiro fotográfico vinculado, recibo y nuev
 });
 
 test('R02.2c4b3 editor real: aborto de transacción fotográfica tras put exitoso y reintento íntegro',async({page})=>{
+ page.setDefaultTimeout(8000);
  await seed(page);await enter(page);await editor(page);const row=await createRow(page),before=await inventory(page),pk=await page.evaluate(id=>photoKey(photoSet(),id),row.id);
- await page.evaluate(pk=>{
-  const original=IDBObjectStore.prototype.put;window.__success=0;
-  IDBObjectStore.prototype.put=function(v,k){const q=original.call(this,v,k);if(k===pk)q.addEventListener('success',()=>{window.__success++;lockVault()},{once:true});return q};
-  window.__restore=()=>IDBObjectStore.prototype.put=original;
- },pk);
- await page.locator('#photoFiles').setInputFiles({name:'ficticio.png',mimeType:'image/png',buffer:png});await click(page,'photoAdd');await locked(page);await expect.poll(()=>page.evaluate(()=>busy)).toBe(false);
- expect(await page.evaluate(()=>window.__success)).toBe(1);expect(await inventory(page)).toEqual(before);await page.evaluate(()=>window.__restore());
- await enter(page);await editor(page);await nav(page,'archive');await fill(page,'archiveQuery',row.person);await page.locator('#archiveList').getByRole('button',{name:'Recuperar partida',exact:true}).click();
- await page.locator('#photoFiles').setInputFiles({name:'ficticio.png',mimeType:'image/png',buffer:png});await click(page,'photoAdd');await expect(page.locator('#photoList img')).toHaveCount(1);await expect.poll(()=>page.evaluate(()=>busy)).toBe(false);
- const after=await inventory(page);onlyKeys(before,after,['@vault-v2','@photo-revision',pk,'thumb:'+pk]);expect((await decoded(page,canonical(after))).receipt.photoRevision).toBe(value(after,'@photo-revision'));
- console.log('R022C4B3_ABORT_OK real photo put success revoked, envelope/revision/photo all unchanged, successful retry');
+ await test.step('Revocar durante el éxito de put real y confirmar aborto íntegro',async()=>{
+  await page.evaluate(pk=>{
+   const original=IDBObjectStore.prototype.put;window.__success=0;
+   IDBObjectStore.prototype.put=function(v,k){const q=original.call(this,v,k);if(k===pk)q.addEventListener('success',()=>{window.__success++;lockVault()},{once:true});return q};
+   window.__restore=()=>{IDBObjectStore.prototype.put=original};
+  },pk);
+  try{
+   await page.locator('#photoFiles').setInputFiles({name:'ficticio.png',mimeType:'image/png',buffer:png});await click(page,'photoAdd');await locked(page);await expect.poll(()=>page.evaluate(()=>busy)).toBe(false);
+   expect(await page.evaluate(()=>window.__success)).toBe(1);expect(await inventory(page)).toEqual(before);
+   console.log('R022C4B3F1_ROLLBACK_OK actual photo put success observed, locked state, exact pre-transaction inventory');
+  }finally{await page.evaluate(()=>{window.__restore();delete window.__restore})}
+ });
+ await test.step('Reautenticar y recuperar explícitamente la misma partida',async()=>{
+  await enter(page);await editor(page);await nav(page,'archive');await fill(page,'archiveQuery',row.person);
+  let accepted=0;
+  const confirmLoad=async d=>{if(d.type()==='confirm'&&d.message().includes('¿Cargar esta partida?')){accepted++;await d.accept()}else await d.dismiss()};
+  page.on('dialog',confirmLoad);
+  try{await page.locator('#archiveList').getByRole('button',{name:'Recuperar partida',exact:true}).click()}finally{page.off('dialog',confirmLoad)}
+  expect(accepted).toBe(1);
+  await expect.poll(()=>page.evaluate(()=>({id:currentRecord,view:activeView,busy}))).toEqual({id:row.id,view:'sac',busy:false});
+  await expect(page.locator('#person')).toHaveValue(row.person);
+  await expect(page.locator('#photoAdd')).toBeEnabled();await expect(page.locator('#photoAdd')).toBeVisible();
+  expect(await inventory(page)).toEqual(before);
+  console.log('R022C4B3F1_RECOVER_OK confirmed actual recovery dialog, same row selected and photo action ready');
+ });
+ await test.step('Reintentar fotografía y verificar recibo y preservación del inventario',async()=>{
+  await page.locator('#photoFiles').setInputFiles({name:'ficticio.png',mimeType:'image/png',buffer:png});await click(page,'photoAdd');await expect(page.locator('#photoList img')).toHaveCount(1);await expect.poll(()=>page.evaluate(()=>busy)).toBe(false);
+  const after=await inventory(page);onlyKeys(before,after,['@vault-v2','@photo-revision',pk,'thumb:'+pk]);expect((await decoded(page,canonical(after))).receipt.photoRevision).toBe(value(after,'@photo-revision'));
+  expect(value(after,'@photo-revision')).not.toBe(value(before,'@photo-revision'));
+  const read=await page.evaluate(id=>photoRead(id),row.id);expect(read.items).toHaveLength(1);expect(read.items[0].data).toBe('data:image/png;base64,'+png.toString('base64'));
+  console.log('R022C4B3_ABORT_OK real photo put success revoked, envelope/revision/photo all unchanged, successful retry');
+ });
 });
 
 test('R02.2c4b3 editor real: competidor de configuración gana y el guardado obsoleto no lo sobrescribe',async({page})=>{
