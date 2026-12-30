@@ -1,12 +1,11 @@
 name: RC1 M2 R02.2c7 eliminación atómica controlada
 on:
-  push:
-    branches: [rc1-m2-remediacion]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
   r022c7:
-    if: github.ref == 'refs/heads/rc1-m2-remediacion'
+    if: github.ref == 'refs/heads/rc1-m2-remediacion' && github.sha == '7e95d0b15423d03f5a4002f8836030fdc9a07bad'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
