@@ -3201,7 +3201,8 @@ test('M2 P8.4.1 R02.2c1 aborto tras configurar: autenticación, conservación y 
   if(sessionStorage.getItem('p84-fault-fixture')!=='1')return;
   sessionStorage.removeItem('p84-fault-fixture');window.__p84Aborted=0;
   const original=IDBObjectStore.prototype.delete;
-  IDBObjectStore.prototype.delete=function(...args){const request=original.apply(this,args);if(this.name==='encrypted'&&args[0]==='@restore-config'){window.__p84Aborted++;this.transaction.abort()}return request};
+  // One-shot fault: the subsequent marker-suppression experiment must run in a real, unmodified transaction.
+  IDBObjectStore.prototype.delete=function(...args){const request=original.apply(this,args);if(this.name==='encrypted'&&args[0]==='@restore-config'){IDBObjectStore.prototype.delete=original;window.__p84Aborted++;this.transaction.abort()}return request};
  });
  await page.evaluate(()=>sessionStorage.setItem('p84-fault-fixture','1'));await page.reload();await expect(page.locator('#unlock')).toBeEnabled();expect(await e01Inventory(page)).toEqual(pending);
  await page.locator('#secret').fill(password);await page.locator('#unlock').click();await expect.poll(()=>page.evaluate(()=>busy)).toBe(false);
@@ -3210,7 +3211,10 @@ test('M2 P8.4.1 R02.2c1 aborto tras configurar: autenticación, conservación y 
  const afterAbort=await e01Inventory(page);expect(afterAbort.entries).toEqual(pending.entries);
  expect(Object.fromEntries(afterAbort.local)['parrodoc.institution.v1']).toBe(prepared.after);
  expect(afterAbort.local.filter(([k])=>k!=='parrodoc.institution.v1')).toEqual(pending.local.filter(([k])=>k!=='parrodoc.institution.v1'));
- await e03Marker(page,null);const suppressed=await e01Inventory(page);await page.reload();await expect(page.locator('#unlock')).toBeDisabled();await expect(page.locator('#gateStatus')).toContainText('El acceso está detenido');expect(await e01Inventory(page)).toEqual(suppressed);
+ await e03Marker(page,null);const suppressed=await e01Inventory(page);
+ expect(await page.evaluate(()=>window.__p84Aborted)).toBe(1);
+ expect(suppressed.entries).toEqual(afterAbort.entries.filter(([k])=>k!=='@restore-config'));expect(suppressed.local).toEqual(afterAbort.local);
+ await page.reload();await expect(page.locator('#unlock')).toBeDisabled();await expect(page.locator('#gateStatus')).toContainText('El acceso está detenido');expect(await e01Inventory(page)).toEqual(suppressed);
  await e03Marker(page,JSON.parse(entries['@restore-config']));expect(await e01Inventory(page)).toEqual(afterAbort);
  await page.evaluate(()=>localStorage.setItem(configId,JSON.stringify({parish:'P84 CONFIGURACION FICTICIA DIVERGENTE',logo:'',letterhead:true})));
  const divergent=await e01Inventory(page);await page.reload();await expect(page.locator('#unlock')).toBeEnabled();
