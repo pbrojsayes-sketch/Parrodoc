@@ -1,0 +1,36 @@
+'use strict';
+// Execute the reviewed inline recovery primitives, not a parallel implementation.
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),{webcrypto:crypto}=require('node:crypto');
+const script=fs.readFileSync(path.join(__dirname,'../../index.html'),'utf8').split('<script>')[1].split('</script>')[0];
+const begin=script.indexOf('function rcRecoveryShape('),end=script.indexOf('function rcRecoveryFields(',begin);
+assert(begin>=0&&end>begin);
+const enc=new TextEncoder(),b64=b=>Buffer.from(b).toString('base64'),bytes=s=>new Uint8Array(Buffer.from(s,'base64'));
+const rcAtomicExact=(o,keys)=>!!o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k));
+const rcAtomicB64=(s,n)=>typeof s==='string'&&bytes(s).length===n&&b64(bytes(s))===s;
+const rcAtomicUUID=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+const rcAtomicPurpose='parrodoc.vault.atomic-config.v1',rcAtomicEqual=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const {rcRecoveryCreate,rcRecoveryUnwrap,rcRecoveryShape,rcRecoveryVaultAAD,rcRecoveryCarry}=new Function('crypto','enc','b64','bytes','rcAtomicExact','rcAtomicB64','rcAtomicUUID','rcAtomicPurpose','rcAtomicEqual',script.slice(begin,end)+';return {rcRecoveryCreate,rcRecoveryUnwrap,rcRecoveryShape,rcRecoveryVaultAAD,rcRecoveryCarry}')(crypto,enc,b64,bytes,rcAtomicExact,rcAtomicB64,rcAtomicUUID,rcAtomicPurpose,rcAtomicEqual);
+(async()=>{
+ const password='R04 fixture strictly fictitious',salt=crypto.getRandomValues(new Uint8Array(16)),check=()=>{};
+ const {key,recovery,code}=await rcRecoveryCreate(password,salt,check);
+ assert(rcRecoveryShape(recovery));assert.equal(bytes(code).length,32);assert.equal(key.extractable,false);assert(!JSON.stringify(recovery).includes(code));
+ const base=await crypto.subtle.importKey('raw',enc.encode(password),'PBKDF2',false,['deriveKey']);
+ const passwordKey=await crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+ const header={version:2,atomicConfig:1,photoSet:crypto.randomUUID(),salt:b64(salt),revision:crypto.randomUUID(),recovery};
+ const recovered=await rcRecoveryUnwrap(header,code,check);assert.equal(recovered.extractable,false);
+ const iv=crypto.getRandomValues(new Uint8Array(12)),alg={name:'AES-GCM',iv,additionalData:rcRecoveryVaultAAD(header)};
+ const message=enc.encode('R04 test fixture only'),ct=await crypto.subtle.encrypt(alg,key,message);
+ for(const k of [passwordKey,recovered])assert.deepEqual(new Uint8Array(await crypto.subtle.decrypt(alg,k,ct)),message);
+ const wrong=b64(crypto.getRandomValues(new Uint8Array(32)));
+ await assert.rejects(rcRecoveryUnwrap(header,wrong,check));
+ await assert.rejects(rcRecoveryUnwrap({...header,salt:b64(crypto.getRandomValues(new Uint8Array(16)))},code,check));
+ await assert.rejects(rcRecoveryUnwrap({...header,recovery:{...recovery,id:crypto.randomUUID()}},code,check));
+ const omitted={...header};delete omitted.recovery;
+ await assert.rejects(crypto.subtle.decrypt({...alg,additionalData:rcRecoveryVaultAAD(omitted)},recovered,ct));
+ assert.deepEqual(rcRecoveryVaultAAD(omitted),enc.encode(JSON.stringify([rcAtomicPurpose,omitted.version,omitted.atomicConfig,omitted.photoSet,omitted.salt,omitted.revision])));
+ const changed={...omitted,revision:crypto.randomUUID()};rcRecoveryCarry(changed,header);assert.deepEqual(changed.recovery,recovery);
+ assert.throws(()=>rcRecoveryCarry({...omitted,salt:b64(crypto.getRandomValues(new Uint8Array(16)))},header));
+ assert(!rcRecoveryShape({...recovery,id:[recovery.id]}));assert(!rcRecoveryShape({...recovery,ct:recovery.ct+'='}));
+ await assert.rejects(rcRecoveryCreate(password,salt,()=>{throw Error('cancelled')}),/cancelled/);
+ console.log('R041_CRYPTO_OK password/recovery key equivalence, non-extractable imports, authenticated binding, wrong secret/tamper/cancellation denied; no production data');
+})().catch(e=>{console.error(e);process.exitCode=1});
