@@ -247,15 +247,50 @@ test('R03.2 informe activo autentica archivo, no escribe y se limpia al salir y 
  await scan(page);await page.evaluate(()=>lockVault());await locked(page);await expect(report).toHaveText('');expect(await inventory(page)).toEqual(before);
 });
 test('R03.2 JSON y PDOC avisan antes de restaurar; cancelación exacta y recuperación explícita de históricos',async({page})=>{
- await cleanSeed(page);const before=await inventory(page);let target;
+ await cleanSeed(page);const before=await inventory(page),original=await activeData(page);let target;
+ // Observe the actual Promise returned by the real click handler. The Web Locks
+ // request is asynchronous: busy may still be false BEFORE the operation starts.
+ // Do not replace confirmations or bypass storage/authentication/restore code.
+ await page.evaluate(()=>{
+  const button=$('backupRestore'),handler=button.onclick;let serial=0;
+  window.r032RestoreObservation=null;
+  button.onclick=function(...args){
+   const id=++serial,task=handler.apply(this,args);
+   if(!task||typeof task.then!=='function')throw Error('R032F1 missing real restore Promise');
+   window.r032RestoreObservation={id,task};return task;
+  };
+ });
+ let serial=0;
+ const clickRestore=async()=>{
+  await click(page,'backupRestore');
+  const observed=await page.evaluate(async()=>{
+   const observation=window.r032RestoreObservation;if(!observation)throw Error('R032F1 real restore click not observed');
+   await observation.task;
+   return {id:observation.id,busy,status:$('backupStatus').textContent,gate:$('gateStatus').textContent};
+  });
+  expect(observed.id).toBe(++serial);expect(observed.busy).toBe(false);return observed;
+ };
+ const cancelledDownloads=[],cancelDownload=d=>cancelledDownloads.push(d.suggestedFilename());page.on('download',cancelDownload);
  for(const format of ['json','pdoc']){
   target=await encodeDocuments(page,format,problematic());await verifyDoc(page,format,target.text);
   const warnings=[];const cancel=d=>{warnings.push(d.message());return d.dismiss()};page.on('dialog',cancel);
-  try{await click(page,'backupRestore');await expect.poll(()=>page.evaluate(()=>busy)).toBe(false)}finally{page.off('dialog',cancel)}
-  expect(warnings).toHaveLength(1);expect(warnings[0]).toContain('Revisión documental necesaria: 2 de 3');expect(await inventory(page)).toEqual(before);
+  let observed;
+  try{observed=await clickRestore()}finally{page.off('dialog',cancel)}
+  // A real refusal or skipped operation must fail here with its actual status,
+  // rather than silently passing because the busy flag was false too early.
+  expect(warnings,`R032F1 ${format} restore result: ${observed.status}`).toHaveLength(1);
+  expect(warnings[0]).toContain('Revisión documental necesaria: 2 de 3');
+  await expect(page.locator('#backupRestore')).toBeEnabled();
+  expect(await inventory(page)).toEqual(before);
  }
+ page.off('download',cancelDownload);expect(cancelledDownloads).toEqual([]);
  const warnings=[],handler=d=>{warnings.push(d.message());return d.type()==='prompt'?d.accept(d.message().includes('Confirma la contraseña de acceso')?password:preventivePassword):d.accept()};page.on('dialog',handler);
- try{const event=page.waitForEvent('download');await click(page,'backupRestore');await event;await locked(page)}finally{page.off('dialog',handler)}
+ try{
+  const event=page.waitForEvent('download'),[observed,download]=await Promise.all([clickRestore(),event]);
+  expect(observed.gate).toContain('Archivo restaurado y verificado');
+  expect(await readPreventive(page,await require('node:fs/promises').readFile(await download.path(),'utf8'))).toEqual(original);
+  await locked(page);
+ }finally{page.off('dialog',handler)}
  expect(warnings.filter(m=>m.includes('Revisión documental necesaria: 2 de 3'))).toHaveLength(2);
  await enter(page);await editor(page);expect(await page.evaluate(()=>structuredClone(vaultRows))).toEqual(target.rows);await expect(await scan(page)).toContainText('con observaciones: 2');
 });
