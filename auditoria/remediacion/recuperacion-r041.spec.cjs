@@ -169,7 +169,8 @@ test('R04.1 regeneración y desactivación recifran el estado, código anterior 
 });
 test('R04.1 contraseña incorrecta, cancelación o custodia no confirmada y residuo desconocido no cambian el archivo',async({page})=>{
  test.setTimeout(120000);await cleanSeed(page);const before=await inventory(page),expected=await activeData(page);
- const wrong=await recoveryUI(page,'enroll',{credential:'incorrecta'});expect(wrong.status.panel).toContain('Contraseña maestra no válida');expect(wrong.backups).toHaveLength(0);expect(await inventory(page)).toEqual(before);
+ const short=await recoveryUI(page,'enroll',{credential:'incorrecta'});expect(short.status.panel).toContain('Confirma las contraseñas de 12 a 128 caracteres');expect(short.backups).toHaveLength(0);expect(await inventory(page)).toEqual(before);
+ const wrong=await recoveryUI(page,'enroll',{credential:'R041 contraseña incorrecta ficticia 2026'});expect(wrong.status.panel).toContain('Contraseña maestra no válida');expect(wrong.backups).toHaveLength(0);expect(await inventory(page)).toEqual(before);
  const cancel=await recoveryUI(page,'enroll',{cancel:true});expect(cancel.status.panel).toContain('Operación cancelada');expect(cancel.backups).toEqual([expected]);expect(await inventory(page)).toEqual(before);
  const unconfirmed=await recoveryUI(page,'enroll',{custody:false});expect(unconfirmed.status.panel).toContain('No se confirmó la custodia');expect(unconfirmed.backups).toEqual([expected]);expect(await inventory(page)).toEqual(before);
  await page.evaluate(async()=>{const db=await photoDB();await new Promise((resolve,reject)=>{const tx=db.transaction('encrypted','readwrite');tx.objectStore('encrypted').put({fixture:true},'r041-unknown');tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error)})});

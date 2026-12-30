@@ -1,0 +1,4 @@
+# R04.1f1 — Corrección focalizada de caso de credenciales
+Base: f07ecf0c9152265ab172c537aa039e96b8d782c3, ejecución 52839666507, job 163569820166. Verificador de alcance, criptografía independiente, 68 lógica, 144 formularios, Chromium, PDF y marcador pasaron; 3/4 nuevos casos de navegador pasaron. El caso restante alcanzó correctamente el rechazo por longitud (10 caracteres) en lugar del rechazo por autenticación que esperaba. No se inició la regresión anterior.
+
+Se conserva el rechazo de longitud con aserciones de ausencia de respaldo y mutación; se agrega a la misma prueba una contraseña ficticia incorrecta de longitud admisible, conservando todas las aserciones posteriores. No cambia producción, CSP, SW, matriz, laboratorios ni otros casos. CI verifica alcance exacto y repite los 4 casos nuevos antes de la regresión de 341 casos anteriores; 557 casos únicos previstos. Sin migración, correlativos, fusión, publicación ni datos reales. Pendiente resultado remoto.
