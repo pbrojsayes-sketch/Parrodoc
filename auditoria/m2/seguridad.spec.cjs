@@ -1053,7 +1053,7 @@ test('M2 E01 inventario de almacenamiento activo: sesión, bloqueo y reapertura 
  const activeKeys=active.entries.map(([k])=>k).sort();
  expect(active.dbs).toEqual([{name:'ParroDocPhotos',version:1}]);expect(active.stores).toEqual(['encrypted']);expect(activeKeys).toEqual(fixture.keys);
  const canonical=JSON.parse(JSON.parse(active.entries.find(([k])=>k==='@vault-v2')[1]));expect(canonical.version).toBe(2);expect(typeof canonical.ciphertext).toBe('string');
- expect(active.session).toEqual([]);expect(active.cache).toEqual([{name:'parrodoc-rc1-m2-v2',paths:['/','/icon.svg','/index.html','/manifest.webmanifest']}]);
+ expect(active.session).toEqual([]);expect(active.cache).toEqual([{name:'parrodoc-shell-v3::'+encodeURIComponent('http://127.0.0.1:8765/')+'::r053a',paths:['/','/icon.svg','/index.html','/manifest.webmanifest']}]);
  const local=Object.fromEntries(active.local);
  const allowed=['parrodoc.institution.v1','parrodoc.security.idleMinutes','parrodoc.lock-signal.v1','parrodoc.lastBackup'];
  expect(active.local.every(([key])=>allowed.includes(key))).toBe(true);
@@ -3752,7 +3752,7 @@ test('M2 P9.4.3 CSP cabecera: frame-ancestors impide inclusión externa y permit
 
 
 // P9.5 — header over exact reviewed R05.2 response bytes in a fresh synthetic browser context.
-const {createP95Lab,PAGE_STYLES:p95PageStyles}=require('../remediacion/compatibilidad-csp-r052.cjs');
+const {createP95Lab,PAGE_STYLES:p95PageStyles}=require('../remediacion/historico-r052.cjs');
 const {canonicalPageSize}=require('../remediacion/page-size-r01.cjs');
 async function p95Start(page,lab){
  await p94Inspect(page);const response=await page.goto(lab.origin+'/');
@@ -3842,7 +3842,7 @@ for(const mode of ['static-hashes','page-hashes'])test('M2 P9.5.2 '+mode+': índ
 });
 
 // P10.4 R02.1 — differential SW characterization of reviewed R05.2 candidate, no real data.
-const {createP104Lab}=require('../remediacion/diagnostico-sw-r052.cjs');
+const {createP104Lab}=require('../remediacion/diagnostico-sw-historico-r052.cjs');
 async function p104Ready(page,lab){
  await page.evaluate(()=>navigator.serviceWorker.ready);
  await expect.poll(()=>page.evaluate(()=>!!navigator.serviceWorker.controller),{timeout:15000}).toBe(true);

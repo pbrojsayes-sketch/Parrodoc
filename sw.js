@@ -1,1 +1,62 @@
-const CACHE='parrodoc-rc1-m2-v2',ASSETS=['./','./index.html','./manifest.webmanifest','./icon.svg'];self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('parrodoc-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||!e.request.url.startsWith(self.registration.scope))return;if(e.request.mode==='navigate'){e.respondWith(fetch(e.request).then(r=>r.ok?r:caches.match('./index.html')).catch(()=>caches.match('./index.html')));return}if(ASSETS.some(p=>new URL(p,self.registration.scope).href===e.request.url))e.respondWith(caches.open(CACHE).then(c=>c.match(e.request)).then(r=>r||fetch(e.request)))})
+'use strict';
+// Each release has its own immutable cache and exact static bytes. No skipWaiting:
+// the browser activates an update only after clients of the previous worker close.
+const RELEASE='r053a';
+const PREFIX='parrodoc-shell-v3::'+encodeURIComponent(self.registration.scope)+'::';
+const CACHE=PREFIX+RELEASE;
+const ASSETS=Object.freeze({
+ './':['304cfaf5b68fe4b7852968219daf28d2db90092a88f01249d7f25c09d6569b87','text/html'],
+ './index.html':['304cfaf5b68fe4b7852968219daf28d2db90092a88f01249d7f25c09d6569b87','text/html'],
+ './manifest.webmanifest':['002024e042ff3d28dd126c7a0613b144aa21471a1e92356531471f6fed61990a','application/manifest+json'],
+ './icon.svg':['490322634ebe60fbd0c20fa60124e5b339551de9920bf145321a5249eed38699','image/svg+xml']
+});
+const urls=new Map(Object.entries(ASSETS).map(([path,pin])=>[new URL(path,self.registration.scope).href,pin]));
+async function digest(response){return [...new Uint8Array(await crypto.subtle.digest('SHA-256',await response.clone().arrayBuffer()))].map(n=>n.toString(16).padStart(2,'0')).join('')}
+async function verified(response,url,pin){
+ return !!response&&response.status===200&&response.url===url&&response.headers.get('content-type')?.split(';')[0].trim().toLowerCase()===pin[1]&&await digest(response)===pin[0];
+}
+async function verifyCache(cache){
+ const keys=await cache.keys();if(keys.length!==urls.size||keys.some(r=>!urls.has(r.url)))throw Error('Invalid shell inventory');
+ for(const [url,pin] of urls)if(!await verified(await cache.match(url),url,pin))throw Error('Invalid shell bytes');
+}
+self.addEventListener('install',event=>event.waitUntil((async()=>{
+ // All network responses must verify before creating any new cache.
+ // If a cache with the same identity already exists, never mutate it.
+ if(await caches.has(CACHE)){await verifyCache(await caches.open(CACHE));return}
+ const staged=[];
+ for(const [url,pin] of urls){
+  const response=await fetch(url,{cache:'no-store',credentials:'same-origin',redirect:'error'});
+  if(!await verified(response,url,pin))throw Error('Unverified release resource');
+  staged.push([url,response]);
+ }
+ let created=false;
+ try{
+  if(await caches.has(CACHE)){await verifyCache(await caches.open(CACHE));return}
+  const cache=await caches.open(CACHE);created=true;
+  for(const [url,response] of staged)await cache.put(url,response);
+  await verifyCache(cache);
+ }catch(error){if(created)await caches.delete(CACHE);throw error}
+})()));
+self.addEventListener('activate',event=>event.waitUntil((async()=>{
+ if(!await caches.has(CACHE))throw Error('Missing release cache');
+ await verifyCache(await caches.open(CACHE));
+ // Never delete the ambiguous old legacy cache or other installations' caches.
+ for(const key of await caches.keys())if(key.startsWith(PREFIX)&&key!==CACHE)await caches.delete(key);
+ await self.clients.claim();
+})()));
+self.addEventListener('message',event=>{
+ if(event.data==='PARRODOC_SHELL_VERSION'&&event.ports.length===1)event.ports[0].postMessage({build:RELEASE,scope:self.registration.scope});
+});
+self.addEventListener('fetch',event=>{
+ const req=event.request;if(req.method!=='GET'||!urls.has(req.url))return;
+ // Exact release cache only. Do not combine a live response with an older controller.
+ event.respondWith((async()=>{
+  try{
+   if(await caches.has(CACHE)){
+    const item=await (await caches.open(CACHE)).match(req.url);
+    if(await verified(item,req.url,urls.get(req.url)))return item;
+   }
+  }catch{}
+  return new Response('Recursos de ParroDoc no verificados. Cierra la aplicación y vuelve a comprobar la instalación.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
+ })());
+});
