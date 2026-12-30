@@ -88,6 +88,10 @@ test('R05.3 entrega verificada real: cabeceras restrictivas, contenido literal y
   await page.addInitScript(()=>{globalThis.r053Violations=[];document.addEventListener('securitypolicyviolation',e=>r053Violations.push(e.effectiveDirective))});
   const response=await page.goto(lab.base);expect(response.headers()['content-security-policy']).toBe(DOC_POLICY);expect(response.headers()['x-frame-options']).toBe('DENY');
   await ready(page,'r053a');const fixture=await seed(page);
+  // This test prints the literal transcription, not a generated name field.
+  fixture.row.act='R053 TRANSCRIPCIÓN FICTICIA: '+person+'.';
+  Object.assign(fixture.cfg,{diocese:'R053 DIÓCESIS FICTICIA',locality:'R053 LOCALIDAD FICTICIA',contact:'R053 CONTACTO FICTICIO'});
+  await page.evaluate(async ({row,cfg})=>{localStorage.setItem(configId,JSON.stringify(cfg));reloadInstitution();await persistRows([row])},fixture);
   expect(await page.evaluate(()=>({handler:$('issuePrint').getAttribute('onclick'),css:document.getElementById('letterhead').getAttribute('style'),sheet:!!document.querySelector('style').sheet}))).toEqual({handler:null,css:null,sheet:true});
   await page.locator('#nav button[data-view="archive"]').click();
   let confirmation=null;
@@ -96,7 +100,7 @@ test('R05.3 entrega verificada real: cabeceras restrictivas, contenido literal y
   expect(confirmation).toEqual({type:'confirm',message:'¿Cargar esta partida? Se reemplazarán los campos actuales.'});
   await expect(page.locator('#person')).toHaveValue(person);
   await expect(page.locator('#photoList img')).toHaveCount(1);
-  await page.locator('#date').fill('2026-01-01');await page.locator('#preview').click();await expect(page.locator('#paper')).toContainText(person);await expect(page.locator('#paper img')).toHaveCount(1);
+  await page.locator('#date').fill('2026-01-01');await page.locator('#preview').click();await expect(page.locator('#paper')).toContainText(person);await expect(page.locator('#paper')).toContainText(fixture.row.act);await expect(page.locator('#paper img')).toHaveCount(1);
   await expect.poll(()=>page.locator('#paper img').evaluate(x=>x.naturalWidth)).toBe(3);
   // Calibrated inert injection probes only, after ordinary operation was checked.
   const before=await page.evaluate(()=>r053Violations.slice());expect(before).not.toContain('script-src-elem');expect(before).not.toContain('style-src-attr');
