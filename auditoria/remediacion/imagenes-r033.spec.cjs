@@ -147,3 +147,99 @@ test('R03.3 bloqueo durante decodificación del logotipo: no publica resultado t
  await upload(page,png);await expect.poll(()=>page.evaluate(()=>window.r033Paused)).toBe(true);
  await page.evaluate(()=>lockVault());await locked(page);await page.evaluate(()=>window.r033Resume());await expect(page.locator('#logoPreview')).not.toHaveAttribute('src',good);expect(await inventory(page)).toEqual(before);
 });
+
+
+// R03.4 — Combined controls; all previous R03.3 assertions remain unchanged.
+async function mixedPortable(page,format,variant='valid'){
+ return page.evaluate(async({format,variant,h,bad,p})=>{
+  const d=await rcAtomicBackupData(await rcAtomicBackupSnapshot());
+  // Preserve a document with a current semantic observation, plus the
+  // authentic historical snapshots and their original graphic references.
+  d.rows.push({...h,person:''});
+  d.config.logo=bad;
+  const ph=d.photos[0],original=ph.items[0];
+  ph.items=Array.from({length:variant==='overflow'?13:12},(_,i)=>{
+   const c=document.createElement('canvas');c.width=5+i;c.height=4;
+   const ctx=c.getContext('2d');ctx.fillStyle='rgb('+i+',65,140)';ctx.fillRect(0,0,c.width,c.height);
+   return {...original,id:'r034-photo-'+i,data:c.toDataURL(['image/png','image/jpeg','image/webp'][i%3])};
+  });
+  if(variant==='invalid')ph.items[11].data=bad;
+  const encoded=await rcAtomicEncodePortable(d,p,format,()=>{});
+  return {text:format==='json'?encoded:await encoded.text(),rows:d.rows,config:d.config,photos:d.photos};
+ },{format,variant,h:historical(),bad,p:backupPassword});
+}
+async function observeR034Restore(page){
+ await page.evaluate(()=>{
+  const b=$('backupRestore'),h=b.onclick;let seq=0;
+  b.onclick=function(...args){const task=h.apply(this,args);if(!task||typeof task.then!=='function')throw Error('Real restore task missing');
+   window.r034RestoreObservation={id:++seq,task};return task};
+ });
+ let seq=0;
+ return async()=>{
+  await click(page,'backupRestore');
+  const result=await page.evaluate(async()=>{const o=window.r034RestoreObservation;if(!o)throw Error('Restore not observed');await o.task;
+   return {id:o.id,busy,status:$('backupStatus').textContent,gate:$('gateStatus').textContent}});
+  expect(result.id).toBe(++seq);expect(result.busy).toBe(false);return result;
+ };
+}
+test('R03.4 conjunto documental, gráfico y fotográfico: 12 originales, avisos acumulados y recuperación exacta',async({page})=>{
+ test.setTimeout(120000);
+ await cleanSeed(page);const before=await inventory(page),original=await activeData(page),restore=await observeR034Restore(page);
+ const accepts=[],cancelledDownload=[],track=d=>cancelledDownload.push(d.suggestedFilename());page.on('download',track);
+ let target;
+ for(const format of ['json','pdoc']){
+  target=await mixedPortable(page,format);
+  expect(target.photos[0].items).toHaveLength(12);
+  expect(target.photos[0].items.slice(0,3).map(x=>x.data.split(';')[0])).toEqual(['data:image/png','data:image/jpeg','data:image/webp']);
+  await verify(page,format,target.text);
+  await expect(page.locator('#backupStatus')).toContainText('Revisión documental necesaria:');
+  const warnings=[],cancel=d=>{warnings.push(d.message());return d.dismiss()};page.on('dialog',cancel);
+  try{await restore()}finally{page.off('dialog',cancel)}
+  expect(warnings).toHaveLength(1);
+  expect(warnings[0]).toContain('¿Aceptas conservarlos tal como están?');
+  expect(warnings[0]).toContain('¿Aceptas conservar estas referencias originales?');
+  await expect(page.locator('#backupRestore')).toBeEnabled();expect(await inventory(page)).toEqual(before);
+ }
+ page.off('download',track);expect(cancelledDownload).toEqual([]);
+ const handler=d=>{accepts.push(d.message());return d.type()==='prompt'?d.accept(d.message().includes('Confirma la contraseña de acceso')?password:preventivePassword):d.accept()};page.on('dialog',handler);
+ try{
+  const event=page.waitForEvent('download'),[out,dl]=await Promise.all([restore(),event]);
+  expect(out.gate).toContain('Archivo restaurado y verificado');await locked(page);
+  const txt=await require('node:fs/promises').readFile(await dl.path(),'utf8');
+  const preventive=await page.evaluate(async({txt,p})=>{const d=await blockRead(new Blob([txt]),p);return {rows:d.rows,config:d.config,photos:d.photos}},{txt,p:preventivePassword});
+  expect(preventive).toEqual(original);
+ }finally{page.off('dialog',handler)}
+ expect(accepts.filter(x=>x.includes('¿Aceptas conservarlos tal como están?')&&x.includes('¿Aceptas conservar estas referencias originales?'))).toHaveLength(2);
+ await enter(page);await editor(page);expect(await activeData(page)).toEqual({rows:target.rows,config:target.config,photos:target.photos});
+ const id=target.photos[0].recordId,mini=await page.evaluate(id=>miniRead(id),id);
+ expect(mini.count).toBe(12);expect(mini.items[0].data).toBe(target.photos[0].items[0].data);
+ await nav(page,'settings');await expect(page.locator('#logoPreview')).toBeHidden();
+ const report=await page.evaluate(()=>{const r=vaultRows.find(x=>x.id==='r033-hist'),i=r.expeditions[0];return {document:rcDocReview(vaultRows).review,invalid:issueNode(i.tree[0]).textContent,valid:issueNode(i.tree[1]).getAttribute('src')}});
+ expect(report.document).toBeGreaterThan(0);expect(report.invalid).toBe('[Logotipo no compatible: original conservado]');expect(report.valid).toBe(good);
+ await page.evaluate(()=>lockVault());await locked(page);
+});
+test('R03.4 foto dañada o exceso de 12: JSON y PDOC no restaurables aunque los avisos documentales sean aceptables',async({page})=>{
+ test.setTimeout(120000);
+ await cleanSeed(page);const before=await inventory(page);
+ await nav(page,'settings');await page.locator('#backupPanel summary').click();
+ await page.evaluate(()=>{const b=$('backupVerify'),h=b.onclick;let serial=0;b.onclick=function(...args){
+  const task=h.apply(this,args);if(!task||typeof task.then!=='function')throw Error('Real verification task missing');
+  window.r034VerifyObservation={id:++serial,task};return task}});
+ let serial=0;
+ const verifyTarget=async(format,target)=>{
+  await page.locator('#backupFile').setInputFiles({name:'r034-ficticio.'+format,mimeType:'application/octet-stream',buffer:Buffer.from(target.text)});
+  await fill(page,'restorePass',backupPassword);await click(page,'backupVerify');
+  const out=await page.evaluate(async()=>{const o=window.r034VerifyObservation;if(!o)throw Error('Verification not observed');await o.task;return {id:o.id,busy,valid:!!verified,status:$('backupStatus').textContent}});
+  expect(out.id).toBe(++serial);expect(out.busy).toBe(false);return out;
+ };
+ for(const format of ['json','pdoc']){
+  const ok=await verifyTarget(format,await mixedPortable(page,format));
+  expect(ok.valid).toBe(true);await expect(page.locator('#backupRestore')).toBeEnabled();expect(await inventory(page)).toEqual(before);
+  for(const variant of ['invalid','overflow']){
+   const result=await verifyTarget(format,await mixedPortable(page,format,variant));
+   expect(result.valid).toBe(false);expect(result.status).not.toContain('Respaldo válido criptográficamente');
+   if(variant==='invalid')expect(result.status).toContain('Fotografía inválida o no compatible');
+   await expect(page.locator('#backupRestore')).toBeDisabled();expect(await inventory(page)).toEqual(before);
+  }
+ }
+});
