@@ -1385,12 +1385,15 @@ for(const kind of ['restore-config-v2','delete-archive-v2'])test('M2 R02.2c3 anc
  const prepared=await page.evaluate(async kind=>{
   const source=await storageGet(),o=JSON.parse(source),rows=archiveRead(),before=localStorage.getItem(configId);
   const after=JSON.stringify({...backupConfig(),parish:'R022C3 DESTINO FICTICIO'});
+  // Exercise the final issue-validation wrapper: it must forward the pending domain without weakening validation.
+  const invalidRows=structuredClone(rows);invalidRows[0].expeditions='R022C3 INVALIDO FICTICIO';const invalidRejected=[];
+  for(const mode of [null,kind]){const invalid=await seal(invalidRows,vaultKey,bytes(o.salt),o.photoSet,mode);try{await unseal(invalid,vaultKey,mode);invalidRejected.push(false)}catch(e){invalidRejected.push(e.message==='Expediciones inválidas')}}
   if(kind==='restore-config-v2'){rows[0].person='R022C3 REGISTRO DESTINO FICTICIO';const next=await seal(rows,vaultKey,bytes(o.salt),o.photoSet);await storagePut(next,source,await rcPhotoRevision(),{before,after})}
   else await m2DeleteLocal(await rcSnapshot());
-  const snap=await rcPendingRestore();return {source,raw:snap.raw,marker:snap.marker,rows,before,after};
+  const snap=await rcPendingRestore();return {source,raw:snap.raw,marker:snap.marker,rows,before,after,invalidRejected};
  },kind);
  const exact=await e01Inventory(page);
- expect(JSON.parse(prepared.raw).pending.kind).toBe(kind);expect(prepared.raw).not.toBe(prepared.source);
+ expect(prepared.invalidRejected).toEqual([true,true]);expect(JSON.parse(prepared.raw).pending.kind).toBe(kind);expect(prepared.raw).not.toBe(prepared.source);
  expect(await r022c3PendingSource(page,password,kind)).toEqual({source:prepared.source,pending:kind,targetMatchesSource:kind==='delete-archive-v2'});
  // Change only the disposable origin's explicitly injected operational state.
  const set=async(raw,marker)=>page.evaluate(async({raw,marker})=>{const db=await photoDB();await new Promise((resolve,reject)=>{const tx=db.transaction('encrypted','readwrite'),store=tx.objectStore('encrypted');store.put(raw,storageKey);if(marker===null)store.delete('@restore-config');else store.put(marker,'@restore-config');tx.oncomplete=resolve;tx.onabort=reject})},{raw,marker});
@@ -3744,8 +3747,8 @@ test('M2 P9.4.3 CSP cabecera: frame-ancestors impide inclusión externa y permit
 });
 
 
-// P9.5 — header over exact reviewed R02.2c3 response bytes in a fresh synthetic browser context.
-const {createP95Lab,PAGE_STYLES:p95PageStyles}=require('../remediacion/compatibilidad-csp-r022c3.cjs');
+// P9.5 — header over exact reviewed R02.2c3f1 response bytes in a fresh synthetic browser context.
+const {createP95Lab,PAGE_STYLES:p95PageStyles}=require('../remediacion/compatibilidad-csp-r022c3f1.cjs');
 const {canonicalPageSize}=require('../remediacion/page-size-r01.cjs');
 async function p95Start(page,lab){
  await p94Inspect(page);const response=await page.goto(lab.origin+'/');
@@ -3834,8 +3837,8 @@ for(const mode of ['static-hashes','page-hashes'])test('M2 P9.5.2 '+mode+': índ
  }finally{page.off('dialog',auth);await lab.close()}
 });
 
-// P10.4 R02.1 — differential SW characterization of reviewed R02.2c3 candidate, no real data.
-const {createP104Lab}=require('../remediacion/diagnostico-sw-r022c3.cjs');
+// P10.4 R02.1 — differential SW characterization of reviewed R02.2c3f1 candidate, no real data.
+const {createP104Lab}=require('../remediacion/diagnostico-sw-r022c3f1.cjs');
 async function p104Ready(page,lab){
  await page.evaluate(()=>navigator.serviceWorker.ready);
  await expect.poll(()=>page.evaluate(()=>!!navigator.serviceWorker.controller),{timeout:15000}).toBe(true);
@@ -4007,7 +4010,7 @@ test('M2 P10.5 R02.1: bloqueo y reapertura con transporte interrumpido, escritur
   expect(await page.evaluate(async url=>await (await fetch(url,{cache:'no-store',credentials:'omit'})).text(),probe)).toBe('P104 probe GET');
   expect(counts().map((n,i)=>n-before[i])).toEqual([1,0,1,0]);
   const worker=context.serviceWorkers().find(w=>w.url()===lab.base+'sw.js');
-  expect(worker,'active reviewed R02.2c3 Service Worker for positive control').toBeTruthy();
+  expect(worker,'active reviewed R02.2c3f1 Service Worker for positive control').toBeTruthy();
   expect(await worker.evaluate(async url=>await (await fetch(url,{cache:'no-store',credentials:'omit'})).text(),probe)).toBe('P104 probe GET');
   expect(counts().map((n,i)=>n-before[i])).toEqual([1,1,1,1]);
   expect(lab.requests.slice(serverStart).filter(r=>r.path==='/p104/probe')).toEqual([
