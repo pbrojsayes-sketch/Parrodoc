@@ -1053,7 +1053,7 @@ test('M2 E01 inventario de almacenamiento activo: sesión, bloqueo y reapertura 
  const activeKeys=active.entries.map(([k])=>k).sort();
  expect(active.dbs).toEqual([{name:'ParroDocPhotos',version:1}]);expect(active.stores).toEqual(['encrypted']);expect(activeKeys).toEqual(fixture.keys);
  const canonical=JSON.parse(JSON.parse(active.entries.find(([k])=>k==='@vault-v2')[1]));expect(canonical.version).toBe(2);expect(typeof canonical.ciphertext).toBe('string');
- expect(active.session).toEqual([]);expect(active.cache).toEqual([{name:'parrodoc-shell-v3::'+encodeURIComponent('http://127.0.0.1:8765/')+'::r053a',paths:['/','/icon.svg','/index.html','/manifest.webmanifest']}]);
+ expect(active.session).toEqual([]);expect(active.cache).toEqual([{name:'parrodoc-shell-v3::'+encodeURIComponent('http://127.0.0.1:8765/')+'::r062a',paths:['/','/icon.svg','/index.html','/manifest.webmanifest']}]);
  const local=Object.fromEntries(active.local);
  const allowed=['parrodoc.institution.v1','parrodoc.security.idleMinutes','parrodoc.lock-signal.v1','parrodoc.lastBackup'];
  expect(active.local.every(([key])=>allowed.includes(key))).toBe(true);
