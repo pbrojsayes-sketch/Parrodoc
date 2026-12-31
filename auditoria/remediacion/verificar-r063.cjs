@@ -1,0 +1,14 @@
+'use strict';
+const assert=require('node:assert/strict'),path=require('node:path'),{execFileSync}=require('node:child_process');
+const root=path.resolve(__dirname,'../..'),raw=args=>execFileSync('git',args,{cwd:root,maxBuffer:32*1024*1024}),git=args=>raw(args).toString('utf8').trim();
+const parent='d581a3ef288b9a121491c483fa6659dbbdd15e6b';assert.equal(git(['rev-parse','HEAD^']),parent);assert.equal(git(['rev-parse',parent+'^{tree}']),'393e2c3474aa2841278481c5bfc8f86c1dd98afe');
+const tree=ref=>new Map(git(['ls-tree','-r','--full-tree',ref]).split('\n').map(l=>{const [meta,p]=l.split('\t');return [p,meta]}));
+const before=tree(parent),after=tree('HEAD'),added=new Map([["entrega/f19/ParroDoc-F19.ps1","98e7e16888ea1958f66c32854aa37116f29fd61d"],["entrega/f19/FOTO_FICTICIA.png","fa0b5506163e497b08e3917090db8f2ae1e950b3"],["entrega/f19/ABRIR_SIN_SERVIDOR.cmd","523b0a4d56afc6a1725c9f0211726df2e5562a20"],["entrega/f19/LEEME_F19.txt","1be8bf57aef524be103fc5d433b3a6c97f73bed7"],["entrega/f19/preparar-f19-r063.cjs","95d44648e78afadb52e7fb6a2f118bde6ae7af19"],["entrega/f19/INICIAR_F19.cmd","04bc0759b392ef3f756dcec2f4d56dd0e009d6ab"],["entrega/f19/RESULTADO_F19.txt","d3bea3587f5ff85afd18750effc260ee758b3917"],["entrega/f19/probar-f19-windows.ps1","322fc4ca77c28522faabcc3fd7ed8056bed86dba"],[".github/workflows/rc1-m2-remediacion-r063.yml","1c1c094e250cc0a91c2b238928813221d47457b4"],["auditoria/remediacion/R06-3-kit-F19.md","1a4919d21070293850e7cb1e3c45a5307b14f9eb"],["auditoria/remediacion/verificar-r063.cjs",null]]),changed='.github/workflows/rc1-m2-remediacion-r062.yml';
+for(const [p,m] of before){assert(after.has(p),p);assert.equal(after.get(p),p===changed?m.replace(/[0-9a-f]{40}$/, '4b31daa86a6cf1405e3ca73d6c0def4f5405bc32'):m,p)}
+for(const [p,m] of after){if(!before.has(p)){assert(added.has(p),p);if(added.get(p))assert.equal(m,'100644 blob '+added.get(p),p)}assert.equal(git(['hash-object','--no-filters','--',p]),m.split(' ').at(-1),p)}
+for(const p of added.keys())assert(!before.has(p)&&after.has(p));assert.equal(after.size,before.size+added.size);
+const read=(r,p)=>raw(['show',r+':'+p]).toString();
+assert.equal(read('HEAD',changed),read(parent,changed).replace('  push:\n    branches: [rc1-m2-remediacion]','  workflow_dispatch:'));
+for(const [p,h] of Object.entries({'index.html':'18e7cccaf9a0fbd58238e7b83969d5b23e3cb072','sw.js':'0a6187af301f80f11f522e824b9eac9f789f605d','manifest.webmanifest':'1ccd9a9e9ea138071c3aeda76606fd41a6438ff1','icon.svg':'dc2784a2c0d850f92d5bdd69b926d15ecceb70cc','auditoria/m2/matriz-250.md':'5f6769f06c6f4b946a8fe896a18888fd66a822d0'}))assert.equal(git(['rev-parse','HEAD:'+p]),h);
+assert.equal(git(['rev-parse','c22bebe5f57dd716e31cfc1e964ee11e71a47faf:index.html']),'9dcab42825ad59fa7fa519b482cb986fb1cffd48');
+console.log('R063_SCOPE_OK '+(before.size-1)+' prior paths exact; kit only; candidate, matrix and tests unchanged; no promotion');

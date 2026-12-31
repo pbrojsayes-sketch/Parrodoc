@@ -1,0 +1,38 @@
+name: RC1 M2 R06.3 kit aislado Windows F19
+on:
+  push:
+    branches: [rc1-m2-remediacion]
+permissions:
+  contents: read
+jobs:
+  r063:
+    if: github.ref == 'refs/heads/rc1-m2-remediacion'
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - name: Preserve exact checkout bytes in ephemeral Windows runner
+        shell: pwsh
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22.24.0'
+          package-manager-cache: false
+      - name: Verify only approved packaging additions and identical reviewed app
+        shell: pwsh
+        run: node auditoria/remediacion/verificar-r063.cjs
+      - name: Assemble exactly eleven files from committed bytes
+        shell: pwsh
+        run: node entrega/f19/preparar-f19-r063.cjs "${{ runner.temp }}/parrodoc-f19-kit"
+      - name: Verify native Windows PowerShell server and delivery contract
+        shell: powershell
+        run: |
+          & entrega/f19/probar-f19-windows.ps1 -Kit "${{ runner.temp }}/parrodoc-f19-kit"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Recheck preservation even on failure
+        if: always()
+        shell: pwsh
+        run: node auditoria/remediacion/verificar-r063.cjs

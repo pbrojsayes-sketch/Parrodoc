@@ -1,0 +1,12 @@
+F19 — Resultado de ensayo físico (candidato r062a)
+Fecha:
+Windows (versión):
+Chrome (versión indicada en la consola):
+A. Creación segura; una partida, una fotografía, una revisión: PASS / FAIL / NO REALIZADO
+B. Alta de recuperación, custodia, cancelación y renovación: PASS / FAIL / NO REALIZADO
+C. Rechazo antiguo/incorrecto, recuperación válida offline, contraseña nueva, contenido preservado: PASS / FAIL / NO REALIZADO
+D. Cierre, reapertura offline sin servidor, bloqueo y contenido intacto: PASS / FAIL / NO REALIZADO
+Otra pestaña (si se usó):
+Primer error y paso exacto (sin datos/secretos):
+Observaciones:
+NO pegar contraseñas, claves, fotos de diálogos de recuperación ni respaldos.
