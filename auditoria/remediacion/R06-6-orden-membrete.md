@@ -1,0 +1,3 @@
+# R06.6 — Orden del membrete
+
+Tras la verificación verde de R06.5, el usuario solicita escribir la diócesis a continuación del nombre parroquial, no al final de la localidad. El encabezado de las constancias nuevas e informes queda «Parroquia [nombre], [diócesis]» y en otra línea la localidad. Mantiene el nombre registrado literalmente, tamaños 14/11/10 pt, centrado, columna del logo y resto de formatos. Si no se configura diócesis o localidad, omite la puntuación/línea correspondiente. No se alteran datos, validaciones ni documentos ya expedidos. Prueba focalizada de texto/estructura (fragmento real del generador) con y sin campos opcionales; no se repite la auditoría general. Se renuevan shell y entrega verificada. Sin fusión, migración, publicación ni datos reales.
