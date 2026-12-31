@@ -1,0 +1,12 @@
+'use strict';
+const assert=require('node:assert/strict'),path=require('node:path'),{execFileSync}=require('node:child_process');
+const root=path.resolve(__dirname,'../..'),git=args=>execFileSync('git',args,{cwd:root,maxBuffer:32*1024*1024}).toString('utf8').trim();
+const parent='8d686eb7cbba710bed9c1fb242b3b8546f642f07';
+assert.equal(git(['rev-parse','HEAD^']),parent);
+const allowed=['index.html','sw.js','entrega/servidor-r065.cjs','auditoria/remediacion/probar-r065.cjs','auditoria/remediacion/verificar-r065.cjs','auditoria/remediacion/R06-5-membrete.md','.github/workflows/rc1-m2-remediacion-r064.yml','.github/workflows/rc1-m2-remediacion-r065.yml'];
+assert.deepEqual(git(['diff','--name-only',parent,'HEAD']).split('\n').sort(),allowed.sort());
+for(const name of allowed)assert.equal(git(['hash-object','--no-filters','--',name]),git(['rev-parse','HEAD:'+name]));
+const old=git(['show',parent+':.github/workflows/rc1-m2-remediacion-r064.yml']);assert.equal(git(['show','HEAD:.github/workflows/rc1-m2-remediacion-r064.yml']),old.replace('  push:\n    branches: [rc1-m2-remediacion]','  workflow_dispatch:'));
+require('../../entrega/servidor-r065.cjs').verifiedResources();
+const html=git(['show','HEAD:index.html']);assert.ok(html.includes("const configKeys=['parish','place','priest','diocese','contact','locality']"));assert.ok(!html.includes("v('place')"));assert.ok(!html.includes('<label>Ubicación</label>'));assert.ok(html.includes('<input hidden id="place"'));assert.equal(html.match(/'parish','place','priest'/g).length,1);
+console.log('R065_SCOPE_OK: presentación y validación institucional sin cambiar el esquema histórico; entrega verificada.');

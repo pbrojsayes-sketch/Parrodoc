@@ -1,0 +1,32 @@
+name: RC1 M2 R06.5 configuración y membrete
+on:
+  push:
+    branches: [rc1-m2-remediacion]
+permissions:
+  contents: read
+jobs:
+  r065:
+    if: github.ref == 'refs/heads/rc1-m2-remediacion'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22.24.0'
+          package-manager-cache: false
+      - name: Verify exact changes and verified offline delivery
+        run: node auditoria/remediacion/verificar-r065.cjs
+      - name: Verify committed test dependencies and install Chromium
+        run: |
+          node auditoria/remediacion/verificar-lock.cjs
+          npm --prefix auditoria ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org/
+          ./auditoria/node_modules/.bin/playwright install --with-deps chromium
+      - name: Focused institution without duplicate location and centered letterhead
+        run: node auditoria/remediacion/probar-r065.cjs
+      - name: Recheck exact scope even on failure
+        if: always()
+        run: node auditoria/remediacion/verificar-r065.cjs
