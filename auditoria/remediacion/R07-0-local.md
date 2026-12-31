@@ -1,0 +1,7 @@
+# Preparación ParroDoc 1.0 Autónoma local
+
+El usuario aprobó funcionalmente R06.7 y autorizó preparar una versión de uso parroquial local; no autoriza fusión, publicación, migración ni correlativos automáticos. Se preserva la candidatura anterior y se cambia sólo la rama de remediación. Se actualizan los textos visibles de ensayo a local y se evita iniciar el formato legado: un origen limpio sólo ofrece la creación atómica.
+
+Al revisar la entrega se identificó que el editor atómico todavía bloqueaba expedición definitiva y no autorizaba persistir reimpresiones. Para ofrecer la finalidad de ParroDoc se implementan deltas estrictos de una sola adición, reautenticación y consumo de concesión vinculada a la copia exacta, verificación antes y después del guardado atómico existente, sin alterar el resto del historial, registros, configuración o fotos. Las expediciones conservan el documento generado, fecha, versión y datos institucionales; las solicitudes de reimpresión conservan la copia histórica. No se genera correlativo. Se exige guardar la configuración institucional antes de expedir. El navegador no confirma impresión física.
+
+La validación es focalizada: alta segura sin formato legado, expedición autorizada/rechazada/cancelada, reimpresión e integridad de reapertura offline. Los ensayos anteriores permanecen como evidencia de sus respectivas versiones. Falta la comprobación del arranque/reapertura física en Windows y una copia externa verificada antes de introducir información real. No se autoriza migrar datos del perfil F19.

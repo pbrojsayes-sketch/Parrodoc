@@ -1,0 +1,10 @@
+'use strict';
+const assert=require('node:assert/strict'),path=require('node:path'),{execFileSync}=require('node:child_process');
+const root=path.resolve(__dirname,'../..'),git=args=>execFileSync('git',args,{cwd:root,maxBuffer:32*1024*1024}).toString('utf8').trim();
+const parent='cf07a822e805d7203348becfb121200d34a87b82';
+assert.equal(git(['rev-parse','HEAD^']),parent);
+const allowed=['index.html','sw.js','entrega/servidor-1.0.cjs','auditoria/remediacion/probar-r070.cjs','auditoria/remediacion/verificar-r070.cjs','auditoria/remediacion/R07-0-local.md','.github/workflows/rc1-m2-remediacion-r067.yml','.github/workflows/rc1-m2-remediacion-r070.yml'];
+assert.deepEqual(git(['diff','--name-only',parent,'HEAD']).split('\n').sort(),allowed.sort());
+for(const name of allowed)assert.equal(git(['hash-object','--no-filters','--',name]),git(['rev-parse','HEAD:'+name]));
+const old=git(['show',parent+':.github/workflows/rc1-m2-remediacion-r067.yml']);assert.equal(git(['show','HEAD:.github/workflows/rc1-m2-remediacion-r067.yml']),old.replace('  push:\n    branches: [rc1-m2-remediacion]','  workflow_dispatch:'));
+require('../../entrega/servidor-1.0.cjs').verifiedResources();console.log('R070_SCOPE_OK: cierre local; sin fusiones, publicación, migración ni correlativos.');
