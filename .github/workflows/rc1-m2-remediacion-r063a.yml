@@ -1,0 +1,32 @@
+name: RC1 M2 R06.3a kit F19 Node oficial
+on:
+  push:
+    branches: [rc1-m2-remediacion]
+permissions:
+  contents: read
+jobs:
+  r063a:
+    if: github.ref == 'refs/heads/rc1-m2-remediacion'
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - name: Preserve exact checkout bytes in ephemeral Windows runner
+        shell: pwsh
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22.24.0'
+          package-manager-cache: false
+      - name: Verify candidate and exact scope
+        run: node auditoria/remediacion/verificar-r063a.cjs
+      - name: Build exact isolated kit from committed bytes
+        run: node entrega/f19-node/preparar-f19-node.cjs "${{ runner.temp }}/parrodoc-f19-node-kit"
+      - name: Verify Node delivery on Windows without opening Chrome
+        run: node entrega/f19-node/probar-f19-node.cjs "${{ runner.temp }}/parrodoc-f19-node-kit"
+      - name: Recheck preservation even on failure
+        if: always()
+        run: node auditoria/remediacion/verificar-r063a.cjs

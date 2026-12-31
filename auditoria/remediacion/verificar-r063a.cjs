@@ -1,0 +1,12 @@
+'use strict';
+const assert=require('node:assert/strict'),path=require('node:path'),{execFileSync}=require('node:child_process');
+const root=path.resolve(__dirname,'../..'),raw=args=>execFileSync('git',args,{cwd:root,maxBuffer:32*1024*1024}),git=args=>raw(args).toString('utf8').trim();
+const parent='0b80fc4931aba81eb8eb42061c8ca3bcc095e8c0';assert.equal(git(['rev-parse','HEAD^']),parent);assert.equal(git(['rev-parse',parent+'^{tree}']),'0d59e0c81d83ac57ba8bee77415a3eedaf38fc87');
+const tree=ref=>new Map(git(['ls-tree','-r','--full-tree',ref]).split('\n').map(l=>{const [meta,p]=l.split('\t');return [p,meta]}));
+const before=tree(parent),after=tree('HEAD'),added=new Map([["entrega/f19-node/iniciar-f19.cjs","652e52f1246fe90d532ca78926d2571f9fdac769"],["entrega/f19-node/LEEME_F19_NODE.txt","cf7d1cb82fae207f206b0d9465657223aec10f27"],["entrega/f19-node/probar-f19-node.cjs","75c31c92825c3d4bc97cf1dfdc198acc1f7ee85b"],["entrega/f19-node/preparar-f19-node.cjs","b60faed4ac307046fb2ca0594460866041de019c"],["auditoria/remediacion/R06-3a-alternativa-node.md","a251ba67acf07b7a3ec8c2b234be9725240d42a5"],[".github/workflows/rc1-m2-remediacion-r063a.yml","81d76c5bf446b6791671bc63070bd14aebe32dc1"],["auditoria/remediacion/verificar-r063a.cjs",null]]),changed='.github/workflows/rc1-m2-remediacion-r063.yml';
+for(const [p,m] of before){assert(after.has(p),p);assert.equal(after.get(p),p===changed?m.replace(/[0-9a-f]{40}$/,'e566e37326eb75acbffeb03e64c0d037dc1290d6'):m,p)}
+for(const [p,m] of after){if(!before.has(p)){assert(added.has(p),p);if(added.get(p))assert.equal(m,'100644 blob '+added.get(p),p)}assert.equal(git(['hash-object','--no-filters','--',p]),m.split(' ').at(-1),p)}
+for(const p of added.keys())assert(!before.has(p)&&after.has(p));assert.equal(after.size,before.size+added.size);
+const read=(r,p)=>raw(['show',r+':'+p]).toString();assert.equal(read('HEAD',changed),read(parent,changed).replace('  push:\n    branches: [rc1-m2-remediacion]','  workflow_dispatch:'));
+for(const [p,h] of Object.entries({'index.html':'18e7cccaf9a0fbd58238e7b83969d5b23e3cb072','sw.js':'0a6187af301f80f11f522e824b9eac9f789f605d','manifest.webmanifest':'1ccd9a9e9ea138071c3aeda76606fd41a6438ff1','icon.svg':'dc2784a2c0d850f92d5bdd69b926d15ecceb70cc','entrega/servidor-r062.cjs':'eab191073398159ff52ceb2758e588204c4ac437','auditoria/m2/matriz-250.md':'5f6769f06c6f4b946a8fe896a18888fd66a822d0'}))assert.equal(git(['rev-parse','HEAD:'+p]),h);
+console.log('R063A_SCOPE_OK '+(before.size-1)+' existing paths exact; alternative launcher only; no promotion');

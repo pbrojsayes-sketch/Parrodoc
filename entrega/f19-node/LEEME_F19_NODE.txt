@@ -1,0 +1,41 @@
+PARRODOC — ENSAYO FINAL F19 (WINDOWS)
+Candidato r062a | commit d581a3ef288b9a121491c483fa6659dbbdd15e6b
+SO de ensayo: Windows con Google Chrome actualizado y Node.js LTS oficial. No requiere Python ni paquetes npm.
+No es una versión autorizada para uso parroquial real. No se debe migrar ni introducir información real.
+
+INICIO — ALTERNATIVA NODE.JS
+El Control Inteligente de Aplicaciones bloqueó el antiguo lanzador CMD. No lo ejecute, no desactive la protección y no cambie la política de Windows. Este paquete no contiene CMD ni PowerShell. Si Windows bloquea también este método, deténgase e informe; no intente eludirlo.
+1. Si Node.js no está instalado, use exclusivamente el instalador oficial LTS para Windows de https://nodejs.org/en/download/ (Windows Installer .msi, x64 para su equipo Ryzen; verifique que provenga del sitio oficial). Si Windows o una política institucional impiden la instalación, deténgase.
+2. Extraiga TODO el nuevo ZIP en una carpeta local NUEVA. No sobreescriba el paquete anterior ni datos de ParroDoc. Abra esa carpeta en Explorador de archivos. En la barra de dirección escriba cmd y pulse Enter para abrir la consola de Windows en esa carpeta.
+3. Ejecute node --version para verificar que Node está disponible (LTS vigente, como mínimo rama 22). Luego ejecute node iniciar-f19.cjs --verify. Debe aparecer R063A_RESOURCES_OK r062a 4/4.
+4. Ejecute node iniciar-f19.cjs y pulse Enter. Se inicia el servidor de ensayo en 127.0.0.1:18762, exclusivamente local, y se abre Chrome en un perfil nuevo separado. Debe aparecer R063A_READY. Mantenga la consola abierta mientras trabaja. No inicie sesión en Google ni sincronice. No utilice la ventana del Chrome habitual.
+5. Si el puerto está ocupado o un recurso no coincide, deténgase. No introduzca credenciales reales. Use tres contraseñas ficticias distintas (12–128 caracteres): maestra inicial, maestra nueva, y respaldo. Guarde los códigos en un soporte de ensayo bajo su control. No capture claves ni contraseñas ni las transmita.
+6. No se modifica ni se borra ninguna instalación habitual. El perfil de ensayo queda dentro de esta nueva carpeta; no moverlo ni compartirlo. El servidor no entrega archivos distintos de los cuatro recursos exactos. Si alguna política de seguridad impide ejecutar Node o el proyecto, deténgase e informe.
+
+PRUEBA AGRUPADA (registre PASS/FAIL en RESULTADO_F19.txt; deténgase al primer fallo grave)
+
+A. Inicio y archivo de prueba
+- En la puerta inicial: introduzca y repita contraseña de ensayo, use CREAR ARCHIVO SEGURO NUEVO (no la opción de formato anterior). Confirme, vuelva a introducir la contraseña y abra el editor protegido (segunda confirmación).
+- Cree una partida ficticia de Bautismo: Persona «PERSONA FICTICIA F19», tomo 99, folio 99, partida 99, transcripción «PARTIDA DE ENSAYO F19. NO ES UN ASIENTO REAL.», margen «FICTICIO». Complete otros campos obligatorios con valores inventados. No generar expedición definitiva.
+- Archive la partida. Desde el archivo recupérela; agregue FOTO_FICTICIA.png como fotografía de prueba. Compruebe que se ve y conserva. Haga una corrección (por ejemplo agregar «CORREGIDO» al nombre con motivo ficticio y contraseña cuando la pida). Confirme 1 partida, 1 fotografía, 1 revisión; compruebe la literalidad de la transcripción.
+- Si es posible, abra una segunda pestaña del mismo Chrome de ensayo y manténgala bloqueada. No abra la dirección con otro perfil.
+
+B. Generación y custodia
+- Configuración > Clave de recuperación opcional > Generar o renovar clave. Use contraseña maestra y contraseña de respaldo independiente (confirmada).
+- Guarde/identifique el preventivo .pdoc descargado antes de confirmar que lo guardó fuera del navegador; use una carpeta separada del perfil. En el diálogo copie la clave de recuperación A a su soporte privado y vuelva a escribirla cuando se solicite. Confirme que se configuró, vuelva a abrir el editor si se bloquea.
+- Intente renovar y cancele cuando se pida confirmar el respaldo preventivo; compruebe que la partida, la foto y la contraseña inicial siguen disponibles. Renueve correctamente, guarde la clave B nueva (distinta de A). La clave A es antigua para el estado activo; las copias anteriores NO se revocan.
+- Abra la partida/autentique con la maestra inicial y compruebe el contenido.
+
+C. Recuperación real sin internet
+- Espere que la app indique servicio offline listo. Bloquee el archivo y desconecte Wi-Fi/Ethernet normalmente (no cambie firewall). Cierre la consola con Ctrl+C, pero conserve la ventana de Chrome de ensayo. Recargue (F5); debe abrir desde caché y seguir bloqueada.
+- En «Recuperar acceso con clave de recuperación» pruebe primero una clave inválida, luego la clave A antigua (debe rechazarla). Respete los tiempos de espera. Después use B válida. Introduzca y confirme una nueva contraseña maestra y una contraseña de respaldo independiente; guarde el nuevo preventivo y confirme.
+- Compruebe que la maestra antigua ya no abre. Entre con la nueva y confirme la apertura del editor. La clave B consumida no debe permitir otra recuperación; si la opción desaparece por no estar configurada, es el rechazo esperado. Compruebe que sigue una sola partida, foto y revisión, contenido exacto. Si mantenía otra pestaña, confirme que no conserva una vista sensible.
+
+D. Cierre y reapertura
+- Bloquee y cierre todas las ventanas del Chrome de ensayo (no el Chrome habitual). Con la red aún desconectada y la consola cerrada, abra una terminal en la carpeta y ejecute node iniciar-f19.cjs --offline. Este abre sólo el perfil existente, sin servidor.
+- Debe aparecer la puerta bloqueada de la misma app; abra con la nueva contraseña de ensayo, compruebe los conteos y el contenido, bloquee. Si no carga, no borre datos; anote el fallo. 
+- Si desea comprobar un índice/PDF de la partida ficticia, vuelva a usar node iniciar-f19.cjs y el menú de informes; no imprima datos reales ni emita correlativos. 
+- Restablezca su conexión habitual. Conserve el perfil y los archivos de ensayo hasta documentar resultado; no borre nada de su instalación real.
+
+E. INFORME
+Complete RESULTADO_F19.txt (sin contraseñas/códigos, sin datos reales). Indique el primer paso fallido si lo hay. Puede devolver sólo el resumen por chat. No hace falta repetir las pruebas anteriores.

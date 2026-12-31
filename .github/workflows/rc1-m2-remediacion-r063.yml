@@ -1,7 +1,6 @@
 name: RC1 M2 R06.3 kit aislado Windows F19
 on:
-  push:
-    branches: [rc1-m2-remediacion]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
