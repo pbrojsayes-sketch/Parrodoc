@@ -1,0 +1,34 @@
+name: RC1 M2 R06.7 correo institucional
+on:
+  push:
+    branches: [rc1-m2-remediacion]
+permissions:
+  contents: read
+jobs:
+  r067:
+    if: github.ref == 'refs/heads/rc1-m2-remediacion'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22.24.0'
+          package-manager-cache: false
+      - name: Verify exact scope, new optional field and contact line
+        run: |
+          node auditoria/remediacion/verificar-r067.cjs
+          node auditoria/remediacion/probar-r067-texto.cjs
+      - name: Install exact declared test dependencies and Chromium
+        run: |
+          node auditoria/remediacion/verificar-lock.cjs
+          npm --prefix auditoria ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org/
+          ./auditoria/node_modules/.bin/playwright install --with-deps chromium
+      - name: Focused encrypted email save, lock and reopen, letterhead and removal
+        run: node auditoria/remediacion/probar-r067.cjs
+      - name: Recheck exact scope even on failure
+        if: always()
+        run: node auditoria/remediacion/verificar-r067.cjs

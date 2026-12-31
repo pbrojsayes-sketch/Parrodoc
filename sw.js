@@ -1,12 +1,12 @@
 'use strict';
 // Each release has its own immutable cache and exact static bytes. No skipWaiting:
 // the browser activates an update only after clients of the previous worker close.
-const RELEASE='r066';
+const RELEASE='r067';
 const PREFIX='parrodoc-shell-v3::'+encodeURIComponent(self.registration.scope)+'::';
 const CACHE=PREFIX+RELEASE;
 const ASSETS=Object.freeze({
- './':['7d3d160960dba3c08b3320eedc0badf619b88acc7ab86235c42f187595f47ffe','text/html'],
- './index.html':['7d3d160960dba3c08b3320eedc0badf619b88acc7ab86235c42f187595f47ffe','text/html'],
+ './':['35fc8c7b0344c023961c3ecb398399dd0f18ee64158681b0513d0e9689351a20','text/html'],
+ './index.html':['35fc8c7b0344c023961c3ecb398399dd0f18ee64158681b0513d0e9689351a20','text/html'],
  './manifest.webmanifest':['8e98e04a56bd5842837f172fd6997ed25e6a5be4ecdbd9bd9e7ca4551ab30564','application/manifest+json'],
  './icon.svg':['490322634ebe60fbd0c20fa60124e5b339551de9920bf145321a5249eed38699','image/svg+xml']
 });

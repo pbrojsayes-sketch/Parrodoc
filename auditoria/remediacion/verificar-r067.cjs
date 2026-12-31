@@ -1,0 +1,11 @@
+'use strict';
+const assert=require('node:assert/strict'),path=require('node:path'),{execFileSync}=require('node:child_process');
+const root=path.resolve(__dirname,'../..'),git=args=>execFileSync('git',args,{cwd:root,maxBuffer:32*1024*1024}).toString('utf8').trim();
+const parent='123c0bd625c49ae632e5935f61418e917561abc6';
+assert.equal(git(['rev-parse','HEAD^']),parent);
+const allowed=['index.html','sw.js','entrega/servidor-r067.cjs','auditoria/remediacion/probar-r067.cjs','auditoria/remediacion/probar-r067-texto.cjs','auditoria/remediacion/verificar-r067.cjs','auditoria/remediacion/R06-7-correo.md','.github/workflows/rc1-m2-remediacion-r066.yml','.github/workflows/rc1-m2-remediacion-r067.yml'];
+assert.deepEqual(git(['diff','--name-only',parent,'HEAD']).split('\n').sort(),allowed.sort());
+for(const name of allowed)assert.equal(git(['hash-object','--no-filters','--',name]),git(['rev-parse','HEAD:'+name]));
+const old=git(['show',parent+':.github/workflows/rc1-m2-remediacion-r066.yml']);assert.equal(git(['show','HEAD:.github/workflows/rc1-m2-remediacion-r066.yml']),old.replace('  push:\n    branches: [rc1-m2-remediacion]','  workflow_dispatch:'));
+require('../../entrega/servidor-r067.cjs').verifiedResources();
+console.log('R067_SCOPE_OK: email opcional en configuración cifrada, línea de contacto y recursos verificados; sin promoción ni migración.');
