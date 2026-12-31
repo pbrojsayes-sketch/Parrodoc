@@ -1,0 +1,43 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {chromium}=require('playwright');
+const {createDelivery}=require('../../entrega/servidor-r064.cjs');
+const password='R064 credencial exclusivamente ficticia';
+const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=','base64');
+(async()=>{
+ const lab=await createDelivery();let browser;
+ try{
+  browser=await chromium.launch(process.env.PARRODOC_LOCAL_CHROMIUM?{executablePath:process.env.PARRODOC_LOCAL_CHROMIUM,args:['--no-sandbox']}:{ });
+  const context=await browser.newContext(),page=await context.newPage(),failures=[];
+  page.on('pageerror',e=>failures.push(e.message));
+  const el=id=>page.locator('#'+id),click=id=>el(id).click(),fill=(id,v)=>el(id).fill(v),nav=view=>page.locator('#nav button[data-view="'+view+'"]').click();
+  const wait=async(pred,arg)=>page.waitForFunction(pred,arg,{timeout:20000});
+  const idle=()=>wait(()=>!busy);
+  const dialog=(accept=true,value)=>page.once('dialog',d=>accept?d.accept(value):d.dismiss());
+  const store=()=>page.evaluate(()=>rcAtomicDeletionRead());
+  const editor=async()=>{await fill('secret',password);await click('unlock');await el('atomicInspection').waitFor({state:'visible'});await page.locator('#atomicEditorPanel summary').click();await fill('atomicEditorSecret',password);await click('atomicEditorOpen');await el('form').waitFor({state:'visible'});await idle()};
+  await page.goto(lab.base);await wait(()=>!!navigator.serviceWorker.controller);await wait(()=>rcShellAdmitted());
+  await fill('secret',password);await fill('repeatSecret',password);dialog();await click('atomicFresh');await wait(()=>$('gateStatus').textContent.includes('Archivo seguro nuevo verificado'));await editor();
+  await nav('settings');for(const field of ['parish','place','priest'])await fill(field,'');await nav('sac');
+  const before=await store();
+  await click('archiveSave');
+  let status=await el('archiveStatus').textContent();for(const name of ['Parroquia','Ubicación','Firmante','Nombre del bautizado','Tomo','Número de partida','Partida literal','Folio'])assert.ok(status.includes(name),status);
+  assert.deepEqual(await store(),before);
+  let preview='';page.once('dialog',async d=>{preview=d.message();await d.dismiss()});await click('preview');assert.equal(preview,status);
+  console.log('PASS diagnóstico exacto de campos, vista previa y cero escrituras');
+  await nav('settings');await fill('parish','Parroquia FICTICIA R064');await fill('place','Lugar FICTICIO');await fill('priest','Firmante FICTICIO');dialog(true,password);await click('saveInstitution');await idle();
+  await nav('sac');await fill('person','PERSONA FICTICIA R064');await fill('volume','99');await fill('folio','99');await fill('record','99');await fill('act','ASIENTO FICTICIO DE ENSAYO');await fill('date','');await click('archiveSave');assert.match(await el('archiveStatus').textContent(),/Fecha de expedición/);
+  await click('issueToday');await click('archiveSave');await idle();await wait(()=>archiveRead().length===1);assert.match(await el('archiveStatus').textContent(),/archivad[oa] correctamente/i);
+  const id=await page.evaluate(()=>currentRecord);assert.ok(id);
+  await nav('archive');const recover=()=>page.locator('#archiveList').getByRole('button',{name:'Recuperar partida',exact:true}).click();
+  const saved=await store();dialog(false);await recover();assert.equal(await page.evaluate(()=>activeView),'archive');assert.deepEqual(await store(),saved);
+  dialog();await recover();await wait(()=>activeView==='sac');assert.equal(await page.evaluate(()=>currentRecord),id);assert.equal(await el('person').inputValue(),'PERSONA FICTICIA R064');assert.deepEqual(await store(),saved);
+  console.log('PASS cancelar y recuperar la misma partida sin escribir datos');
+  await el('photoFiles').setInputFiles({name:'foto-ficticia.png',mimeType:'image/png',buffer:png});await click('photoAdd');await idle();await wait(()=>$('photoList').children.length===1);
+  await nav('archive');await page.locator('#archiveList').getByRole('button',{name:'Corregir',exact:true}).click();await fill('person','');await click('archiveSave');assert.match(await el('archiveStatus').textContent(),/Nombre del bautizado/);await fill('person','PERSONA FICTICIA R064 CORREGIDA');await fill('revReason','Motivo ficticio de ensayo');await click('archiveSave');await el('revPassword').waitFor({state:'visible'});await fill('revPassword',password);await click('revConfirm');await idle();await wait(()=>$('archiveStatus').textContent.includes('Versión 2'));
+  console.log('PASS validación en corrección y foto vinculada');
+  await click('lockNow');await el('form').waitFor({state:'hidden'});await context.setOffline(true);const response=await page.reload();assert.equal(response.fromServiceWorker(),true);await editor();await nav('archive');dialog();await recover();await wait(()=>activeView==='sac');assert.equal(await el('person').inputValue(),'PERSONA FICTICIA R064 CORREGIDA');await wait(()=>$('photoList').children.length===1);assert.equal(await page.evaluate(()=>archiveRead().length),1);assert.equal(await page.evaluate(()=>archiveRead()[0].revisions.length),1);await click('lockNow');assert.deepEqual(failures,[]);
+  console.log('PASS reapertura offline con datos, foto, revisión y recuperación desde sesión nueva');
+  await context.close();
+ }finally{if(browser)await browser.close();await lab.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});
