@@ -1,0 +1,24 @@
+name: RC1 M2 R06.1 dictamen y preservación
+on:
+  push:
+    branches: [rc1-m2-remediacion]
+permissions:
+  contents: read
+jobs:
+  r061:
+    if: github.ref == 'refs/heads/rc1-m2-remediacion'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22.24.0'
+          package-manager-cache: false
+      - name: Verify exact candidate and 102 open requirement references
+        run: node auditoria/remediacion/verificar-r061.cjs
+      - name: Verify exact candidate delivery contract without duplicate regression
+        run: node auditoria/remediacion/probar-entrega-r053.cjs
